@@ -69,6 +69,22 @@ jobs:
           rm -rf _site/gallery
           python tools/export_web_gallery.py "$RUNNER_TEMP/newen-web/$GAME_ASSET" _site/gallery "$GAME_TAG"
           python -c 'import json; m=json.load(open("_site/gallery/manifest.json")); assert len(m["heroes"])==12; assert len(m["colonials"])==8 if m["version"]=="v317.18.62" else True'
+      - name: Validar sprites actuales de Chalo
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+          root=Path("_site/gallery")
+          actions=json.loads((root/"manifest.json").read_text())["bosses"]["chalo"]
+          assert {"idle","walk","attack","ultimate","split","transform"} <= set(actions)
+          for key,name in actions.items():
+              assert name.startswith("bosses-chalo-current-"), name
+              if key!="reward": assert Image.open(root/name).n_frames>=2, key
+          for folder in Path("_site").glob("gallery*"):
+              assert not any(not p.name.startswith("bosses-chalo-current-") for p in folder.glob("bosses-chalo-*.webp"))
+          print("Chalo: all current animated phases verified")
+          PY
       - name: Publicar tráiler junto a la web
         env:
           GH_TOKEN: ${{ github.token }}
