@@ -18,6 +18,17 @@ out = Path(a.output)
 if out.exists():
     raise SystemExit("Output must not exist")
 shutil.copytree("docs", out)
+# Never publish archived Chalo previews, even if an old import restores them.
+for folder in out.glob("gallery*"):
+    if not folder.is_dir():
+        continue
+    for old in folder.glob("bosses-chalo-*.webp"):
+        old.unlink()
+    mf=folder/"manifest.json"
+    if mf.is_file():
+        m=json.loads(mf.read_text(encoding="utf-8"))
+        m.get("bosses",{}).pop("chalo",None)
+        mf.write_text(json.dumps(m,ensure_ascii=False),encoding="utf-8")
 game = out / "juego"
 game.mkdir()
 with zipfile.ZipFile(a.archive) as z:
