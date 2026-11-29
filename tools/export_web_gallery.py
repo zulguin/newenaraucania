@@ -106,5 +106,54 @@ if all(n in paths for n in ["newen244_chalo_main.png","newen244_chalo_split.png"
     original=normalize([main],216)[0]
     before=Image.new("RGBA",(320,224)); before.alpha_composite(original,(52,4))
     manifest["bosses"]["chalo"]={"idle":emit("bosses-chalo-idle",main_frames),"attack":emit("bosses-chalo-attack",portrait_motion(main,True)), "transform":emit("bosses-chalo-transform",[before]*5+[duo]*6,150),"split":emit("bosses-chalo-split",portrait_motion(split)),"reward":emit("bosses-chalo-reward",[bag])}
+# Export the actual active hero poses from the release, including compact colonial atlases.
+def js_object(filename, marker):
+    if filename not in paths: return {}
+    text = z.read(paths[filename]).decode("utf-8")
+    return json.JSONDecoder().raw_decode(text.split(marker,1)[1])[0]
+def anchored_frame(im,rect,height,size=256):
+    sx,sy,sw,sh,cx,foot,top=rect[:7]
+    crop=im.crop((sx,sy,sx+sw,sy+sh))
+    k=min(174/max(1,height), (size-8)/max(sw,sh))
+    crop=crop.resize((max(1,round(sw*k)),max(1,round(sh*k))),Image.Resampling.LANCZOS)
+    cv=Image.new("RGBA",(size,size))
+    cv.alpha_composite(crop,(round(size/2-cx*k),round(size-12-foot*k)))
+    return cv
+def emit_aligned(key,items,duration):
+    name=key+".webp"
+    items[0].save(root/name,save_all=True,append_images=items[1:],duration=duration,loop=0,quality=84,method=4)
+    return name
+hd=js_object("newen331_playable_overhaul.js","HD=")
+for key,d in hd.items():
+    im=sheet(d["file"])
+    actions={}
+    for action,source in [("idle","idle"),("walk","walk"),("attack","attack"),("skill","skill"),("ultimate","ulti")]:
+        seq=d["seq"].get(source,d["seq"]["idle"])
+        actions[action]=emit_aligned("heroes-"+key.replace("_","")+"-"+action,[anchored_frame(im,d["rects"][n],d["height"]) for n in seq],260 if action=="idle" else 145)
+    manifest["heroes"][key.replace("_","")]=actions
+manifest["colonials"]={}
+for key,d in js_object("newen1862_combat.js","META=").items():
+    im=sheet(d["file"])
+    faction,sex=key.split("_")
+    rows={"idle":0,"walk":1,"attack":2 if faction=="dutch" and sex=="h" else 3,"skill":4,"ultimate":5}
+    actions={}
+    for action,row in rows.items():
+        items=[]
+        for n in range(row*4,row*4+4):
+            cell=d.get("cells",list(range(32)))[n]
+            rect=[cell%4*384,cell//4*384,384,384,*d["anchors"][n]]
+            items.append(anchored_frame(im,rect,d["height"]))
+        actions[action]=emit_aligned("colonials-"+key+"-"+action,items,260 if action=="idle" else 145)
+    manifest["colonials"][key]=actions
+for key in ["caicai","tenten"]:
+    filename="newen1852_"+key+"_48.webp"
+    if filename in paths and key in manifest["bosses"]:
+        actions=manifest["bosses"][key]
+        for action,row in [("serpent_idle",0),("serpent_walk",1),("serpent_attack",2),("serpent_skill",3),("ultimate",4)]:
+            actions[action]=emit("bosses-"+key+"-"+action,frames(filename,8,6,list(range(row*8,row*8+8))))
+        # This is a preview montage of the two forms, not an in-game transformation recording.
+        a=frames("newen279_"+key+"_human_16.webp",4,4,[0,1,2,3])+frames(filename,8,6,list(range(8)))
+        actions["transform"]=emit("bosses-"+key+"-transform",a,180)
+
 (root/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf-8")
 print("Generated",sum(map(len,[manifest["heroes"],manifest["bosses"],manifest["mounts"]])),"entries from",version)

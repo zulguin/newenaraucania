@@ -1,4 +1,4 @@
-# Newen Araucanía
+# Newen Survival
 
 RPG de aventura inspirado en la mitología ancestral de Sudamérica. Beta pública en preparación para Windows y Android, con modo individual y guardado local.
 

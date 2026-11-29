@@ -5,6 +5,7 @@ on:
     paths:
       - 'docs/**'
       - 'tools/prepare_web_play.py'
+      - 'tools/export_web_gallery.py'
       - '.github/workflows/deploy-web-game.yml'
       - 'Newen_Araucania_Galeria_Web_*.zip'
   release:
@@ -46,7 +47,7 @@ jobs:
               if r['draft'] or not re.fullmatch(r'v\d+\.\d+\.\d+', tag):
                   continue
               assets = [a['name'] for a in r['assets'] if a['state']=='uploaded'
-                        and re.fullmatch(r'Newen_Araucania_V[0-9_]+[A-Za-z0-9_-]*_Web\.zip', a['name'])]
+                        and re.fullmatch(r'(?:Newen_Araucania_V[0-9_]+[A-Za-z0-9_-]*_Web|Newen_Survival_[0-9]+)\.zip', a['name'])]
               if len(assets) == 1:
                   choices.append((tuple(map(int,tag[1:].split('.'))),tag,assets[0]))
           if not choices:
@@ -62,6 +63,12 @@ jobs:
         run: gh release download "$GAME_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$GAME_ASSET" --dir "$RUNNER_TEMP/newen-web"
       - name: Preparar página y juego
         run: python tools/prepare_web_play.py "$RUNNER_TEMP/newen-web/$GAME_ASSET" "$GAME_TAG" "_site"
+      - name: Generar galería desde la misma versión del juego
+        run: |
+          python -m pip install pillow
+          rm -rf _site/gallery
+          python tools/export_web_gallery.py "$RUNNER_TEMP/newen-web/$GAME_ASSET" _site/gallery "$GAME_TAG"
+          python -c 'import json; m=json.load(open("_site/gallery/manifest.json")); assert len(m["heroes"])==12; assert len(m["colonials"])==8 if m["version"]=="v317.18.62" else True'
       - name: Publicar tráiler junto a la web
         env:
           GH_TOKEN: ${{ github.token }}
