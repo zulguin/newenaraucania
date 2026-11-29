@@ -10,7 +10,7 @@ let busy=false,offered='';
 async function check(){
  if(busy||!app.isPackaged||process.platform!=='win32')return;busy=true;
  try{
- const response=await fetch('https://api.github.com/repos/zulguin/newenaraucania/releases?per_page=30',{headers:{Accept:'application/vnd.github+json','User-Agent':'Newen-Araucania'},signal:AbortSignal.timeout(15000)});
+ const response=await fetch('https://api.github.com/repos/zulguin/newenaraucania/releases?per_page=30',{headers:{Accept:'application/vnd.github+json','User-Agent':'Newen-Survival'},signal:AbortSignal.timeout(15000)});
  if(!response.ok)return;
  const releases=await response.json();
  const r=releases.filter(r=>!r.draft&&newer(r.tag_name,app.getVersion())).sort((a,b)=>newer(a.tag_name,b.tag_name)?-1:newer(b.tag_name,a.tag_name)?1:0).find(r=>r.assets?.some(a=>a.state==='uploaded'&&a.name==='Newen-Araucania-'+r.tag_name.replace(/^v/,'')+'-Setup.exe'));
@@ -19,9 +19,8 @@ async function check(){
  const feed=base+r.tag_name+'/';
  if(asset.browser_download_url!==feed+name)return;
  offered=r.tag_name;
- const choice=await dialog.showMessageBox({type:'info',title:'Newen Araucanía',message:'Nueva versión '+r.tag_name+' disponible',detail:'Guarda y exporta tu partida antes de actualizar. La descarga se puede realizar mientras juegas.',buttons:['Descargar actualización','Más tarde'],defaultId:0,cancelId:1});
- if(choice.response!==0)return;
- if(!r.assets.some(a=>a.name==='latest.yml'&&a.state==='uploaded')){await shell.openExternal(asset.browser_download_url);return}
+ // Download in the background; installation requires confirmation to protect saves.
+ if(!r.assets.some(a=>a.name==='latest.yml'&&a.state==='uploaded')){offered='';return;}
  try{
  const {NsisUpdater}=require('electron-updater');
  const updater=new NsisUpdater({provider:'generic',url:feed,channel:'latest'});
@@ -30,9 +29,9 @@ async function check(){
  const result=await updater.checkForUpdates();
  if(!result?.isUpdateAvailable||result.updateInfo?.version!==r.tag_name.replace(/^v/,''))throw Error('Metadatos de actualización no coinciden');
  await updater.downloadUpdate();
- const install=await dialog.showMessageBox({type:'info',title:'Newen Araucanía',message:'Actualización descargada',detail:'Guarda tu partida antes de reiniciar. ¿Instalar ahora?',buttons:['Instalar y reiniciar','Más tarde'],defaultId:1,cancelId:1});
+ const install=await dialog.showMessageBox({type:'info',title:'Newen Survival',message:'Actualización descargada',detail:'Guarda tu partida antes de reiniciar. ¿Instalar ahora?',buttons:['Instalar y reiniciar','Más tarde'],defaultId:1,cancelId:1});
  if(install.response===0)updater.quitAndInstall(false,true);
- }catch(e){console.warn('Newen: descarga automática no disponible:',e.message);const fallback=await dialog.showMessageBox({type:'warning',message:'No se pudo completar la descarga automática',detail:'Puedes descargar el instalador oficial desde GitHub.',buttons:['Abrir descarga','Cancelar'],cancelId:1});if(fallback.response===0)await shell.openExternal(asset.browser_download_url)}
+ }catch(e){offered='';console.warn('Newen: descarga automática no disponible:',e.message);const fallback=await dialog.showMessageBox({type:'warning',message:'No se pudo completar la descarga automática',detail:'Puedes descargar el instalador oficial desde GitHub.',buttons:['Abrir descarga','Cancelar'],cancelId:1});if(fallback.response===0)await shell.openExternal(asset.browser_download_url)}
  }catch(e){console.warn('Newen: consulta de versiones:',e.message)}finally{busy=false}
 }
 // Conserva el punto de entrada original. No altera el directorio de partidas.
