@@ -83,29 +83,30 @@ for key in ["llorona","machi_oscura","puma","trauco","mapin","caleu","pihuy","ca
         add("bosses",key,fname,8,6,{"idle":[0,1,2,3,4,5]})
 # Pincoya: only the approved red-haired, green-dress atlas used by the game.
 add("bosses","pincoya","newen280_boss_pincoya_16.webp",4,4,{"idle":[0,1,2,3],"walk":[4,5,6,7],"attack":[8,9,10,11],"skill":[12,13,14,15]})
-# Chalo has original individual portraits, not an animation atlas.
-if all(n in paths for n in ["newen244_chalo_main.png","newen244_chalo_split.png","newen244_bag_camping.png"]):
-    main,split,bag=[sheet(n) for n in ["newen244_chalo_main.png","newen244_chalo_split.png","newen244_bag_camping.png"]]
-    import math
-    def portrait_motion(im,attack=False):
-        im=normalize([im],224)[0]
-        out=[]
-        for i in range(8):
-            u=i/7
-            dx=round(8*math.sin(math.pi*u)) if attack else 0
-            dy=round(2*math.sin(2*math.pi*u))
-            canvas=Image.new("RGBA",(240,240))
-            canvas.alpha_composite(im,(8+dx,8+dy))
-            out.append(canvas)
-        return out
-    main_frames=portrait_motion(main)
-    child=normalize([split],144)[0]
-    duo=Image.new("RGBA",(320,224))
-    duo.alpha_composite(child,(12,76))
-    duo.alpha_composite(child,(164,76))
-    original=normalize([main],216)[0]
-    before=Image.new("RGBA",(320,224)); before.alpha_composite(original,(52,4))
-    manifest["bosses"]["chalo"]={"idle":emit("bosses-chalo-idle",main_frames),"attack":emit("bosses-chalo-attack",portrait_motion(main,True)), "transform":emit("bosses-chalo-transform",[before]*5+[duo]*6,150),"split":emit("bosses-chalo-split",portrait_motion(split)),"reward":emit("bosses-chalo-reward",[bag])}
+# Chalo: use the same 16-frame combat atlas as the current game.
+chalo_atlas="newen3174_chalo_16.webp"
+if chalo_atlas not in paths:
+    raise SystemExit("Missing current Chalo atlas; no obsolete fallback")
+if sheet(chalo_atlas).size!=(1280,1280):
+    raise SystemExit("Unexpected Chalo atlas dimensions")
+actions={}
+for action,row,duration in [("idle",0,240),("walk",1,105),("attack",2,140),("ultimate",3,200)]:
+    actions[action]=emit("bosses-chalo-current-"+action,frames(chalo_atlas,4,4,list(range(row*4,row*4+4))),duration)
+def chalo_pair(frame):
+    cv=Image.new("RGBA",(320,240))
+    sprite=frame.resize((146,146),Image.Resampling.LANCZOS)
+    cv.alpha_composite(sprite.transpose(Image.Transpose.FLIP_LEFT_RIGHT),(7,82))
+    cv.alpha_composite(sprite,(167,82))
+    return cv
+idle=frames(chalo_atlas,4,4,[0,1,2,3])
+duo=[chalo_pair(frame) for frame in idle]
+before=Image.new("RGBA",(320,240))
+before.alpha_composite(idle[0].resize((224,224),Image.Resampling.LANCZOS),(48,8))
+actions["transform"]=emit("bosses-chalo-current-transform",[before]*4+duo*2,180)
+actions["split"]=emit("bosses-chalo-current-split",duo,240)
+if "newen244_bag_camping.png" in paths:
+    actions["reward"]=emit("bosses-chalo-current-reward",[sheet("newen244_bag_camping.png")])
+manifest["bosses"]["chalo"]=actions
 # Export the actual active hero poses from the release, including compact colonial atlases.
 def js_object(filename, marker):
     if filename not in paths: return {}
