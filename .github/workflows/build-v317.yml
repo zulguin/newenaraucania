@@ -7,12 +7,12 @@ on:
       tag:
         description: Release que contiene el ZIP web actualizado
         required: true
-        default: v317.18.5
+        default: v317.18.60
         type: string
       web_zip:
         description: Nombre exacto del ZIP web adjunto a la release
         required: true
-        default: Newen_Araucania_V317_18_5_Evento_Mareas_Icono_Web.zip
+        default: Newen_Survival_1860.zip
         type: string
       platform:
         description: Plataformas
@@ -58,7 +58,7 @@ jobs:
           release = json.load(open('release.json'))
           names = [a['name'] for a in release['assets'] if a.get('state') == 'uploaded']
           requested = os.environ.get('REQUESTED', '')
-          pattern = r'Newen_Araucania_V[0-9_]+[A-Za-z0-9_-]*_Web\.zip'
+          pattern = r'(?:Newen_Araucania_V[0-9_]+[A-Za-z0-9_-]*_Web|Newen_Survival_[0-9]+)\.zip'
           candidates = [n for n in names if re.fullmatch(pattern, n)]
           valid = not release['isDraft'] and (requested in candidates if requested else len(candidates) == 1)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
@@ -123,7 +123,18 @@ jobs:
       - name: Compilar instalador Windows
         if: matrix.platform == 'windows' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'windows')
         working-directory: project
-        run: npm run build:win -- --publish never
+        env:
+          CSC_LINK: ${{ secrets.NEWEN_WINDOWS_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.NEWEN_WINDOWS_CSC_KEY_PASSWORD }}
+        shell: pwsh
+        run: |
+          if (-not $env:CSC_LINK) {
+            Remove-Item Env:CSC_LINK -ErrorAction SilentlyContinue
+            Remove-Item Env:CSC_KEY_PASSWORD -ErrorAction SilentlyContinue
+            Write-Host "::warning::Sin certificado Authenticode configurado; el instalador Windows no se firmará."
+          }
+          npm run build:win -- --publish never
+          if ($LASTEXITCODE -ne 0) { throw "Error compilando Windows" }
       - name: Adjuntar instalador Windows
         if: matrix.platform == 'windows' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'windows')
         shell: pwsh
@@ -158,7 +169,8 @@ jobs:
             chmod 600 "$HOME/.android/debug.keystore"
             keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
           else
-            echo "::warning::No se configuró la firma persistente Android; esta APK puede exigir desinstalar la versión anterior."
+            echo "::error::Configura NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 antes de publicar una APK. Se bloquea la compilación para evitar una firma diferente."
+            exit 1
           fi
       - name: Compilar APK beta
         if: matrix.platform == 'android' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'android')
