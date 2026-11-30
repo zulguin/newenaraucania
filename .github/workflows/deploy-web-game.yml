@@ -5,6 +5,8 @@ on:
     paths:
       - 'docs/**'
       - 'tools/prepare_web_play.py'
+      - 'tools/newen1865_mounts.js'
+      - 'tools/test_mounts.cjs'
       - 'tools/export_web_gallery.py'
       - '.github/workflows/deploy-web-game.yml'
       - 'Newen_Araucania_Galeria_Web_*.zip'
@@ -30,6 +32,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Comprobar poderes de las trece monturas
+        run: node tools/test_mounts.cjs
       - uses: actions/configure-pages@v5
       - name: Elegir última versión web publicada
         env:
@@ -139,3 +143,4 @@ jobs:
       - name: Publicar web oficial
         id: deployment
         uses: actions/deploy-pages@v4
+

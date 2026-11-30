@@ -105,6 +105,14 @@ pkg["repository"] = {"type": "git", "url": "https://github.com/zulguin/newenarau
 pkg.setdefault("build", {})["publish"] = [{"provider":"github","owner":"zulguin","repo":"newenaraucania","channel":"latest"}]
 # Keep the existing Electron entry and add a native updater for public betas.
 tools_dir = Path(__file__).resolve().parent
+mount_fix = tools_dir / "newen1865_mounts.js"
+shutil.copy2(mount_fix, stage / "assets" / mount_fix.name)
+mount_html = stage / "index.html"
+mount_page = mount_html.read_text(encoding="utf-8")
+if mount_fix.name not in mount_page:
+    if "</body>" not in mount_page:
+        raise SystemExit("Cannot insert mount combat fix: missing body")
+    mount_html.write_text(mount_page.replace("</body>", '<script src="assets/newen1865_mounts.js?v=1865"></script>\n</body>', 1), encoding="utf-8")
 main = pkg.get("main", "index.js")
 if not (project / main).is_file():
     raise SystemExit("Cannot identify original Electron entry: " + main)
@@ -178,3 +186,4 @@ for p in sorted(targets):
             raise SystemExit("Overlay verification failed: " + str(p / f))
     print("Updated web game:", p.relative_to(project.resolve()))
 print("Native packaging version:", v)
+

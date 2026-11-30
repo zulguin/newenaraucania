@@ -59,6 +59,12 @@ with zipfile.ZipFile(a.archive) as z:
 # loading a newer release should not be blocked by old offline assets.
 html = game / "index.html"
 page = html.read_text(encoding="utf-8")
+mount_fix = Path(__file__).resolve().parent / "newen1865_mounts.js"
+shutil.copy2(mount_fix, game / "assets" / mount_fix.name)
+if mount_fix.name not in page:
+    if "</body>" not in page:
+        raise SystemExit("Cannot insert mount combat fix: missing body")
+    page = page.replace("</body>", '<script src="assets/newen1865_mounts.js?v=1865"></script>\n</body>', 1)
 meta = '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
 icon = game / "assets" / "native-icons"
 candidates = [icon / "mipmap-xxxhdpi" / "newen_launcher.png", icon / "newen.png"]
@@ -69,9 +75,10 @@ for item in candidates:
         break
 if "</head>" in page:
     html.write_text(page.replace("</head>", meta + "</head>", 1), encoding="utf-8")
-(game / "version.json").write_text(json.dumps({"version": a.tag, "platform": "web"}) + "\n", encoding="utf-8")
+(game / "version.json").write_text(json.dumps({"version": a.tag, "platform": "web", "mounts_fix": "317.18.65"}) + "\n", encoding="utf-8")
 (out / ".nojekyll").touch()
 size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
 if size > 950_000_000:
     raise SystemExit("Website exceeds safe GitHub Pages size limit")
 print("Website ready:", a.tag, len(files), "game files,", size, "bytes")
+
