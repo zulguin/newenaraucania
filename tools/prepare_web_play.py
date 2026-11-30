@@ -65,6 +65,12 @@ if mount_fix.name not in page:
     if "</body>" not in page:
         raise SystemExit("Cannot insert mount combat fix: missing body")
     page = page.replace("</body>", '<script src="assets/newen1865_mounts.js?v=1865"></script>\n</body>', 1)
+for filename in ("newen1866_interface.css", "newen1866_interface.js"):
+    shutil.copy2(mount_fix.parent / filename, game / "assets" / filename)
+if "newen1866_interface.css" not in page:
+    page = page.replace("</head>", '<link rel="stylesheet" href="assets/newen1866_interface.css?v=1866">\n</head>', 1)
+if "newen1866_interface.js" not in page:
+    page = page.replace("</body>", '<script src="assets/newen1866_interface.js?v=1866"></script>\n</body>', 1)
 meta = '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
 icon = game / "assets" / "native-icons"
 candidates = [icon / "mipmap-xxxhdpi" / "newen_launcher.png", icon / "newen.png"]
@@ -75,7 +81,7 @@ for item in candidates:
         break
 if "</head>" in page:
     html.write_text(page.replace("</head>", meta + "</head>", 1), encoding="utf-8")
-(game / "version.json").write_text(json.dumps({"version": a.tag, "platform": "web", "mounts_fix": "317.18.65"}) + "\n", encoding="utf-8")
+(game / "version.json").write_text(json.dumps({"version": a.tag, "platform": "web", "mounts_fix": "317.18.65", "interface_fix": "317.18.66"}) + "\n", encoding="utf-8")
 (out / ".nojekyll").touch()
 size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
 if size > 950_000_000:

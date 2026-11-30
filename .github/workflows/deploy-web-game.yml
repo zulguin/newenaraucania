@@ -6,6 +6,7 @@ on:
       - 'docs/**'
       - 'tools/prepare_web_play.py'
       - 'tools/newen1865_mounts.js'
+      - 'tools/newen1866_interface.*'
       - 'tools/test_mounts.cjs'
       - 'tools/export_web_gallery.py'
       - '.github/workflows/deploy-web-game.yml'
@@ -32,8 +33,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Comprobar poderes de las trece monturas
-        run: node tools/test_mounts.cjs
+      - name: Comprobar monturas y sintaxis de la interfaz
+        run: |
+          node tools/test_mounts.cjs
+          node --check tools/newen1866_interface.js
       - uses: actions/configure-pages@v5
       - name: Elegir última versión web publicada
         env:

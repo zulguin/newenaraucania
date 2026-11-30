@@ -113,6 +113,14 @@ if mount_fix.name not in mount_page:
     if "</body>" not in mount_page:
         raise SystemExit("Cannot insert mount combat fix: missing body")
     mount_html.write_text(mount_page.replace("</body>", '<script src="assets/newen1865_mounts.js?v=1865"></script>\n</body>', 1), encoding="utf-8")
+for filename in ("newen1866_interface.css", "newen1866_interface.js"):
+    shutil.copy2(tools_dir / filename, stage / "assets" / filename)
+mount_page = mount_html.read_text(encoding="utf-8")
+if "newen1866_interface.css" not in mount_page:
+    mount_page = mount_page.replace("</head>", '<link rel="stylesheet" href="assets/newen1866_interface.css?v=1866">\n</head>', 1)
+if "newen1866_interface.js" not in mount_page:
+    mount_page = mount_page.replace("</body>", '<script src="assets/newen1866_interface.js?v=1866"></script>\n</body>', 1)
+mount_html.write_text(mount_page, encoding="utf-8")
 main = pkg.get("main", "index.js")
 if not (project / main).is_file():
     raise SystemExit("Cannot identify original Electron entry: " + main)
