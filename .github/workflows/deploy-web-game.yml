@@ -7,6 +7,9 @@ on:
       - 'tools/prepare_web_play.py'
       - 'tools/newen1865_mounts.js'
       - 'tools/newen1866_interface.*'
+      - 'tools/newen1867_kyma.js'
+      - 'tools/runtime/newen1867_*'
+      - 'tools/test_kyma.cjs'
       - 'tools/test_mounts.cjs'
       - 'tools/export_web_gallery.py'
       - '.github/workflows/deploy-web-game.yml'
@@ -33,10 +36,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Comprobar monturas y sintaxis de la interfaz
+      - name: Comprobar monturas, Kyma e interfaz
         run: |
           node tools/test_mounts.cjs
           node --check tools/newen1866_interface.js
+          node --check tools/newen1867_kyma.js
+          node tools/test_kyma.cjs
       - uses: actions/configure-pages@v5
       - name: Elegir última versión web publicada
         env:

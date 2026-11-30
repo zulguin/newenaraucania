@@ -71,6 +71,12 @@ if "newen1866_interface.css" not in page:
     page = page.replace("</head>", '<link rel="stylesheet" href="assets/newen1866_interface.css?v=1866">\n</head>', 1)
 if "newen1866_interface.js" not in page:
     page = page.replace("</body>", '<script src="assets/newen1866_interface.js?v=1866"></script>\n</body>', 1)
+# Kyma's two animated forms and the Serpent Sanctuary share one standalone module.
+for filename in ("newen1867_kyma.js", "newen1867_kyma_human.png", "newen1867_kyma_serpent.png", "newen1867_serpent_shrine.png"):
+    source = mount_fix.parent / filename if filename.endswith(".js") else mount_fix.parent / "runtime" / filename
+    shutil.copy2(source, game / "assets" / filename)
+if "newen1867_kyma.js" not in page:
+    page = page.replace("</body>", '<script src="assets/newen1867_kyma.js?v=1867"></script>\n</body>', 1)
 meta = '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
 icon = game / "assets" / "native-icons"
 candidates = [icon / "mipmap-xxxhdpi" / "newen_launcher.png", icon / "newen.png"]
@@ -81,7 +87,7 @@ for item in candidates:
         break
 if "</head>" in page:
     html.write_text(page.replace("</head>", meta + "</head>", 1), encoding="utf-8")
-(game / "version.json").write_text(json.dumps({"version": a.tag, "platform": "web", "mounts_fix": "317.18.65", "interface_fix": "317.18.66"}) + "\n", encoding="utf-8")
+(game / "version.json").write_text(json.dumps({"version": a.tag, "platform": "web", "mounts_fix": "317.18.65", "interface_fix": "317.18.66", "kyma_update": "317.18.67"}) + "\n", encoding="utf-8")
 (out / ".nojekyll").touch()
 size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
 if size > 950_000_000:

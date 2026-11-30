@@ -120,6 +120,11 @@ if "newen1866_interface.css" not in mount_page:
     mount_page = mount_page.replace("</head>", '<link rel="stylesheet" href="assets/newen1866_interface.css?v=1866">\n</head>', 1)
 if "newen1866_interface.js" not in mount_page:
     mount_page = mount_page.replace("</body>", '<script src="assets/newen1866_interface.js?v=1866"></script>\n</body>', 1)
+for filename in ("newen1867_kyma.js", "newen1867_kyma_human.png", "newen1867_kyma_serpent.png", "newen1867_serpent_shrine.png"):
+    source = tools_dir / filename if filename.endswith(".js") else tools_dir / "runtime" / filename
+    shutil.copy2(source, stage / "assets" / filename)
+if "newen1867_kyma.js" not in mount_page:
+    mount_page = mount_page.replace("</body>", '<script src="assets/newen1867_kyma.js?v=1867"></script>\n</body>', 1)
 mount_html.write_text(mount_page, encoding="utf-8")
 main = pkg.get("main", "index.js")
 if not (project / main).is_file():
