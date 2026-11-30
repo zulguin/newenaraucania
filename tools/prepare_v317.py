@@ -113,13 +113,28 @@ if mount_fix.name not in mount_page:
     if "</body>" not in mount_page:
         raise SystemExit("Cannot insert mount combat fix: missing body")
     mount_html.write_text(mount_page.replace("</body>", '<script src="assets/newen1865_mounts.js?v=1865"></script>\n</body>', 1), encoding="utf-8")
-for filename in ("newen1866_interface.css", "newen1866_interface.js"):
-    shutil.copy2(tools_dir / filename, stage / "assets" / filename)
 mount_page = mount_html.read_text(encoding="utf-8")
-if "newen1866_interface.css" not in mount_page:
-    mount_page = mount_page.replace("</head>", '<link rel="stylesheet" href="assets/newen1866_interface.css?v=1866">\n</head>', 1)
-if "newen1866_interface.js" not in mount_page:
-    mount_page = mount_page.replace("</body>", '<script src="assets/newen1866_interface.js?v=1866"></script>\n</body>', 1)
+interface_assets = stage / "assets"
+new_interface = ("newen1868_interface.css", "newen1868_interface.js")
+interface_1868 = any((interface_assets / name).is_file() for name in new_interface) or any(name in mount_page for name in new_interface)
+if interface_1868:
+    if not all((interface_assets / name).is_file() and name in mount_page for name in new_interface):
+        raise SystemExit("Incomplete 18.68 interface: missing CSS, JS or HTML hook")
+    if any(name in mount_page for name in ("newen1866_interface.css", "newen1866_interface.js")):
+        raise SystemExit("Conflicting 18.66 and 18.68 interface hooks")
+    if not (interface_assets / "ui1868").is_dir():
+        raise SystemExit("Missing 18.68 illustrated icons")
+    for filename in ("newen1866_interface.css", "newen1866_interface.js"):
+        (interface_assets / filename).unlink(missing_ok=True)
+    print("Keeping the new 18.68 interface; skipping the old 18.66 overlay")
+else:
+    for filename in ("newen1866_interface.css", "newen1866_interface.js"):
+        shutil.copy2(tools_dir / filename, stage / "assets" / filename)
+    mount_page = mount_html.read_text(encoding="utf-8")
+    if "newen1866_interface.css" not in mount_page:
+        mount_page = mount_page.replace("</head>", '<link rel="stylesheet" href="assets/newen1866_interface.css?v=1866">\n</head>', 1)
+    if "newen1866_interface.js" not in mount_page:
+        mount_page = mount_page.replace("</body>", '<script src="assets/newen1866_interface.js?v=1866"></script>\n</body>', 1)
 for filename in ("newen1867_kyma.js", "newen1867_kyma_human.png", "newen1867_kyma_serpent.png", "newen1867_serpent_shrine.png"):
     source = tools_dir / filename if filename.endswith(".js") else tools_dir / "runtime" / filename
     shutil.copy2(source, stage / "assets" / filename)

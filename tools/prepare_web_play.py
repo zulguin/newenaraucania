@@ -65,13 +65,27 @@ if mount_fix.name not in page:
     if "</body>" not in page:
         raise SystemExit("Cannot insert mount combat fix: missing body")
     page = page.replace("</body>", '<script src="assets/newen1865_mounts.js?v=1865"></script>\n</body>', 1)
-for filename in ("newen1866_interface.css", "newen1866_interface.js"):
-    shutil.copy2(mount_fix.parent / filename, game / "assets" / filename)
-if "newen1866_interface.css" not in page:
-    page = page.replace("</head>", '<link rel="stylesheet" href="assets/newen1866_interface.css?v=1866">\n</head>', 1)
-if "newen1866_interface.js" not in page:
-    page = page.replace("</body>", '<script src="assets/newen1866_interface.js?v=1866"></script>\n</body>', 1)
-# Kyma's two animated forms and the Serpent Sanctuary share one standalone module.
+interface_assets = game / "assets"
+new_interface = ("newen1868_interface.css", "newen1868_interface.js")
+interface_1868 = any((interface_assets / name).is_file() for name in new_interface) or any(name in page for name in new_interface)
+if interface_1868:
+    if not all((interface_assets / name).is_file() and name in page for name in new_interface):
+        raise SystemExit("Incomplete 18.68 interface: missing CSS, JS or HTML hook")
+    if any(name in page for name in ("newen1866_interface.css", "newen1866_interface.js")):
+        raise SystemExit("Conflicting 18.66 and 18.68 interface hooks")
+    if not (interface_assets / "ui1868").is_dir():
+        raise SystemExit("Missing 18.68 illustrated icons")
+    for filename in ("newen1866_interface.css", "newen1866_interface.js"):
+        (interface_assets / filename).unlink(missing_ok=True)
+    print("Keeping the new 18.68 interface; skipping the old 18.66 overlay")
+else:
+    for filename in ("newen1866_interface.css", "newen1866_interface.js"):
+        shutil.copy2(mount_fix.parent / filename, game / "assets" / filename)
+    if "newen1866_interface.css" not in page:
+        page = page.replace("</head>", '<link rel="stylesheet" href="assets/newen1866_interface.css?v=1866">\n</head>', 1)
+    if "newen1866_interface.js" not in page:
+        page = page.replace("</body>", '<script src="assets/newen1866_interface.js?v=1866"></script>\n</body>', 1)
+    # Kyma's two animated forms and the Serpent Sanctuary share one standalone module.
 for filename in ("newen1867_kyma.js", "newen1867_kyma_human.png", "newen1867_kyma_serpent.png", "newen1867_serpent_shrine.png"):
     source = mount_fix.parent / filename if filename.endswith(".js") else mount_fix.parent / "runtime" / filename
     shutil.copy2(source, game / "assets" / filename)
@@ -87,7 +101,7 @@ for item in candidates:
         break
 if "</head>" in page:
     html.write_text(page.replace("</head>", meta + "</head>", 1), encoding="utf-8")
-(game / "version.json").write_text(json.dumps({"version": a.tag, "platform": "web", "mounts_fix": "317.18.65", "interface_fix": "317.18.66", "kyma_update": "317.18.67"}) + "\n", encoding="utf-8")
+(game / "version.json").write_text(json.dumps({"version": a.tag, "platform": "web", "mounts_fix": "317.18.65", "interface_fix": "317.18.68" if interface_1868 else "317.18.66", "kyma_update": "317.18.67"}) + "\n", encoding="utf-8")
 (out / ".nojekyll").touch()
 size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
 if size > 950_000_000:
