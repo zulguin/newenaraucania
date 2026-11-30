@@ -75,6 +75,7 @@ html.n66-ui body #newen250MainMenu#newen250MainMenu .n250-grid{display:grid!impo
 html.n66-ui body #newen250MainMenu#newen250MainMenu [data-n66-action]{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:10px!important;min-height:98px!important;padding:14px 6px!important;border:1px solid #88a9a055!important;border-radius:13px!important;background:linear-gradient(145deg,#34544d88,#152b35)!important;color:#f3e8d3!important;font:600 13px/1.3 system-ui!important;box-shadow:inset 0 1px 0 #ffffff0b!important;cursor:pointer}
 html.n66-ui body #newen250MainMenu#newen250MainMenu [data-n66-action] svg{width:29px!important;height:29px!important;color:#dcc18a!important}
 html.n66-ui body #newen250MainMenu#newen250MainMenu [data-n66-action]:hover{border-color:#dcc18a!important;background:#34534e!important}
+html.n66-ui body #newen250MainMenu#newen250MainMenu [data-n66-action]:disabled{opacity:.45!important;cursor:default!important}
 html.n66-ui body #newen250MainMenu#newen250MainMenu .n66-tools{margin-top:12px;border:1px solid #94a69a33;border-radius:10px;padding:0 12px}
 html.n66-ui body #newen250MainMenu#newen250MainMenu .n66-tools summary{cursor:pointer;padding:12px 0;font:650 13px system-ui;color:#e2cc9c}
 html.n66-ui body #newen250MainMenu#newen250MainMenu .n66-tools summary>span{float:right;font-size:11px;font-weight:400;color:#a3b7b3}

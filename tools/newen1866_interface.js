@@ -66,6 +66,9 @@ function run(action){
   const target=$({skill:'bQ',ultimate:'bUltimate',weapon:'bWeaponSkill28',mountPower:'newenMountStrike'}[action]);
   if(target&&!target.disabled)target.click();abilitySync();return;
  }
+ if((action==='shop'||action==='pets')&&typeof isUnlocked==='function'&&!isUnlocked(action)){
+  if(typeof say==='function')say('Se desbloquea en nivel '+(action==='shop'?2:7),'#e4cc98');return;
+ }
  closeLegacy();
  if(['inventory','equip','quests','craft','stats','shop','pets'].includes(action)){openMainPlayerMenu(action);return;}
  if(action==='map'){root.newen247OpenMap?.();return;}
@@ -87,6 +90,7 @@ function decorateMenu(){
  const sub=modal.querySelector('.n250-sub');text(sub,'Todo a mano. Más espacio para explorar.');
  const detail=doc.createElement('details');detail.className='n66-tools';detail.innerHTML='<summary>Servicios y ajustes <span>12 opciones</span></summary><div>'+tools.map(([a,k,l])=>button(a,k,l)).join('')+'</div>';
  grid.after(detail);
+ for(const [key,level] of [['shop',2],['pets',7]]){const b=detail.querySelector('[data-n66-action="'+key+'"]');if(b&&typeof isUnlocked==='function'&&!isUnlocked(key)){b.disabled=true;b.title='Se desbloquea en nivel '+level;text(b.querySelector('span'),(key==='shop'?'Tienda':'Mascotas')+' · Nv '+level);}}
  const hero=modal.querySelector('.n250-hero');if(hero){const code=readFriends().code;hero.textContent=(typeof P!=='undefined'&&P?(P.name||'Héroe')+' · Nivel '+(P.lvl||1):'Newen Survival')+(code?' · Código '+code:'');}
  const close=modal.querySelector('.n250-close');if(close)close.innerHTML=icon('close');
 }
