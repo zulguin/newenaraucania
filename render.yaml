@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: newen-presence-beta
+    runtime: node
+    plan: free
+    rootDir: multiplayer
+    buildCommand: npm install --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: false
