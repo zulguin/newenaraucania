@@ -95,6 +95,25 @@ jobs:
               if os.environ['EVENT'] == 'workflow_dispatch':
                   sys.exit(1)
           PY
+      - name: Publicar ZIP completo reconstruido desde el parche
+        if: steps.release.outputs.ready == 'true' && endsWith(steps.release.outputs.zip, '_parche.zip')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          PATCH_ZIP: ${{ steps.release.outputs.zip }}
+        run: |
+          set -euo pipefail
+          FULL_ZIP="Newen_Survival_${PATCH_ZIP#Newen_}"
+          FULL_ZIP="${FULL_ZIP%_parche.zip}.zip"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > assets.txt
+          if grep -Fxq "$FULL_ZIP" assets.txt; then
+            echo "ZIP completo ya publicado: $FULL_ZIP"
+          else
+            python tools/resolve_web_release.py --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --asset "$PATCH_ZIP" --output "$FULL_ZIP"
+            python -m zipfile -t "$FULL_ZIP"
+            gh release upload "$RELEASE_TAG" "$FULL_ZIP" --repo "$GITHUB_REPOSITORY"
+          fi
   build:
     needs: prepare
     if: needs.prepare.outputs.ready == 'true'
