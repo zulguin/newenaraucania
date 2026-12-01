@@ -1,60 +1,140 @@
 'use strict';
-const http = require('node:http');
-const {randomUUID} = require('node:crypto');
-const {WebSocketServer, WebSocket} = require('ws');
-const ROOM_LIMIT=6, SERVER_LIMIT=24, CONNECTION_LIMIT=32;
-const rooms=new Map();
-const clients=new Map();
-const json=(ws,data)=>{if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify(data));};
-const snapshot=r=>({type:'state',room:r.id,players:[...r.members].map(ws=>clients.get(ws).player)});
-const broadcast=r=>{const data=snapshot(r);for(const ws of r.members)json(ws,data);};
-function leave(ws){
-  const c=clients.get(ws);if(!c?.room)return;
-  const r=c.room;r.members.delete(ws);c.room=null;
-  if(r.members.size===0)rooms.delete(r.id);else broadcast(r);
-}
-function cleanText(s,max){return typeof s==='string'?s.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,max):'';}
-function coordinate(x){return typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=1000000;}
-function join(ws,m){
-  const c=clients.get(ws);
-  if(typeof m.map!=='string'||! /^[a-zA-Z0-9_-]{1,48}$/.test(m.map)||!coordinate(m.x)||!coordinate(m.y)){json(ws,{type:'error',code:'bad_join'});return;}
-  const map=m.map;
-  if(c.room?.map===map){json(ws,{type:'joined',id:c.player.id,room:c.room.id,max:ROOM_LIMIT});return;}
-  const active=[...clients.values()].filter(v=>v.room).length;
-  if(!c.room&&active>=SERVER_LIMIT){json(ws,{type:'error',code:'server_full'});return;}
-  leave(ws);
-  let r=[...rooms.values()].find(v=>v.map===map&&v.members.size<ROOM_LIMIT);
-  if(!r){r={id:randomUUID(),map,members:new Set()};rooms.set(r.id,r);}
-  c.player={id:c.id,name:cleanText(m.name,24)||'Viajero',x:m.x,y:m.y,appearance:cleanText(m.appearance,80),level:Number.isInteger(m.level)?Math.max(1,Math.min(100,m.level)):1};
-  c.room=r;r.members.add(ws);
-  json(ws,{type:'joined',id:c.id,room:r.id,max:ROOM_LIMIT});broadcast(r);
-}
-const server=http.createServer((req,res)=>{
+const http=require('node:http');
+const fs=require('node:fs');
+const path=require('node:path');
+const {randomUUID}=require('node:crypto');
+const {WebSocketServer,WebSocket}=require('ws');
+const LIMIT=24, SOCKET_LIMIT=32, PARTY_LIMIT=4, VISIBLE=6, RADIUS=900, TICK=125;
+const clean=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,n):'';
+const coord=x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=1e6;
+const validMap=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(s);
+const dist=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
+function createServer(){
+ const clients=new Map(),parties=new Map(),invites=new Map();
+ const send=(c,m)=>{if(c.ws.readyState===WebSocket.OPEN&&c.ws.bufferedAmount<65536)c.ws.send(JSON.stringify(m));};
+ const error=(c,code)=>send(c,{type:'error',code});
+ const joined=()=>[...clients.values()].filter(c=>c.player);
+ const party=c=>parties.get(c.party);
+ const partyState=p=>({type:'party',id:p.id,leader:p.leader,max:PARTY_LIMIT,members:[...p.members].map(id=>{const c=clients.get(id);return {id,name:c.player.name,map:c.player.map,level:c.player.level,follow:c.follow};})});
+ function notify(p){for(const id of p.members)send(clients.get(id),partyState(p));}
+ function leave(c){
+  const p=party(c);c.party=null;c.follow=false;
+  for(const [k,i] of invites)if(i.from===c.id||i.to===c.id)invites.delete(k);
+  if(!p)return;
+  p.members.delete(c.id);send(c,{type:'party',id:null,members:[],max:PARTY_LIMIT});
+  if(!p.members.size){parties.delete(p.id);return;}
+  if(p.leader===c.id){p.leader=p.members.values().next().value;clients.get(p.leader).follow=false;}
+  notify(p);
+ }
+ function createParty(c){
+  if(party(c))return error(c,'already_in_party');
+  const p={id:randomUUID(),leader:c.id,members:new Set([c.id])};parties.set(p.id,p);c.party=p.id;notify(p);
+ }
+ function invite(c,to){
+  const p=party(c),t=clients.get(to);
+  if(!p||p.leader!==c.id)return error(c,'leader_only');
+  if(p.members.size>=PARTY_LIMIT)return error(c,'party_full');
+  if(!t?.player||t===c||party(t))return error(c,'target_unavailable');
+  if([...invites.values()].some(i=>i.from===c.id&&i.to===to&&i.until>Date.now()))return error(c,'invite_pending');
+  const id=randomUUID();invites.set(id,{from:c.id,to,party:p.id,until:Date.now()+30000});
+  send(t,{type:'invite',id,from:c.id,name:c.player.name,expiresIn:30});send(c,{type:'invite_sent',to});
+ }
+ function accept(c,m){
+  const i=invites.get(m.id);if(!i||i.to!==c.id)return error(c,'invite_invalid');
+  invites.delete(m.id);if(m.accept!==true)return;
+  const p=parties.get(i.party);
+  if(i.until<Date.now()||!p||p.leader!==i.from||party(c))return error(c,'invite_invalid');
+  if(p.members.size>=PARTY_LIMIT)return error(c,'party_full');
+  p.members.add(c.id);c.party=p.id;c.follow=false;
+  for(const [k,v] of invites)if(v.to===c.id)invites.delete(k);
+  notify(p);
+ }
+ function chat(c,m,now){
+  if(now-c.lastChat<1500)return error(c,'chat_cooldown');
+  const msg=clean(m.text,180);if(!msg)return;
+  if(!['global','party'].includes(m.channel))return error(c,'bad_channel');
+  const p=party(c);if(m.channel==='party'&&!p)return error(c,'no_party');
+  c.lastChat=now;
+  const data={type:'chat',channel:m.channel,id:c.id,name:c.player.name,text:msg,time:now};
+  for(const other of joined())if(m.channel==='global'||p.members.has(other.id))send(other,data);
+ }
+ function update(c,m,now){
+  if(m.type==='join'){
+   if(now-c.lastJoin<1000)return;
+   if(!validMap(m.map)||!coord(m.x)||!coord(m.y))return error(c,'bad_join');
+   if(!c.player&&joined().length>=LIMIT)return error(c,'server_full');
+   c.lastJoin=now;
+   c.player={id:c.id,name:clean(m.name,24)||'Viajero',map:m.map,x:m.x,y:m.y,appearance:clean(m.appearance,48),level:Number.isInteger(m.level)?Math.min(999,Math.max(1,m.level)):1};
+   c.lastState='';c.follow=false;send(c,{type:'joined',id:c.id,map:m.map,visibleMax:VISIBLE,partyMax:PARTY_LIMIT});
+   if(party(c))notify(party(c));return;
+  }
+  if(!c.player)return error(c,'join_first');
+  switch(m.type){
+   case 'move':{
+    if(now-c.lastMove<TICK||!coord(m.x)||!coord(m.y))return;
+    const dt=Math.max(TICK,Math.min(1000,now-(c.lastMove||now-TICK)));
+    // Presence only: cap obvious position jumps. Client still owns its own movement.
+    if(dist(c.player,m)>(dt*1.5+48)**2)return error(c,'move_too_far');
+    c.lastMove=now;c.player.x=m.x;c.player.y=m.y;break;
+   }
+   case 'party_create':createParty(c);break;
+   case 'party_invite':invite(c,m.to);break;
+   case 'party_reply':accept(c,m);break;
+   case 'party_leave':leave(c);break;
+   case 'party_kick':{const p=party(c),t=clients.get(m.to);if(!p||p.leader!==c.id||!t||t===c||!p.members.has(t.id))return error(c,'leader_only');leave(t);break;}
+   case 'party_transfer':{const p=party(c);if(!p||p.leader!==c.id||!p.members.has(m.to))return error(c,'leader_only');p.leader=m.to;clients.get(m.to).follow=false;notify(p);break;}
+   case 'follow':{const p=party(c);if(!p||p.leader===c.id)return error(c,'no_leader');c.follow=m.enabled===true;notify(p);break;}
+   case 'chat':chat(c,m,now);break;
+   default:error(c,'unknown_command');
+  }
+ }
+ const server=http.createServer((req,res)=>{
   if(req.method==='GET'&&(req.url==='/'||req.url==='/health')){
-    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
-    res.end(JSON.stringify({ok:true,service:'newen-presence-beta',roomLimit:ROOM_LIMIT,serverLimit:SERVER_LIMIT,rooms:rooms.size,players:[...clients.values()].filter(c=>c.room).length}));
-  }else{res.writeHead(404);res.end();}
-});
-const wss=new WebSocketServer({server,path:'/play',maxPayload:2048,perMessageDeflate:false});
-wss.on('connection',ws=>{
-  if(clients.size>=CONNECTION_LIMIT){ws.close(1013,'Servidor lleno');return;}
-  const c={id:randomUUID(),room:null,lastMove:0,lastJoin:0,window:Date.now(),messages:0,alive:true};clients.set(ws,c);
-  const deadline=setTimeout(()=>{if(!c.room)ws.close(1008,'Sin ingreso');},15000);deadline.unref();
-  ws.on('pong',()=>{c.alive=true;});
-  ws.on('error',()=>{ws.terminate();});
-  ws.on('close',()=>{clearTimeout(deadline);leave(ws);clients.delete(ws);});
+   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
+   res.end(JSON.stringify({ok:true,service:'newen-world-beta',protocol:2,serverLimit:LIMIT,visibleMax:VISIBLE,partyMax:PARTY_LIMIT,players:joined().length,parties:parties.size}));return;
+  }
+  if(req.method==='GET'&&req.url==='/test'){
+   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+   res.end(fs.readFileSync(path.join(__dirname,'test.html')));return;
+  }
+  res.writeHead(404);res.end();
+ });
+ const wss=new WebSocketServer({server,path:'/play',maxPayload:2048,perMessageDeflate:false});
+ wss.on('connection',ws=>{
+  if(clients.size>=SOCKET_LIMIT){ws.close(1013,'Servidor lleno');return;}
+  const c={ws,id:randomUUID(),player:null,party:null,follow:false,lastMove:0,lastJoin:0,lastChat:0,lastState:'',window:Date.now(),messages:0,alive:true};
+  clients.set(c.id,c);
+  const deadline=setTimeout(()=>{if(!c.player)ws.close(1008,'Sin ingreso');},15000);deadline.unref();
+  ws.on('pong',()=>{c.alive=true;});ws.on('error',()=>ws.terminate());
+  ws.on('close',()=>{clearTimeout(deadline);leave(c);clients.delete(c.id);});
   ws.on('message',(raw,binary)=>{
-    const now=Date.now();if(now-c.window>=1000){c.window=now;c.messages=0;}
-    if(++c.messages>30){ws.close(1008,'Exceso de mensajes');return;}
-    if(binary)return;let m;try{m=JSON.parse(raw.toString());}catch{return;}
-    if(!m||typeof m!=='object')return;
-    if(m.type==='join'&&now-c.lastJoin>=1000){c.lastJoin=now;join(ws,m);}
-    if(m.type==='move'&&c.room&&now-c.lastMove>=125&&coordinate(m.x)&&coordinate(m.y)){
-      c.lastMove=now;c.player.x=m.x;c.player.y=m.y;c.room.dirty=true;
-    }
+   const now=Date.now();if(now-c.window>=1000){c.window=now;c.messages=0;}
+   if(++c.messages>30){ws.close(1008,'Exceso de mensajes');return;}
+   if(binary)return;let m;try{m=JSON.parse(raw.toString());}catch{return;}
+   if(!m||typeof m!=='object'||Array.isArray(m))return;
+   update(c,m,now);
   });
-  json(ws,{type:'hello',protocol:1,max:ROOM_LIMIT});
-});
-const tick=setInterval(()=>{for(const r of rooms.values())if(r.dirty){r.dirty=false;broadcast(r);}},125);tick.unref();
-const heartbeat=setInterval(()=>{for(const [ws,c] of clients){if(!c.alive){ws.terminate();continue;}c.alive=false;ws.ping();}},30000);heartbeat.unref();
-server.listen(Number(process.env.PORT)||8080,'0.0.0.0',()=>console.log('Newen presence beta listening'));
+  send(c,{type:'hello',protocol:2,max:VISIBLE,partyMax:PARTY_LIMIT});
+ });
+ const tick=setInterval(()=>{
+  const now=Date.now(),all=joined();
+  for(const [id,i] of invites)if(i.until<now)invites.delete(id);
+  for(const c of all){
+   const p=party(c);
+   const nearby=all.filter(t=>t!==c&&t.player.map===c.player.map&&dist(c.player,t.player)<=RADIUS**2);
+   nearby.sort((a,b)=>Number(p?.members.has(b.id)||false)-Number(p?.members.has(a.id)||false)||dist(c.player,a.player)-dist(c.player,b.player)||a.id.localeCompare(b.id));
+   const leader=c.follow&&p?clients.get(p.leader):null;
+   const target=leader?.player?.map===c.player.map?{x:leader.player.x,y:leader.player.y,id:leader.id}:null;
+   const state={type:'state',map:c.player.map,players:[c.player,...nearby.slice(0,VISIBLE-1).map(t=>t.player)],follow:target,online:all.length};
+   const encoded=JSON.stringify(state);
+   if(encoded!==c.lastState||now-(c.lastSent||0)>=2000){
+    if(c.ws.readyState===WebSocket.OPEN&&c.ws.bufferedAmount<65536){c.ws.send(encoded);c.lastState=encoded;c.lastSent=now;}
+   }
+  }
+ },TICK);tick.unref();
+ const heartbeat=setInterval(()=>{for(const c of clients.values()){if(!c.alive){c.ws.terminate();continue;}c.alive=false;c.ws.ping();}},30000);heartbeat.unref();
+ function close(){clearInterval(tick);clearInterval(heartbeat);for(const c of clients.values())c.ws.terminate();wss.close();server.close();}
+ return {server,close};
+}
+if(require.main===module){const {server}=createServer();server.listen(Number(process.env.PORT)||8080,'0.0.0.0',()=>console.log('Newen world protocol 2 listening'));}
+module.exports={createServer};

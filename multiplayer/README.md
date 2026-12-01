@@ -1,14 +1,10 @@
-# Newen — beta de presencia multijugador
-Servidor experimental, separado del juego y sin almacenamiento persistente. Cada sala agrupa hasta seis jugadores (incluido el propio) del mismo mapa; se crea otra cuando está llena. Límite inicial total de 24 participantes y 32 conexiones, pendiente de prueba de carga.
+# Newen Online — protocolo 2 (18.78 experimental)
+Mundo compartido, sin salas fijas. Hasta 24 conexiones activas de jugadores (límite experimental, no capacidad certificada), 32 sockets, 6 personajes visibles incluyendo al propio, con prioridad a compañeros próximos. Party voluntaria hasta 4. El mapa es un identificador, no una sala. El servidor no modifica la posición del seguidor: entrega un objetivo del líder, y el cliente decide cómo caminar respetando colisiones y cancela al mover manualmente. No hay teletransporte ni cambio de mapa forzado.
 
-## Render
-Crear Web Service desde esta rama/repositorio, root directory `multiplayer`, build command `npm install --no-audit --no-fund`, start command `npm start`, instance type Free, health check `/health`. No habilitar servicios de pago ni introducir medio de pago para esta prueba. La URL HTTPS asignada se transforma en WSS con ruta `/play`.
-
-## Protocolo v1
-- Conectar WebSocket a /play. Recibir hello.
-- Enviar JSON {"type":"join","map":"world1","name":"Viajero","x":0,"y":0,"level":1,"appearance":"warrior"}. El cliente debe usar identificadores de mapa consistentes (también para subsuelos).
-- Recibir joined con id y sala, y state con hasta 6 jugadores incluyendo el propio. Dibujar solo ids distintos del propio.
-- Enviar {"type":"move","x":10,"y":20} hasta 8 veces/segundo. El servidor limita frecuencia y tamaño. Los clientes deben interpolar posiciones y tratar nombres y apariencia como datos, nunca HTML.
-- En cambio de mapa, enviar otro join (al menos un segundo entre solicitudes); al perder conexión, reconectar con espera incremental y volver a ingresar.
-
-No incluye autenticación, chat, combate, transacciones, validación de inventario ni persistencia. Los niveles y apariencia son informativos y declarados por el cliente. No usar para economía ni progreso compartido. Faltan integración en el juego y pruebas con dispositivos reales. El modo individual permanece intacto.
+- GET /health: estado y límites. GET /test: laboratorio visual (móvil/PC, no es el juego).
+- WebSocket /play: hello protocol 2; join {map,name,x,y,appearance,level}; state {map,players,follow,online}; move {x,y} hasta 8/s; interpolación del lado cliente.
+- party_create, party_invite {to}, party_reply {id,accept}, party_leave, party_kick {to}, party_transfer {to}, follow {enabled}; mensajes party, invite.
+- chat {channel:"global"|"party",text}, longitud 180, límite 1 cada 1,5 s. Sin historial persistente; invitados anónimos. No enviar datos personales.
+- npm test ejecuta prueba con 10 conexiones locales; prestart la ejecuta antes de iniciar Render. No es una prueba de carga real de 100 jugadores.
+- No hay cuentas, clanes persistentes, economía, combate sincronizado ni validación de logros. No conectar recompensas al estado declarado por el cliente. Los grupos desaparecen al desconectar o reiniciar. Falta integrar con el juego 18.81 y probar colisiones y animaciones reales.
+- Render Free existente, sin servicios de pago, autoDeploy desactivado; despliegue manual desde esta rama.

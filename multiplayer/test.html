@@ -1,0 +1,50 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Newen — prueba online</title><style>
+*{box-sizing:border-box}body{margin:0;padding:12px;background:#111a18;color:#f0e7ca;font:15px system-ui}main{max-width:800px;margin:auto}h1{font-size:22px;margin:4px 0}p{margin:6px 0}button,input,select{font:inherit;border:1px solid #8c805b;border-radius:7px;padding:9px;background:#26362c;color:#fff}button{cursor:pointer}button:disabled{opacity:.5}canvas{width:100%;height:auto;display:block;background:#263c28;border:1px solid #827452;border-radius:9px;touch-action:none}section{margin:9px 0;padding:10px;background:#1b2822;border:1px solid #4e5b43;border-radius:9px}#chatlog{height:110px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}#members,#nearby{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}#status{color:#a1dfb2}#message{width:min(60%,350px)}small{color:#bfbaa8}
+</style><main><h1>Newen Online · laboratorio 18.78</h1><p><small>Prueba de red independiente: no modifica partidas ni ejecuta combate.</small></p><section><input id="name" maxlength="24" placeholder="Nombre del viajero"><button id="connect">Entrar</button> <button id="disconnect">Salir</button><p id="status" role="status">Desconectado</p></section><canvas id="world" width="800" height="440"></canvas><small>Camina tocando el mapa o con WASD/flechas. Abre esta página en otros dispositivos para probar.</small><section><b>Party (máximo 4)</b><p id="partyinfo">Sin grupo</p><button id="create">Crear</button> <button id="leave">Salir del grupo</button> <button id="follow">Seguir líder</button><div id="members"></div><p>Jugadores cercanos (toca para invitar):</p><div id="nearby"></div><div id="invitation"></div></section><section><b>Chat</b><div id="chatlog" aria-live="polite"></div><form id="chat"><select id="channel"><option value="global">Global</option><option value="party">Grupo</option></select> <input id="message" maxlength="180" placeholder="Mensaje"><button>Enviar</button></form></section></main><script>
+const $=id=>document.getElementById(id),ctx=$('world').getContext('2d'),keys=new Set(),remote=new Map();
+let ws=null,id=null,party=null,follow=false,followTarget=null,x=400,y=220,goal=null,last=performance.now(),lastSend=0,lastX=NaN,lastY=NaN,online=0;
+const send=m=>{if(ws?.readyState===1)ws.send(JSON.stringify(m));};
+function button(parent,label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);}
+function status(s){$('status').textContent=s;}
+function log(s){const e=document.createElement('div');e.textContent=s;$('chatlog').append(e);while($('chatlog').children.length>80)$('chatlog').firstChild.remove();$('chatlog').scrollTop=$('chatlog').scrollHeight;}
+function partyUI(){
+ $('partyinfo').textContent=party?'Grupo '+party.members.length+'/4':'Sin grupo';
+ $('members').replaceChildren();for(const m of party?.members||[]){const e=document.createElement('span');e.textContent=(m.id===party.leader?'♛ ':'')+m.name+(m.follow?' ↝':'');$('members').append(e);if(id===party.leader&&m.id!==id){button($('members'),'Líder: '+m.name,()=>send({type:'party_transfer',to:m.id}));button($('members'),'Expulsar: '+m.name,()=>send({type:'party_kick',to:m.id}));}}
+ $('follow').disabled=!party||party.leader===id;$('follow').textContent=follow?'Dejar de seguir':'Seguir líder';
+ $('create').disabled=!!party;$('leave').disabled=!party;
+}
+function handle(m){
+ switch(m.type){
+ case 'hello':if(m.protocol!==2){status('Protocolo incompatible');ws.close();return;}send({type:'join',map:'testworld',name:$('name').value,x,y,level:1,appearance:'guest'});break;
+ case 'joined':id=m.id;status('Conectado');break;
+ case 'state':{
+  online=m.online;status('En línea: '+online+' · Visibles: '+m.players.length+'/6');followTarget=m.follow;
+  const active=new Set();for(const p of m.players){if(p.id===id)continue;active.add(p.id);const r=remote.get(p.id)||{x:p.x,y:p.y};Object.assign(r,{tx:p.x,ty:p.y,name:p.name});remote.set(p.id,r);}
+  for(const k of remote.keys())if(!active.has(k))remote.delete(k);
+  const nearby=[...remote.keys()].join(',');if($('nearby').dataset.ids!==nearby){$('nearby').dataset.ids=nearby;$('nearby').replaceChildren();for(const [k,r] of remote)button($('nearby'),r.name,()=>send({type:'party_invite',to:k}));}break;
+ }
+ case 'party':party=m.id?m:null;follow=!!party?.members.find(p=>p.id===id)?.follow;partyUI();break;
+ case 'invite':$('invitation').replaceChildren();$('invitation').append(document.createTextNode(m.name+' te invita. '));button($('invitation'),'Aceptar',()=>{send({type:'party_reply',id:m.id,accept:true});$('invitation').replaceChildren();});button($('invitation'),'Rechazar',()=>{send({type:'party_reply',id:m.id,accept:false});$('invitation').replaceChildren();});break;
+ case 'chat':log('['+(m.channel==='global'?'Global':'Grupo')+'] '+m.name+': '+m.text);break;
+ case 'invite_sent':log('Invitación enviada');break;
+ case 'error':log('Servidor: '+m.code);break;
+ }
+}
+$('connect').onclick=()=>{if(ws&&ws.readyState<2)return;status('Conectando…');const s=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/play');ws=s;s.onmessage=e=>{if(ws===s)try{handle(JSON.parse(e.data));}catch{}};s.onclose=()=>{if(ws!==s)return;ws=null;id=null;party=null;follow=false;followTarget=null;remote.clear();$('nearby').replaceChildren();$('nearby').dataset.ids='';$('invitation').replaceChildren();status('Desconectado');partyUI();};s.onerror=()=>status('Error de conexión');};
+$('disconnect').onclick=()=>ws?.close();$('create').onclick=()=>send({type:'party_create'});$('leave').onclick=()=>send({type:'party_leave'});$('follow').onclick=()=>{goal=null;send({type:'follow',enabled:!follow});};
+$('chat').onsubmit=e=>{e.preventDefault();send({type:'chat',channel:$('channel').value,text:$('message').value});$('message').value='';};
+function cancelFollow(){if(follow){follow=false;followTarget=null;send({type:'follow',enabled:false});partyUI();}}
+$('world').onpointerdown=e=>{const r=$('world').getBoundingClientRect();cancelFollow();goal={x:(e.clientX-r.left)*800/r.width,y:(e.clientY-r.top)*440/r.height};};
+addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();keys.add(k);cancelFollow();goal=null;}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
+function draw(px,py,name,color){ctx.fillStyle='#101b14';ctx.beginPath();ctx.ellipse(px,py+8,13,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(px,py-3,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='13px system-ui';ctx.textAlign='center';ctx.fillText(name,px,py-19);}
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;let dx=0,dy=0;
+ if(keys.has('w')||keys.has('arrowup'))dy--;if(keys.has('s')||keys.has('arrowdown'))dy++;if(keys.has('a')||keys.has('arrowleft'))dx--;if(keys.has('d')||keys.has('arrowright'))dx++;
+ const t=follow?followTarget:goal;if(!dx&&!dy&&t){dx=t.x-x;dy=t.y-y;if(Math.hypot(dx,dy)<(follow?38:3)){dx=dy=0;if(!follow)goal=null;}}
+ if(dx||dy){const d=Math.hypot(dx,dy),speed=t&&!keys.size?Math.min(125*dt,d):125*dt;x=Math.max(15,Math.min(785,x+dx/d*speed));y=Math.max(18,Math.min(425,y+dy/d*speed));}
+ if(id&&now-lastSend>=145&&(x!==lastX||y!==lastY)){lastSend=now;lastX=x;lastY=y;send({type:'move',x,y});}
+ ctx.fillStyle='#263c28';ctx.fillRect(0,0,800,440);ctx.strokeStyle='#304b31';for(let i=0;i<800;i+=40){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,440);ctx.stroke();}for(let i=0;i<440;i+=40){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(800,i);ctx.stroke();}
+ for(const [k,r] of remote){const a=1-Math.exp(-dt*13);r.x+=(r.tx-r.x)*a;r.y+=(r.ty-r.y)*a;draw(r.x,r.y,r.name,party?.members.some(p=>p.id===k)?'#72b9ff':'#d3a465');}draw(x,y,$('name').value||'Tú','#9fe197');requestAnimationFrame(frame);
+}
+partyUI();requestAnimationFrame(frame);
+</script>
