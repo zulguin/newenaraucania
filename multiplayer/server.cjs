@@ -4,7 +4,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
-const LIMIT=24, SOCKET_LIMIT=32, PARTY_LIMIT=4, VISIBLE=6, RADIUS=900, TICK=125;
+const PvP=require('./pvp-core.cjs');
+const LIMIT=70, SOCKET_LIMIT=82, PARTY_LIMIT=4, VISIBLE=6, RADIUS=900, TICK=200;
 const clean=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,n):'';
 const coord=x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=1e6;
 const validMap=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(s);
@@ -16,6 +17,7 @@ const BEACON_TTL=15*60*1000;
 const worldIndex=map=>/^world[0-3]$/.test(map)?Number(map.slice(5)):-1;
 function createServer(){
  const clients=new Map(),parties=new Map(),invites=new Map(),beacons=new Map();
+ const queues=new Map(Object.keys(PvP.MODES).map(mode=>[mode,[]])),matches=new Map();
  const send=(c,m)=>{if(c.ws.readyState===WebSocket.OPEN&&c.ws.bufferedAmount<65536)c.ws.send(JSON.stringify(m));};
  const error=(c,code)=>send(c,{type:'error',code});
  const joined=()=>[...clients.values()].filter(c=>c.player);
@@ -80,9 +82,38 @@ function createServer(){
   const data={type:'chat',channel:m.channel,id:c.id,name:c.player.name,text:msg,time:now};
   for(const other of joined())if(m.channel==='global'||p.members.has(other.id))send(other,data);
  }
+ // PvP rooms run only in the server process; clients send intentions, never damage.
+ function pvpExit(c){if(c.inQueue){const list=queues.get(c.inQueue);if(list)queues.set(c.inQueue,list.filter(x=>x.id!==c.id));c.inQueue=null;}
+  if(c.match){const room=matches.get(c.match);if(room&&!room.state.ended){const actor=room.state.players.find(p=>p.id===c.id);if(actor){actor.bot=true;actor.name='Bot (desconexión)';actor.dx=actor.dy=0;}}c.match=null;}
+ }
+ function pvpBegin(mode){
+  const list=queues.get(mode);if(!list?.length)return;
+  const total=PvP.MODES[mode].size*2,picks=[];
+  while(list.length&&picks.length<total){const x=list.shift(),c=clients.get(x.id);if(c?.player&&c.ws.readyState===WebSocket.OPEN&&c.inQueue===mode)picks.push({...x,c});}
+  if(!picks.length)return;
+  const roomId=randomUUID(),state=PvP.create(mode,picks.map(x=>({id:x.id,...x.hero})),roomId);
+  const room={state,participants:new Set(picks.map(x=>x.id)),endedAt:0};matches.set(roomId,room);
+  for(const x of picks){x.c.inQueue=null;x.c.match=roomId;send(x.c,{type:'pvp_start',match:state,unranked:true,serverAuthoritative:true});}
+ }
+ function pvpQueue(c,m,now){
+  if(c.player?.map!=='pvp-lobby'||!PvP.MODES[m.mode]||c.match)return error(c,'pvp_unavailable');
+  if(c.inQueue)pvpExit(c);
+  const hero=m.hero&&typeof m.hero==='object'?m.hero:{};
+  const record={id:c.id,hero:{name:c.player.name,faction:clean(hero.faction,15),sex:hero.sex==='f'?'f':'h'},since:now};
+  const list=queues.get(m.mode);list.push(record);c.inQueue=m.mode;
+  send(c,{type:'pvp_queue_status',mode:m.mode,queued:list.length,needed:PvP.MODES[m.mode].size*2,waitMax:20});
+  if(list.length>=PvP.MODES[m.mode].size*2)pvpBegin(m.mode);
+ }
+ function pvpAction(c,m){
+  const room=matches.get(c.match);if(!room||room.state.ended||!room.participants.has(c.id))return;
+  if(m.action==='move')PvP.move(room.state,c.id,m.x,m.y);
+  else if(m.action==='attack')PvP.attack(room.state,c.id,m.k);
+  else if(m.action==='interact')PvP.interact(room.state,c.id);
+ }
  function update(c,m,now){
   if(m.type==='join'){
    if(now-c.lastJoin<1000)return;
+   if(c.inQueue||c.match)pvpExit(c);
    if(!validMap(m.map)||!coord(m.x)||!coord(m.y))return error(c,'bad_join');
    if(!c.player&&joined().length>=LIMIT)return error(c,'server_full');
    c.lastJoin=now;
@@ -110,13 +141,16 @@ function createServer(){
    case 'follow':{const p=party(c);if(!p||p.leader===c.id)return error(c,'no_leader');c.follow=m.enabled===true;notify(p);break;}
    case 'chat':chat(c,m,now);break;
    case 'light_beacon':lightBeacon(c,m,now);break;
+   case 'pvp_queue':pvpQueue(c,m,now);break;
+   case 'pvp_cancel':pvpExit(c);break;
+   case 'pvp_action':pvpAction(c,m);break;
    default:error(c,'unknown_command');
   }
  }
  const server=http.createServer((req,res)=>{
   if(req.method==='GET'&&(req.url==='/'||req.url==='/health')){
    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
-   res.end(JSON.stringify({ok:true,service:'newen-world-beta',version:'18.85-bridge',protocol:2,serverLimit:LIMIT,visibleMax:VISIBLE,partyMax:PARTY_LIMIT,players:joined().length,parties:parties.size,sharedLight:'temporary',persistence:false,pvpAuthoritative:false}));return;
+   res.end(JSON.stringify({ok:true,service:'newen-world-beta',version:'18.86-test',protocol:2,serverLimit:LIMIT,visibleMax:VISIBLE,partyMax:PARTY_LIMIT,players:joined().length,parties:parties.size,sharedLight:'temporary',persistence:false,pvpAuthoritative:true,pvpRanked:false,pvpMatches:matches.size}));return;
   }
   if(req.method==='GET'&&req.url==='/test'){
    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
@@ -131,7 +165,7 @@ function createServer(){
   clients.set(c.id,c);
   const deadline=setTimeout(()=>{if(!c.player)ws.close(1008,'Sin ingreso');},15000);deadline.unref();
   ws.on('pong',()=>{c.alive=true;});ws.on('error',()=>ws.terminate());
-  ws.on('close',()=>{clearTimeout(deadline);leave(c);clients.delete(c.id);});
+  ws.on('close',()=>{clearTimeout(deadline);pvpExit(c);leave(c);clients.delete(c.id);});
   ws.on('message',(raw,binary)=>{
    const now=Date.now();if(now-c.window>=1000){c.window=now;c.messages=0;}
    if(++c.messages>30){ws.close(1008,'Exceso de mensajes');return;}
@@ -145,6 +179,7 @@ function createServer(){
   const now=Date.now(),all=joined();
   for(const [id,i] of invites)if(i.until<now)invites.delete(id);
   for(const c of all){
+   if(c.player.map==='pvp-lobby')continue;
    const p=party(c);
    const nearby=all.filter(t=>t!==c&&t.player.map===c.player.map&&dist(c.player,t.player)<=RADIUS**2);
    nearby.sort((a,b)=>Number(p?.members.has(b.id)||false)-Number(p?.members.has(a.id)||false)||dist(c.player,a.player)-dist(c.player,b.player)||a.id.localeCompare(b.id));
@@ -164,8 +199,29 @@ function createServer(){
    if(state.beacons.length!==before)for(const c of joined())if(c.player.map===map)send(c,state);
   }
  },10000);beaconSweep.unref();
+ let combatTicks=0;
+ const combat=setInterval(()=>{
+  const now=Date.now();
+  for(const [mode,list] of queues){
+   while(list.length){
+    const valid=list.filter(x=>clients.has(x.id)&&clients.get(x.id).inQueue===mode);
+    if(valid.length!==list.length)list.splice(0,list.length,...valid);
+    if(!list.length||list.length<PvP.MODES[mode].size*2&&now-list[0].since<20000)break;
+    pvpBegin(mode);
+   }
+  }
+  combatTicks++;
+  for(const [id,room] of matches){
+   if(!room.state.ended)PvP.tick(room.state,.1);
+   if(combatTicks%2===0||room.state.ended&&!room.endedAt){
+    for(const pid of room.participants){const c=clients.get(pid);if(c&&c.match===id)send(c,{type:'pvp_state',match:room.state});}
+   }
+   if(room.state.ended&&!room.endedAt){room.endedAt=now;for(const pid of room.participants){const c=clients.get(pid);if(c&&c.match===id)send(c,{type:'pvp_end',match:room.state,unranked:true});}}
+   if(room.endedAt&&now-room.endedAt>10000){for(const pid of room.participants){const c=clients.get(pid);if(c?.match===id)c.match=null;}matches.delete(id);}
+  }
+ },100);combat.unref();
  const heartbeat=setInterval(()=>{for(const c of clients.values()){if(!c.alive){c.ws.terminate();continue;}c.alive=false;c.ws.ping();}},30000);heartbeat.unref();
- function close(){clearInterval(tick);clearInterval(heartbeat);clearInterval(beaconSweep);for(const c of clients.values())c.ws.terminate();wss.close();server.close();}
+ function close(){clearInterval(tick);clearInterval(heartbeat);clearInterval(beaconSweep);clearInterval(combat);for(const c of clients.values())c.ws.terminate();wss.close();server.close();}
  return {server,close};
 }
 if(require.main===module){const {server}=createServer();server.listen(Number(process.env.PORT)||8080,'0.0.0.0',()=>console.log('Newen world protocol 2 listening'));}

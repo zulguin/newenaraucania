@@ -47,7 +47,7 @@ const {createServer}=require('./server.cjs');
   assert.deepEqual((await unrelated.take('light_state')).beacons,[]);
   const health=await (await fetch('http://127.0.0.1:'+server.address().port+'/health')).json();
   assert.equal(health.protocol,2);assert.equal(health.sharedLight,'temporary');
-  assert.equal(health.pvpAuthoritative,false);
+  assert.equal(health.pvpAuthoritative,true);
   console.log('PASS: reloj de poblados, luz compartida temporal, validación de proximidad y mundos aislados');
  }finally{for(const ws of sockets)ws.terminate();close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
