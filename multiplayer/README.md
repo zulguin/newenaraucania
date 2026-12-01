@@ -1,20 +1,28 @@
-# Newen Online — protocolo 2 (18.78 experimental)
-Mundo compartido, sin salas fijas. Hasta 24 conexiones activas de jugadores (límite experimental, no capacidad certificada), 32 sockets, 6 personajes visibles incluyendo al propio, con prioridad a compañeros próximos. Party voluntaria hasta 4. El mapa es un identificador, no una sala. El servidor no modifica la posición del seguidor: entrega un objetivo del líder, y el cliente decide cómo caminar respetando colisiones y cancela al mover manualmente. No hay teletransporte ni cambio de mapa forzado.
+# Newen Survival — servidor multijugador beta (protocolo 2)
 
-- GET /health: estado y límites. GET /test: laboratorio visual (móvil/PC, no es el juego).
-- WebSocket /play: hello protocol 2; join {map,name,x,y,appearance,level}; state {map,players,follow,online}; move {x,y} hasta 8/s; interpolación del lado cliente.
-- party_create, party_invite {to}, party_reply {id,accept}, party_leave, party_kick {to}, party_transfer {to}, follow {enabled}; mensajes party, invite.
-- chat {channel:"global"|"party",text}, longitud 180, límite 1 cada 1,5 s. Sin historial persistente; invitados anónimos. No enviar datos personales.
-- npm test ejecuta prueba con 10 conexiones locales; prestart la ejecuta antes de iniciar Render. No es una prueba de carga real de 100 jugadores.
-- No hay cuentas, clanes persistentes, economía, combate sincronizado ni validación de logros. No conectar recompensas al estado declarado por el cliente. Los grupos desaparecen al desconectar o reiniciar. Falta integrar con el juego 18.81 y probar colisiones y animaciones reales.
-- Render Free existente, sin servicios de pago, autoDeploy desactivado; despliegue manual desde esta rama.
+## Beta 18.86: configuración y límites
 
+- **100 jugadores máximo por instancia de servidor** (`LIMIT=100`).
+- **112 WebSockets simultáneos máximo** (incluye conexiones aún sin jugador).
+- Máximo 6 personajes visibles por cliente, incluyendo el propio.
+- Grupos voluntarios de hasta 4 jugadores; sin salas fijas. Los grupos son efímeros y se pierden al reiniciar o desconectar.
+- Presencia, chat global y de grupo, movimiento validado contra saltos evidentes, seguidores, faros temporales y reloj de poblados.
+- PvP autoritativo en el servidor en 1v1, 3v3 y 5v5; beta sin clasificación persistente.
+- HTTP `GET /health` indica `serverLimit`, `players` y `partyMax`. WebSocket en `/play`. `GET /test` es laboratorio de prueba, no el juego.
 
-## Actualización 18.85 (rama de integración, no desplegada)
-- Se conserva el protocolo 2 para presencia, chat, grupos de cuatro y seguimiento.
-- Al ingresar se emite \`settlement_clock\` con hora del servidor y \`light_state\` con los faros de ese mundo.
-- \`light_beacon\` requiere estar junto a una de cuatro estaciones del mundo \`world0\`–\`world3\`. Un faro encendido se comunica mediante \`beacon_lit\` a los jugadores de ese mundo. Expira a los 15 minutos.
-- La sincronización de luz es efímera y cosmética: **NO constituye liberación persistente de territorios**. Faltan base de datos, cuentas y controles de acceso.
-- El límite provisional del proceso sigue siendo 24 jugadores, no 100 comprobados. No hay todavía combate ni PvP arbitrado por servidor.
-- Pruebas automáticas: \`npm --prefix multiplayer install\` y \`npm --prefix multiplayer test\`. CI en \`.github/workflows/test-newen-online.yml\`.
-- El servicio Render \`newen-presence-beta\` permanece desplegado desde \`beta-multijugador-seis\`, con despliegue automático desactivado. Integrar, probar y luego desplegar esta rama cuando corresponda; **no confundirla con un despliegue realizado**.
+## Pruebas y alcance
+
+`npm --prefix multiplayer test` realiza pruebas de presencia, mundo/luz, 100 clientes WebSocket locales (el 101 recibe `server_full`), máximo 6 visibles y PvP.
+`npm --prefix multiplayer start` ejecuta `prestart` con esas pruebas antes de iniciar el servidor.
+
+**Importante:** estas pruebas son locales y automatizadas. NO certifican 100 jugadores reales sobre Render Free, móviles, redes lentas ni rendimiento bajo estrés prolongado. Para eso hacen falta pruebas de carga y telemetría.
+
+El servidor sigue usando memoria del proceso: no hay base de datos ni persistencia de grupos, cuentas, inventario, progreso ni resultados de PvP. No enlazar recompensas a valores enviados por el cliente.
+
+## Despliegue
+
+Repositorio: `zulguin/newenaraucania`, rama `beta-multijugador-seis`.
+Servicio Render: `newen-presence-beta`, plan Free, despliegue automático desactivado.
+Se despliega manualmente después de actualizar la rama, verificar las pruebas y revisar los registros.
+
+Este directorio corresponde al servidor, no sustituye la compilación completa del juego ni las publicaciones en itch.io.
