@@ -108,6 +108,43 @@ def assert_persistent_signer(candidate, expected):
         raise SystemExit("Gradle no firmó con el keystore persistente restaurado")
     print("Firma del APK coincide con el keystore restaurado.", flush=True)
 
+
+# Explicitly authorized one-time clean-install transition, never an in-place upgrade.
+MIGRATION_TAG = "v317.18.72"
+PINNED_SIGNER = "b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c"
+MIGRATION_OLD = ("cl.zulguin.newenaraucania", 317018068, "317.18.68",
+                 ("62bffeeeb32468b0ddc976bb46fbb9095d625bd4cfa69a0fe40d21527d1073a3",))
+MIGRATION_NEW = ("cl.zulguin.newenaraucania", 317018072, "317.18.72", (PINNED_SIGNER,))
+NOTICE = ("**Android 18.72: cambio único de firma.** Esta APK requiere instalación limpia "
+          "si tienes una versión anterior firmada con otra clave. Android no admite actualizarla "
+          "encima de esa instalación. Respalda y verifica tus partidas antes de desinstalar: "
+          "desinstalar puede borrar los datos locales. Las próximas APK deberán conservar la firma de 18.72.")
+
+def enforce_pin(tag, candidate):
+    if version(tag) >= version(MIGRATION_TAG) and candidate[3] != (PINNED_SIGNER,):
+        raise SystemExit("La clave restaurada no coincide con la huella definitiva fijada. "
+                         "Recupera el keystore correcto; no se autoriza otra rotación.")
+
+def authorized_transition(tag, previous_tag, old, new):
+    return (tag == MIGRATION_TAG and previous_tag == "v317.18.68"
+            and old == MIGRATION_OLD and new == MIGRATION_NEW)
+
+def compare_release(tag, previous_tag, old, new):
+    enforce_pin(tag, new)
+    if authorized_transition(tag, previous_tag, old, new):
+        print("CAMBIO DE FIRMA AUTORIZADO SOLO PARA 18.72: requiere instalación limpia.", flush=True)
+        return True
+    compare(old, new)
+    return False
+
+def publish_notice(repo, tag):
+    # Publish the warning before the existing workflow can attach the APK.
+    body = json.loads(run("gh", "release", "view", tag, "--repo", repo, "--json", "body")).get("body") or ""
+    if NOTICE not in body:
+        subprocess.run(["gh", "release", "edit", tag, "--repo", repo, "--notes-file", "-"],
+                       input=body.rstrip() + "\n\n" + NOTICE + "\n",
+                       text=True, check=True)
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--repo", required=True)
@@ -123,13 +160,14 @@ def main():
                 raise SystemExit("Se necesitan dos APK publicadas para auditar")
             new, old = releases[:2]
             print(f"Auditoría: {old[1]} -> {new[1]}", flush=True)
-            compare(inspect(download(a.repo, old, folder)), inspect(download(a.repo, new, folder)))
+            compare_release(new[1], old[1], inspect(download(a.repo, old, folder)), inspect(download(a.repo, new, folder)))
             return
         if not a.tag or not a.apk:
             p.error("--tag y --apk son obligatorios sin --audit")
         candidate = inspect(a.apk)
         if os.environ.get('GITHUB_ACTIONS') == 'true':
             assert_persistent_signer(candidate, persistent_signer())
+        enforce_pin(a.tag, candidate)
         if candidate[2] != a.tag.removeprefix("v"):
             raise SystemExit("versionName no coincide con la release")
         same = next((r for r in releases if r[1] == a.tag), None)
@@ -138,7 +176,9 @@ def main():
             compare(inspect(download(a.repo, same, folder)), candidate, same_version=True)
             # Existing asset is immutable; a rerun cannot silently change its identity.
         if previous:
-            compare(inspect(download(a.repo, previous, folder)), candidate)
+            migration = compare_release(a.tag, previous[1], inspect(download(a.repo, previous, folder)), candidate)
+            if migration and os.environ.get('GITHUB_ACTIONS') == 'true':
+                publish_notice(a.repo, a.tag)
         elif not same:
             print("Primera APK publicada: no existe referencia anterior.", flush=True)
 

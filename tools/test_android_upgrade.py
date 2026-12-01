@@ -1,5 +1,5 @@
 import unittest
-from check_android_upgrade import certificate_digests, compare, assert_persistent_signer
+from check_android_upgrade import certificate_digests, compare, assert_persistent_signer, compare_release, MIGRATION_OLD, MIGRATION_NEW
 
 class SignerTests(unittest.TestCase):
     def test_formats(self):
@@ -34,6 +34,19 @@ V2 Signer: public key SHA-256 digest: 27f536e2b0561e58b41fca9e037c91dd1e44d67d40
         assert_persistent_signer(("game",2,"2",(a,)), a)
         with self.assertRaises(SystemExit):
             assert_persistent_signer(("game",2,"2",(b,)), a)
+    def test_one_time_migration(self):
+        self.assertTrue(compare_release("v317.18.72","v317.18.68", MIGRATION_OLD, MIGRATION_NEW))
+        later = (MIGRATION_NEW[0],317018073,"317.18.73",MIGRATION_NEW[3])
+        self.assertFalse(compare_release("v317.18.73","v317.18.72",MIGRATION_NEW,later))
+        for tag, prev, old, new in [
+            ("v317.18.73","v317.18.68",MIGRATION_OLD,later),
+            ("v317.18.72","v317.18.62",MIGRATION_OLD,MIGRATION_NEW),
+            ("v317.18.72","v317.18.68",MIGRATION_OLD,(*MIGRATION_NEW[:3],("ff"*32,))),
+            ("v317.18.72","v317.18.68",MIGRATION_OLD,("other",*MIGRATION_NEW[1:])),
+            ("v317.18.72","v317.18.68",MIGRATION_OLD,(MIGRATION_NEW[0],317018067,*MIGRATION_NEW[2:])),
+        ]:
+            with self.assertRaises(SystemExit):
+                compare_release(tag,prev,old,new)
     def test_compare(self):
         old = ("game",1,"1",("ab"*32,))
         compare(old,("game",2,"2",("ab"*32,)))
