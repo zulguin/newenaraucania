@@ -31,7 +31,7 @@ const {createServer}=require('./server.cjs');
    for(const u of users){u.send({type:'pvp_cancel'});u.ws.close();}
   }
   const res=await (await fetch('http://127.0.0.1:'+server.address().port+'/health')).json();
-  assert.equal(res.pvpAuthoritative,true);assert.equal(res.pvpRanked,false);assert.equal(res.serverLimit,70);
+  assert.equal(res.pvpAuthoritative,true);assert.equal(res.pvpRanked,false);assert.equal(res.serverLimit,100);
   console.log('PASS: servidor autoritativo PvP 1v1, 3v3, 5v5, antiteletransporte y estado');
  }finally{for(const s of sockets)s.terminate();close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
