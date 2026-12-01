@@ -5,7 +5,7 @@ const path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
 const PvP=require('./pvp-core.cjs');
-const LIMIT=70, SOCKET_LIMIT=82, PARTY_LIMIT=4, VISIBLE=6, RADIUS=900, TICK=200;
+const LIMIT=100, SOCKET_LIMIT=112, PARTY_LIMIT=4, VISIBLE=6, RADIUS=900, TICK=200;
 const clean=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,n):'';
 const coord=x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=1e6;
 const validMap=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(s);
@@ -150,7 +150,7 @@ function createServer(){
  const server=http.createServer((req,res)=>{
   if(req.method==='GET'&&(req.url==='/'||req.url==='/health')){
    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
-   res.end(JSON.stringify({ok:true,service:'newen-world-beta',version:'18.86-test',protocol:2,serverLimit:LIMIT,visibleMax:VISIBLE,partyMax:PARTY_LIMIT,players:joined().length,parties:parties.size,sharedLight:'temporary',persistence:false,pvpAuthoritative:true,pvpRanked:false,pvpMatches:matches.size}));return;
+   res.end(JSON.stringify({ok:true,service:'newen-world-beta',version:'18.86-beta-cap100',protocol:2,serverLimit:LIMIT,visibleMax:VISIBLE,partyMax:PARTY_LIMIT,players:joined().length,parties:parties.size,sharedLight:'temporary',persistence:false,pvpAuthoritative:true,pvpRanked:false,pvpMatches:matches.size}));return;
   }
   if(req.method==='GET'&&req.url==='/test'){
    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
