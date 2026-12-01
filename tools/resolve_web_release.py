@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 BASE_TAG = "v317.18.68"
 BASE_ASSET = "Newen_Survival_1868.zip"
 BASE_SHA256 = "e3218a6857b1eb79b7af942c05fdefbc87846295be67b0d918d276dc7f70bc85"
-FULL = re.compile(r"(?:Newen_Araucania_V[0-9_]+[A-Za-z0-9_-]*_Web|Newen_Survival_[0-9]+)\.zip")
+FULL = re.compile(r"(?:Newen_Araucania_V[0-9_]+[A-Za-z0-9_-]*_Web|Newen_Survival_(?:[0-9]+|V[0-9_]+[A-Za-z0-9_-]*))\.zip")
 TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
 MAX = 850_000_000
 
