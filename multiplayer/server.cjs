@@ -9,11 +9,33 @@ const clean=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f]/g,'').tr
 const coord=x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=1e6;
 const validMap=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(s);
 const dist=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
+// Protocolo cosmético 18.85. Los faros NO son progreso persistente.
+const WORLD_SIZE=[[7600,4200],[5600,3200],[5600,3200],[5600,3200]];
+const STATIONS=[[.28,.36],[.74,.27],[.24,.73],[.72,.72]];
+const BEACON_TTL=15*60*1000;
+const worldIndex=map=>/^world[0-3]$/.test(map)?Number(map.slice(5)):-1;
 function createServer(){
- const clients=new Map(),parties=new Map(),invites=new Map();
+ const clients=new Map(),parties=new Map(),invites=new Map(),beacons=new Map();
  const send=(c,m)=>{if(c.ws.readyState===WebSocket.OPEN&&c.ws.bufferedAmount<65536)c.ws.send(JSON.stringify(m));};
  const error=(c,code)=>send(c,{type:'error',code});
  const joined=()=>[...clients.values()].filter(c=>c.player);
+ function beaconState(map,now=Date.now()){
+  const slots=beacons.get(map);
+  if(slots){for(const [id,b] of slots)if(b.until<=now)slots.delete(id);if(!slots.size)beacons.delete(map);}
+  return {type:'light_state',map,beacons:[...(beacons.get(map)?.values()||[])].map(({id,until})=>({id,until}))};
+ }
+ function lightBeacon(c,m,now){
+  const w=worldIndex(c.player.map),id=m.id;
+  if(w<0||!Number.isInteger(id)||id<0||id>=STATIONS.length)return error(c,'bad_beacon');
+  const anchor={x:WORLD_SIZE[w][0]*STATIONS[id][0],y:WORLD_SIZE[w][1]*STATIONS[id][1]};
+  if(dist(c.player,anchor)>165**2)return error(c,'beacon_too_far');
+  const map=c.player.map,slots=beacons.get(map)||new Map();
+  const previous=slots.get(id);
+  if(previous&&previous.until>now){send(c,beaconState(map,now));return;}
+  const until=now+BEACON_TTL;
+  slots.set(id,{id,until});beacons.set(map,slots);
+  for(const other of joined())if(other.player.map===map)send(other,{type:'beacon_lit',map,id,until,name:c.player.name});
+ }
  const party=c=>parties.get(c.party);
  const partyState=p=>({type:'party',id:p.id,leader:p.leader,max:PARTY_LIMIT,members:[...p.members].map(id=>{const c=clients.get(id);return {id,name:c.player.name,map:c.player.map,level:c.player.level,follow:c.follow};})});
  function notify(p){for(const id of p.members)send(clients.get(id),partyState(p));}
@@ -66,6 +88,8 @@ function createServer(){
    c.lastJoin=now;
    c.player={id:c.id,name:clean(m.name,24)||'Viajero',map:m.map,x:m.x,y:m.y,appearance:clean(m.appearance,48),level:Number.isInteger(m.level)?Math.min(999,Math.max(1,m.level)):1};
    c.lastState='';c.follow=false;send(c,{type:'joined',id:c.id,map:m.map,visibleMax:VISIBLE,partyMax:PARTY_LIMIT});
+   send(c,{type:'settlement_clock',map:m.map,serverTime:Date.now(),mode:'ambient-deterministic-18.85'});
+   send(c,beaconState(m.map,now));
    if(party(c))notify(party(c));return;
   }
   if(!c.player)return error(c,'join_first');
@@ -85,13 +109,14 @@ function createServer(){
    case 'party_transfer':{const p=party(c);if(!p||p.leader!==c.id||!p.members.has(m.to))return error(c,'leader_only');p.leader=m.to;clients.get(m.to).follow=false;notify(p);break;}
    case 'follow':{const p=party(c);if(!p||p.leader===c.id)return error(c,'no_leader');c.follow=m.enabled===true;notify(p);break;}
    case 'chat':chat(c,m,now);break;
+   case 'light_beacon':lightBeacon(c,m,now);break;
    default:error(c,'unknown_command');
   }
  }
  const server=http.createServer((req,res)=>{
   if(req.method==='GET'&&(req.url==='/'||req.url==='/health')){
    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
-   res.end(JSON.stringify({ok:true,service:'newen-world-beta',protocol:2,serverLimit:LIMIT,visibleMax:VISIBLE,partyMax:PARTY_LIMIT,players:joined().length,parties:parties.size}));return;
+   res.end(JSON.stringify({ok:true,service:'newen-world-beta',version:'18.85-bridge',protocol:2,serverLimit:LIMIT,visibleMax:VISIBLE,partyMax:PARTY_LIMIT,players:joined().length,parties:parties.size,sharedLight:'temporary',persistence:false,pvpAuthoritative:false}));return;
   }
   if(req.method==='GET'&&req.url==='/test'){
    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
@@ -114,7 +139,7 @@ function createServer(){
    if(!m||typeof m!=='object'||Array.isArray(m))return;
    update(c,m,now);
   });
-  send(c,{type:'hello',protocol:2,max:VISIBLE,partyMax:PARTY_LIMIT});
+  send(c,{type:'hello',protocol:2,max:VISIBLE,partyMax:PARTY_LIMIT,extensions:['light_beacon','settlement_clock']});
  });
  const tick=setInterval(()=>{
   const now=Date.now(),all=joined();
@@ -132,8 +157,15 @@ function createServer(){
    }
   }
  },TICK);tick.unref();
+ const beaconSweep=setInterval(()=>{
+  const now=Date.now();
+  for(const map of [...beacons.keys()]){
+   const before=beacons.get(map)?.size||0,state=beaconState(map,now);
+   if(state.beacons.length!==before)for(const c of joined())if(c.player.map===map)send(c,state);
+  }
+ },10000);beaconSweep.unref();
  const heartbeat=setInterval(()=>{for(const c of clients.values()){if(!c.alive){c.ws.terminate();continue;}c.alive=false;c.ws.ping();}},30000);heartbeat.unref();
- function close(){clearInterval(tick);clearInterval(heartbeat);for(const c of clients.values())c.ws.terminate();wss.close();server.close();}
+ function close(){clearInterval(tick);clearInterval(heartbeat);clearInterval(beaconSweep);for(const c of clients.values())c.ws.terminate();wss.close();server.close();}
  return {server,close};
 }
 if(require.main===module){const {server}=createServer();server.listen(Number(process.env.PORT)||8080,'0.0.0.0',()=>console.log('Newen world protocol 2 listening'));}
