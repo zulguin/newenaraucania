@@ -1,12 +1,12 @@
 {
   "name": "newen-world-beta",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "node test.cjs",
+    "test": "node test.cjs && node test-world-light.cjs",
     "prestart": "npm test",
     "start": "node server.cjs"
   },

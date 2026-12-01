@@ -8,3 +8,13 @@ Mundo compartido, sin salas fijas. Hasta 24 conexiones activas de jugadores (lí
 - npm test ejecuta prueba con 10 conexiones locales; prestart la ejecuta antes de iniciar Render. No es una prueba de carga real de 100 jugadores.
 - No hay cuentas, clanes persistentes, economía, combate sincronizado ni validación de logros. No conectar recompensas al estado declarado por el cliente. Los grupos desaparecen al desconectar o reiniciar. Falta integrar con el juego 18.81 y probar colisiones y animaciones reales.
 - Render Free existente, sin servicios de pago, autoDeploy desactivado; despliegue manual desde esta rama.
+
+
+## Actualización 18.85 (rama de integración, no desplegada)
+- Se conserva el protocolo 2 para presencia, chat, grupos de cuatro y seguimiento.
+- Al ingresar se emite \`settlement_clock\` con hora del servidor y \`light_state\` con los faros de ese mundo.
+- \`light_beacon\` requiere estar junto a una de cuatro estaciones del mundo \`world0\`–\`world3\`. Un faro encendido se comunica mediante \`beacon_lit\` a los jugadores de ese mundo. Expira a los 15 minutos.
+- La sincronización de luz es efímera y cosmética: **NO constituye liberación persistente de territorios**. Faltan base de datos, cuentas y controles de acceso.
+- El límite provisional del proceso sigue siendo 24 jugadores, no 100 comprobados. No hay todavía combate ni PvP arbitrado por servidor.
+- Pruebas automáticas: \`npm --prefix multiplayer install\` y \`npm --prefix multiplayer test\`. CI en \`.github/workflows/test-newen-online.yml\`.
+- El servicio Render \`newen-presence-beta\` permanece desplegado desde \`beta-multijugador-seis\`, con despliegue automático desactivado. Integrar, probar y luego desplegar esta rama cuando corresponda; **no confundirla con un despliegue realizado**.
