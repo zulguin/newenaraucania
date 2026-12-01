@@ -179,6 +179,7 @@ function createServer(){
   const now=Date.now(),all=joined();
   for(const [id,i] of invites)if(i.until<now)invites.delete(id);
   for(const c of all){
+   if(c.player.map==='pvp-lobby')continue;
    const p=party(c);
    const nearby=all.filter(t=>t!==c&&t.player.map===c.player.map&&dist(c.player,t.player)<=RADIUS**2);
    nearby.sort((a,b)=>Number(p?.members.has(b.id)||false)-Number(p?.members.has(a.id)||false)||dist(c.player,a.player)-dist(c.player,b.player)||a.id.localeCompare(b.id));
@@ -198,8 +199,29 @@ function createServer(){
    if(state.beacons.length!==before)for(const c of joined())if(c.player.map===map)send(c,state);
   }
  },10000);beaconSweep.unref();
+ let combatTicks=0;
+ const combat=setInterval(()=>{
+  const now=Date.now();
+  for(const [mode,list] of queues){
+   while(list.length){
+    const valid=list.filter(x=>clients.has(x.id)&&clients.get(x.id).inQueue===mode);
+    if(valid.length!==list.length)list.splice(0,list.length,...valid);
+    if(!list.length||list.length<PvP.MODES[mode].size*2&&now-list[0].since<20000)break;
+    pvpBegin(mode);
+   }
+  }
+  combatTicks++;
+  for(const [id,room] of matches){
+   if(!room.state.ended)PvP.tick(room.state,.1);
+   if(combatTicks%2===0||room.state.ended&&!room.endedAt){
+    for(const pid of room.participants){const c=clients.get(pid);if(c&&c.match===id)send(c,{type:'pvp_state',match:room.state});}
+   }
+   if(room.state.ended&&!room.endedAt){room.endedAt=now;for(const pid of room.participants){const c=clients.get(pid);if(c&&c.match===id)send(c,{type:'pvp_end',match:room.state,unranked:true});}}
+   if(room.endedAt&&now-room.endedAt>10000){for(const pid of room.participants){const c=clients.get(pid);if(c?.match===id)c.match=null;}matches.delete(id);}
+  }
+ },100);combat.unref();
  const heartbeat=setInterval(()=>{for(const c of clients.values()){if(!c.alive){c.ws.terminate();continue;}c.alive=false;c.ws.ping();}},30000);heartbeat.unref();
- function close(){clearInterval(tick);clearInterval(heartbeat);clearInterval(beaconSweep);for(const c of clients.values())c.ws.terminate();wss.close();server.close();}
+ function close(){clearInterval(tick);clearInterval(heartbeat);clearInterval(beaconSweep);clearInterval(combat);for(const c of clients.values())c.ws.terminate();wss.close();server.close();}
  return {server,close};
 }
 if(require.main===module){const {server}=createServer();server.listen(Number(process.env.PORT)||8080,'0.0.0.0',()=>console.log('Newen world protocol 2 listening'));}
