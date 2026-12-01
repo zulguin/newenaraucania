@@ -101,7 +101,10 @@ for item in candidates:
         break
 if "</head>" in page:
     html.write_text(page.replace("</head>", meta + "</head>", 1), encoding="utf-8")
-(game / "version.json").write_text(json.dumps({"version": a.tag, "platform": "web", "mounts_fix": "317.18.65", "interface_fix": "317.18.68" if interface_1868 else "317.18.66", "kyma_update": "317.18.67"}) + "\n", encoding="utf-8")
+version_file = game / "version.json"
+version_data = json.loads(version_file.read_text(encoding="utf-8")) if version_file.is_file() else {}
+version_data.update({"version": a.tag, "platform": "web", "mounts_fix": "317.18.65", "interface_fix": "317.18.68" if interface_1868 else "317.18.66", "kyma_update": "317.18.67"})
+version_file.write_text(json.dumps(version_data) + "\n", encoding="utf-8")
 (out / ".nojekyll").touch()
 size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
 if size > 950_000_000:

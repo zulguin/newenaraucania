@@ -10,14 +10,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release que contiene el ZIP web actualizado
+        description: Release que contiene el ZIP completo o parche acumulativo
         required: true
-        default: v317.18.60
+        default: v317.18.72
         type: string
       web_zip:
-        description: Nombre exacto del ZIP web adjunto a la release
-        required: true
-        default: Newen_Survival_1860.zip
+        description: ZIP completo o parche (vacío para detectar automáticamente)
+        required: false
+        default: ''
         type: string
       platform:
         description: Plataformas
@@ -54,6 +54,11 @@ jobs:
       zip: ${{ steps.release.outputs.zip }}
       platform: ${{ steps.release.outputs.platform }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Probar reconstrucción de parches
+        run: python tools/test_resolve_web_release.py
       - name: Localizar ZIP web de la versión
         id: release
         shell: bash
@@ -75,14 +80,15 @@ jobs:
           release = json.load(open('release.json'))
           names = [a['name'] for a in release['assets'] if a.get('state') == 'uploaded']
           requested = os.environ.get('REQUESTED', '')
-          pattern = r'(?:Newen_Araucania_V[0-9_]+[A-Za-z0-9_-]*_Web|Newen_Survival_[0-9]+)\.zip'
-          candidates = [n for n in names if re.fullmatch(pattern, n)]
-          valid = not release['isDraft'] and (requested in candidates if requested else len(candidates) == 1)
+          sys.path.insert(0, 'tools')
+          from resolve_web_release import select_asset
+          selected = select_asset(os.environ['TAG'], names, requested)
+          valid = not release['isDraft'] and bool(selected)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write('ready=' + ('true' if valid else 'false') + '\n')
               if valid:
                   out.write('tag=' + os.environ['TAG'] + '\n')
-                  out.write('zip=' + (requested or candidates[0]) + '\n')
+                  out.write('zip=' + selected + '\n')
                   out.write('platform=' + os.environ['PLATFORM'] + '\n')
           if not valid:
               print('No hay un ZIP web único y válido; adjúntalo y ejecuta manualmente si ya publicaste.')
@@ -131,8 +137,8 @@ jobs:
         shell: bash
         run: |
           gh release download v316.0.0 --repo "$GITHUB_REPOSITORY" --pattern "$BASE_ZIP"
-          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$WEB_ZIP"
-          python tools/prepare_v317.py "$BASE_ZIP" "$WEB_ZIP" "$RELEASE_TAG"
+          python tools/resolve_web_release.py --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --asset "$WEB_ZIP" --output resolved-web.zip
+          python tools/prepare_v317.py "$BASE_ZIP" resolved-web.zip "$RELEASE_TAG"
       - name: Instalar dependencias
         if: env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == matrix.platform
         working-directory: project
