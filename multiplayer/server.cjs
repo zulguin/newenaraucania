@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
-const LIMIT=24, SOCKET_LIMIT=32, PARTY_LIMIT=4, VISIBLE=6, RADIUS=900, TICK=125;
+const LIMIT=70, SOCKET_LIMIT=82, PARTY_LIMIT=4, VISIBLE=6, RADIUS=900, TICK=200;
 const clean=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,n):'';
 const coord=x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=1e6;
 const validMap=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(s);
