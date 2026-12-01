@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/build-v317.yml'
       - 'tools/check_android_upgrade.py'
+      - 'tools/test_android_upgrade.py'
   release:
     types: [published]
   workflow_dispatch:
@@ -44,7 +45,9 @@ jobs:
       - name: Verificar las dos APK publicadas más recientes
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/check_android_upgrade.py --repo "$GITHUB_REPOSITORY" --audit
+        run: |
+          python3 tools/test_android_upgrade.py
+          python3 tools/check_android_upgrade.py --repo "$GITHUB_REPOSITORY" --audit
   prepare:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
@@ -223,7 +226,9 @@ jobs:
       - name: Verificar actualización Android antes de publicar
         if: matrix.platform == 'android' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'android')
         shell: bash
-        run: python tools/check_android_upgrade.py --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --apk project/android/app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          python tools/test_android_upgrade.py
+          python tools/check_android_upgrade.py --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --apk project/android/app/build/outputs/apk/debug/app-debug.apk
       - name: Adjuntar APK beta
         if: matrix.platform == 'android' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'android')
         shell: bash

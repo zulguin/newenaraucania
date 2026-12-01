@@ -21,18 +21,36 @@ def sdk_tools():
             return str(d / "apksigner"), str(d / "aapt")
     raise SystemExit("No se encontraron apksigner y aapt en Android SDK")
 
+def certificate_digests(verified):
+    # Recent apksigner also labels signers by their SDK range.
+    pattern = re.compile(r"^\s*Signer\s+(?:#\d+|\([^)\r\n]+\))\s+certificate\s+SHA-256\s+digest:\s*([0-9a-f:]+)\s*$", re.I)
+    certs = set()
+    for line in verified.splitlines():
+        match = pattern.fullmatch(line)
+        if match:
+            digest = match.group(1).replace(":", "").lower()
+            if not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise ValueError("Huella SHA-256 inválida")
+            certs.add(digest)
+    if not certs:
+        raise ValueError("No se encontraron huellas SHA-256 de los firmantes de la APK")
+    return tuple(sorted(certs))
+
 def inspect(apk):
     signer, aapt = sdk_tools()
+    print("Verificando con " + signer, flush=True)
     verified = run(signer, "verify", "--verbose", "--print-certs", str(apk))
-    certs = sorted(re.findall(r"(?mi)^Signer #\d+ certificate SHA-256 digest:\s*([0-9a-f:]+)\s*$", verified))
-    if not certs:
-        raise SystemExit("No se pudo verificar el certificado de " + str(apk))
+    try:
+        certs = certificate_digests(verified)
+    except ValueError as exc:
+        print(verified, flush=True)
+        raise SystemExit("No se pudo verificar el certificado de " + str(apk) + ": " + str(exc))
     badging = run(aapt, "dump", "badging", str(apk))
     match = re.search(r"(?m)^package: name='([^']+)' versionCode='(\d+)' versionName='([^']*)'", badging)
     if not match:
         raise SystemExit("No se pudo leer el paquete de " + str(apk))
     package, code, name = match.groups()
-    info = (package, int(code), name, tuple(c.lower().replace(":", "") for c in certs))
+    info = (package, int(code), name, certs)
     print(f"{apk.name}: package={package} versionCode={code} versionName={name} SHA256={','.join(info[3])}", flush=True)
     return info
 
