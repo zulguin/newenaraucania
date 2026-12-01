@@ -1,5 +1,5 @@
 import unittest
-from check_android_upgrade import certificate_digests, compare
+from check_android_upgrade import certificate_digests, compare, assert_persistent_signer
 
 class SignerTests(unittest.TestCase):
     def test_formats(self):
@@ -29,6 +29,11 @@ V2 Signer: public key SHA-256 digest: 27f536e2b0561e58b41fca9e037c91dd1e44d67d40
         for s in ("", "Source Stamp Signer certificate SHA-256 digest: "+"ab"*32, "Signer #1 public key SHA-256 digest: "+"ab"*32, "Signer #1 certificate SHA-256 digest: ab"):
             with self.assertRaises(ValueError):
                 certificate_digests(s)
+    def test_persistent_signer(self):
+        a, b = "ab"*32, "cd"*32
+        assert_persistent_signer(("game",2,"2",(a,)), a)
+        with self.assertRaises(SystemExit):
+            assert_persistent_signer(("game",2,"2",(b,)), a)
     def test_compare(self):
         old = ("game",1,"1",("ab"*32,))
         compare(old,("game",2,"2",("ab"*32,)))

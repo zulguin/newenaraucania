@@ -6,6 +6,7 @@ on:
       - '.github/workflows/build-v317.yml'
       - 'tools/check_android_upgrade.py'
       - 'tools/test_android_upgrade.py'
+      - 'tools/prepare_v317.py'
   release:
     types: [published]
   workflow_dispatch:
@@ -222,7 +223,7 @@ jobs:
         working-directory: project/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
       - name: Verificar actualización Android antes de publicar
         if: matrix.platform == 'android' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'android')
         shell: bash

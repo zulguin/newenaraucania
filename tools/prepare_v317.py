@@ -78,6 +78,20 @@ if sys.argv[1] == "--android":
     s, n = re.subn(r"(\bversionName\s*(?:=\s*)?)[\"'][^\"']*[\"']", lambda m: m[1] + '"' + v + '"', s, count=1)
     if n != 1:
         raise SystemExit("Cannot identify native Android versionName")
+    # The workflow restores the persistent keystore after this preparation step.
+    # Bind the exact same absolute HOME path, not the SDK's default debug location.
+    if "NEWEN_PERSISTENT_DEBUG_SIGNING" not in s:
+        s += """
+// NEWEN_PERSISTENT_DEBUG_SIGNING
+if (System.getenv("GITHUB_ACTIONS") == "true") {
+    android.signingConfigs.getByName("debug").storeFile = file(System.getenv("HOME") + "/.android/debug.keystore")
+    android.signingConfigs.getByName("debug").storePassword = "android"
+    android.signingConfigs.getByName("debug").keyAlias = "androiddebugkey"
+    android.signingConfigs.getByName("debug").keyPassword = "android"
+    android.buildTypes.getByName("debug").signingConfig = android.signingConfigs.getByName("debug")
+    println("Newen: firma debug fijada al keystore persistente")
+}
+"""
     gradle.write_text(s, encoding="utf-8")
     apply_android_icons()
     print("Android:", v, code)

@@ -1,5 +1,6 @@
 """Fail closed before publishing an Android APK that cannot update the previous release."""
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -91,6 +92,22 @@ def compare(old, new, same_version=False):
         raise SystemExit("APK INCOMPATIBLE: " + "; ".join(problems))
     print("Compatibilidad de paquete, firma y versionCode verificada.", flush=True)
 
+def persistent_signer():
+    key = Path(os.environ.get("HOME", str(Path.home()))) / ".android" / "debug.keystore"
+    if not key.is_file():
+        raise SystemExit("No existe el keystore persistente restaurado")
+    der = subprocess.check_output(
+        ["keytool", "-exportcert", "-keystore", str(key), "-storepass", "android",
+         "-alias", "androiddebugkey"], stderr=subprocess.PIPE)
+    digest = hashlib.sha256(der).hexdigest()
+    print("Huella SHA256 del keystore persistente: " + digest, flush=True)
+    return digest
+
+def assert_persistent_signer(candidate, expected):
+    if candidate[3] != (expected,):
+        raise SystemExit("Gradle no firmó con el keystore persistente restaurado")
+    print("Firma del APK coincide con el keystore restaurado.", flush=True)
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--repo", required=True)
@@ -111,6 +128,8 @@ def main():
         if not a.tag or not a.apk:
             p.error("--tag y --apk son obligatorios sin --audit")
         candidate = inspect(a.apk)
+        if os.environ.get('GITHUB_ACTIONS') == 'true':
+            assert_persistent_signer(candidate, persistent_signer())
         if candidate[2] != a.tag.removeprefix("v"):
             raise SystemExit("versionName no coincide con la release")
         same = next((r for r in releases if r[1] == a.tag), None)
