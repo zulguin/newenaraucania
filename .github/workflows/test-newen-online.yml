@@ -8,6 +8,7 @@ on:
     branches:
       - beta-1885-servidor-luz
       - beta-1886-70
+      - beta-multijugador-seis
     paths:
       - 'multiplayer/**'
       - '.github/workflows/test-newen-online.yml'
@@ -25,5 +26,5 @@ jobs:
           node-version: '22'
       - name: Instalar dependencias del servidor
         run: npm --prefix multiplayer install --no-audit --no-fund
-      - name: Ejecutar pruebas de presencia y luz compartida
+      - name: Ejecutar pruebas de presencia, 100 jugadores y PvP
         run: npm --prefix multiplayer test
