@@ -22,8 +22,13 @@ def sdk_tools():
     raise SystemExit("No se encontraron apksigner y aapt en Android SDK")
 
 def certificate_digests(verified):
-    # Recent apksigner also labels signers by their SDK range.
-    pattern = re.compile(r"^\s*Signer\s+(?:#\d+|\([^)\r\n]+\))\s+certificate\s+SHA-256\s+digest:\s*([0-9a-f:]+)\s*$", re.I)
+    # SDK 37 prints scheme-qualified labels, e.g. "V2 Signer: certificate ...".
+    # Older tools use "Signer #1 certificate ..." or an SDK-range label.
+    # Match certificate digests only, never public-key digests or source stamps.
+    pattern = re.compile(
+        r"^\s*(?:Signer\s+(?:#\d+|\([^)\r\n]+\))\s+"
+        r"|V[1-4](?:\.\d+)?\s+Signer(?:\s+(?:#\d+|\([^)\r\n]+\)))?:\s*)"
+        r"certificate\s+SHA-256\s+digest:\s*([0-9a-f:]+)\s*$", re.I)
     certs = set()
     for line in verified.splitlines():
         match = pattern.fullmatch(line)
