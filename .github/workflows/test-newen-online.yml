@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - beta-1885-servidor-luz
+      - beta-1886-70
     paths:
       - 'multiplayer/**'
       - '.github/workflows/test-newen-online.yml'
