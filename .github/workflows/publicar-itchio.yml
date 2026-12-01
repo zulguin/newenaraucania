@@ -1,0 +1,93 @@
+name: Publicar Newen Survival en itch.io
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Versión de GitHub Releases que se publicará'
+        required: true
+        default: 'v317.18.86'
+        type: string
+      itch_project:
+        description: 'Página de itch.io que se actualizará'
+        required: true
+        type: choice
+        options:
+          - 'zulguin/newen-araucania'
+          - 'zulguin/newen-survival-chile'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: newen-itchio-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirmar credencial de itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo '::error::Falta el secreto BUTLER_API_KEY. Guárdalo en Settings > Secrets and variables > Actions del repositorio (no lo publiques en código ni chat).'
+            exit 1
+          fi
+
+      - name: Descargar el ZIP completo desde GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Newen_Survival_V317_18_86_Online100_Itchio.zip' --dir release
+
+      - name: Validar ZIP antes de publicar
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import PurePosixPath
+          from stat import S_ISLNK
+          f='release/Newen_Survival_V317_18_86_Online100_Itchio.zip'
+          with ZipFile(f) as z:
+              entries=[i for i in z.infolist() if not i.is_dir()]
+              names=[i.filename for i in entries]
+              assert 'index.html' in names, 'Falta index.html en la raíz del ZIP'
+              assert len(entries)<=1000, 'Supera 1000 archivos, límite HTML5 de itch.io'
+              assert sum(i.file_size for i in entries)<=500_000_000, 'Supera límite HTML5 de 500MB descomprimidos'
+              assert max(i.file_size for i in entries)<=200_000_000, 'Un archivo supera 200MB'
+              assert len(names)==len(set(names)), 'Hay nombres duplicados'
+              for i in entries:
+                  p=PurePosixPath(i.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in i.filename, 'Ruta ZIP insegura'
+                  assert not S_ISLNK(i.external_attr >> 16), 'No se permiten enlaces simbólicos'
+              assert z.testzip() is None, 'ZIP corrupto'
+          print(f'Juego HTML5 verificado: {len(entries)} archivos')
+          PY
+
+      - name: Extraer juego HTML5
+        run: |
+          mkdir -p site
+          unzip -q release/Newen_Survival_V317_18_86_Online100_Itchio.zip -d site
+          test -f site/index.html
+
+      - name: Instalar Butler oficial de itch.io
+        run: |
+          curl -fL --retry 3 https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o butler.zip
+          mkdir -p butler-bin
+          unzip -q butler.zip -d butler-bin
+          chmod +x butler-bin/butler
+          ./butler-bin/butler version
+
+      - name: Publicar versión web en itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_PROJECT: ${{ inputs.itch_project }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          ./butler-bin/butler push site "$ITCH_PROJECT:html5" --userversion "${RELEASE_TAG#v}"
+          echo 'La versión está subida. En Edit game de itch.io, marcar el canal como HTML5 / Playable in browser y guardar si es la primera publicación de ese canal.'
