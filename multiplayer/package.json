@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node test.cjs && node test-world-light.cjs && node test-capacity100.cjs && node test-pvp.cjs",
+    "test": "node test.cjs && node test-world-light.cjs && node test-capacity100.cjs && node test-pvp.cjs && node test-lovers.cjs",
     "prestart": "npm test",
     "start": "node server.cjs"
   },
