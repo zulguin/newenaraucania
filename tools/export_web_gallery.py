@@ -156,5 +156,46 @@ for key in ["caicai","tenten"]:
         a=frames("newen279_"+key+"_human_16.webp",4,4,[0,1,2,3])+frames(filename,8,6,list(range(8)))
         actions["transform"]=emit("bosses-"+key+"-transform",a,180)
 
+
+# Standalone showcase: use the same frame metadata and pure drawing routines as
+# the released client. No game state, saves, network or inventory actions.
+def export_skin_preview():
+    required=("newen1897_equipment.js","newen1899_celestial.js","newen18107_legendary.js","newen18103_identity_art.js","newen18104_motion.js")
+    if not all(n in paths for n in required) or not all(k in hd for k in ("b_h","b_f")):
+        print("Skin showcase unavailable for this release")
+        return
+    eq=z.read(paths[required[0]]).decode("utf-8")
+    theme=z.read(paths[required[1]]).decode("utf-8")
+    eq_start=eq.index("const ranks=")
+    eq_end=eq.index("const oldMesh=",eq_start)
+    theme_start=theme.index("const THEMES=")
+    theme_end=theme.index("function equip(",theme_start)
+    metadata=json.dumps({k:hd[k] for k in ("b_h","b_f")},ensure_ascii=False)
+    module="(function(root){'use strict';const D=document;\n"+theme[theme_start:theme_end]+"\nroot.Newen1899={themes:THEMES,behind,front};})(window);\n"
+    module+="(function(root){'use strict';\n"+eq[eq_start:eq_end]+"\nconst meta="+metadata+";\n"
+    module+="""
+function file(sex){return meta['b_'+(sex==='f'?'f':'h')].file;}
+function paint(cv,im,sex,id,mode,t){
+ sex=sex==='f'?'f':'h';const key='b_'+sex,d=meta[key],actor={k:'b',sex},legacy=id==='legacy',theme=legacy?null:id;
+ if(!legacy&&!Object.hasOwn(root.Newen1899.themes,id))throw Error('Unknown theme');
+ const m=root.Newen18104Motion.preview(mode,t),seq=d.seq[m.kind]||d.seq.idle,r=d.rects[seq[Math.min(seq.length-1,Math.floor(m.u*seq.length))]],unit=132/d.height,h=Math.max(95,Math.min(147,(r[5]-(r[7]??r[6]))*unit));
+ const tag=sex==='f'?'reskina':'chanatos',g={key,source:im,theme,weapon:legacy?null:{k:'maza'},armor:null,back:null,sw:legacy?tag+'_weapon':null,sa:legacy?tag+'_armor':null,sb:legacy?tag+'_back':null};
+ const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.save();
+ try{c.translate(cv.width/2,cv.height*.84);const scale=Math.min(cv.width/340,cv.height/260);c.scale(scale,scale);
+ if(theme)root.Newen1899.behind(c,theme,t,false,actor,m);
+ back(c,g,h,m.u,m.kind);const a=armorFrame(im,r,g),q=a?a.r:r;
+ c.drawImage(a?a.im:im,q[0],q[1],q[2],q[3],-q[4]*unit,-q[5]*unit,q[2]*unit,q[3]*unit);
+ weapon(c,g,h,m.kind,m.u);if(theme)root.Newen1899.front(c,theme,t,false,actor,m);
+ }finally{c.restore();}
+}
+root.NewenWebSkinPreview={file,paint};})(window);
+"""
+    (root/"skin-preview.js").write_text(module,encoding="utf-8")
+    print("Generated real game skin preview drawing module")
+try:
+    export_skin_preview()
+except (KeyError,ValueError) as e:
+    print("Skin preview unavailable:",e)
+
 (root/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf-8")
 print("Generated",sum(map(len,[manifest["heroes"],manifest["bosses"],manifest["mounts"]])),"entries from",version)
