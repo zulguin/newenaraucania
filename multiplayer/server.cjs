@@ -5,6 +5,7 @@ const path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
 const PvP=require('./pvp-core.cjs');
+const Lovers=require('./lovers-core.cjs');
 const LIMIT=100, SOCKET_LIMIT=112, PARTY_LIMIT=4, VISIBLE=6, RADIUS=900, TICK=200;
 const clean=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,n):'';
 const coord=x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=1e6;
@@ -21,6 +22,7 @@ function createServer(){
  const send=(c,m)=>{if(c.ws.readyState===WebSocket.OPEN&&c.ws.bufferedAmount<65536)c.ws.send(JSON.stringify(m));};
  const error=(c,code)=>send(c,{type:'error',code});
  const joined=()=>[...clients.values()].filter(c=>c.player);
+ const lovers=Lovers.create({send,players:joined});
  function beaconState(map,now=Date.now()){
   const slots=beacons.get(map);
   if(slots){for(const [id,b] of slots)if(b.until<=now)slots.delete(id);if(!slots.size)beacons.delete(map);}
@@ -124,6 +126,7 @@ function createServer(){
    if(party(c))notify(party(c));return;
   }
   if(!c.player)return error(c,'join_first');
+  if(typeof m.type==='string'&&m.type.startsWith('lovers_')){lovers.handler(c,m,now);return;}
   switch(m.type){
    case 'move':{
     if(now-c.lastMove<TICK||!coord(m.x)||!coord(m.y))return;
@@ -150,7 +153,7 @@ function createServer(){
  const server=http.createServer((req,res)=>{
   if(req.method==='GET'&&(req.url==='/'||req.url==='/health')){
    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
-   res.end(JSON.stringify({ok:true,service:'newen-world-beta',version:'18.86-beta-cap100',protocol:2,serverLimit:LIMIT,visibleMax:VISIBLE,partyMax:PARTY_LIMIT,players:joined().length,parties:parties.size,sharedLight:'temporary',persistence:false,pvpAuthoritative:true,pvpRanked:false,pvpMatches:matches.size}));return;
+   res.end(JSON.stringify({ok:true,service:'newen-world-beta',version:'18.96-beta-lovers',loversShared:true,loversRespawnSeconds:600,protocol:2,serverLimit:LIMIT,visibleMax:VISIBLE,partyMax:PARTY_LIMIT,players:joined().length,parties:parties.size,sharedLight:'temporary',persistence:false,pvpAuthoritative:true,pvpRanked:false,pvpMatches:matches.size}));return;
   }
   if(req.method==='GET'&&req.url==='/test'){
    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
@@ -173,10 +176,11 @@ function createServer(){
    if(!m||typeof m!=='object'||Array.isArray(m))return;
    update(c,m,now);
   });
-  send(c,{type:'hello',protocol:2,max:VISIBLE,partyMax:PARTY_LIMIT,extensions:['light_beacon','settlement_clock']});
+  send(c,{type:'hello',protocol:2,max:VISIBLE,partyMax:PARTY_LIMIT,extensions:['light_beacon','settlement_clock','lovers_v1']});
  });
  const tick=setInterval(()=>{
   const now=Date.now(),all=joined();
+  lovers.advance(now);
   for(const [id,i] of invites)if(i.until<now)invites.delete(id);
   for(const c of all){
    if(c.player.map==='pvp-lobby')continue;
