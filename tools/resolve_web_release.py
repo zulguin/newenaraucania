@@ -91,6 +91,10 @@ def resolve(repo,tag,asset,output):
     with tempfile.TemporaryDirectory() as tmp:
         d=Path(tmp)
         source=download(repo,tag,asset,d)
+        if tag == "v317.18.160" and asset == patch_name(tag):
+            with source.open("rb") as stream:
+                if hashlib.file_digest(stream,"sha256").hexdigest() != "dfd23dc727cfa12cf97347ec88b716050b8ca797845ef95569cd9ebfae3672f0":
+                    raise ValueError("El parche 18.160 no coincide con la entrega verificada")
         if asset != patch_name(tag):
             with zipfile.ZipFile(source) as z:
                 f=entries(z)
