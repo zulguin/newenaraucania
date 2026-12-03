@@ -91,6 +91,15 @@ def resolve(repo,tag,asset,output):
     with tempfile.TemporaryDirectory() as tmp:
         d=Path(tmp)
         source=download(repo,tag,asset,d)
+        if tag == "v317.18.163" and asset == patch_name(tag):
+            with source.open("rb") as stream:
+                if hashlib.file_digest(stream,"sha256").hexdigest() != "c8108ced9fb4c4a48fa9c6a894d9565a1af5ffb7f6c99c5ce8a0b53d0c78f253":
+                    raise ValueError("El parche modular 18.163 no coincide con la entrega verificada")
+            with zipfile.ZipFile(source) as z:
+                files = entries(z)
+                atlases = [n for n in files if n.startswith("assets/modular18161/") and n.endswith(".webp")]
+                if len(atlases) != 92 or not {"assets/newen18161_data.js", "assets/newen18161_modular.js", "assets/newen18158_weapons.js"} <= files.keys():
+                    raise ValueError("Faltan atlas o módulos de equipamiento 18.163")
         if tag == "v317.18.160" and asset == patch_name(tag):
             with source.open("rb") as stream:
                 if hashlib.file_digest(stream,"sha256").hexdigest() != "dfd23dc727cfa12cf97347ec88b716050b8ca797845ef95569cd9ebfae3672f0":
