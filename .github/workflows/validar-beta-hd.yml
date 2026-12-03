@@ -49,9 +49,53 @@ jobs:
           mkdir -p qa
           echo "NEWEN_QA_TAG=$tag" >> "$GITHUB_ENV"
           python tools/resolve_web_release.py --repo "$GITHUB_REPOSITORY" --tag "$tag" --asset "$asset" --output "$RUNNER_TEMP/newen-qa.zip"
-      - name: Verificar cliente reconstruido y preparar copia web
+      - name: Preparar copia web aislada
+        run: python tools/prepare_web_play.py "$RUNNER_TEMP/newen-qa.zip" "$NEWEN_QA_TAG" qa-site
+      - name: Buscar módulos originales faltantes en releases históricas
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python tools/prepare_web_play.py "$RUNNER_TEMP/newen-qa.zip" "$NEWEN_QA_TAG" qa-site
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, subprocess, tempfile, zipfile
+          root = Path('qa-site/juego')
+          expected = ['assets/newen1881_lightworld.js', 'assets/newen1881_server_config.js']
+          missing = {name for name in expected if not (root/name).is_file()}
+          report = {'missing_initial':sorted(missing),'recovered':{},'attempts':[]}
+          sources = [
+              ('v317.18.86','Newen_Survival_V317_18_86_Online100_Itchio.zip'),
+              ('v317.18.92','Newen_Survival_1892.zip'),
+          ]
+          for tag,asset in sources:
+              if not missing: break
+              with tempfile.TemporaryDirectory() as tmp:
+                  run = subprocess.run(['gh','release','download',tag,'--repo',os.environ['GITHUB_REPOSITORY'],'--pattern',asset,'--dir',tmp],capture_output=True,text=True)
+                  report['attempts'].append({'tag':tag,'asset':asset,'download_ok':run.returncode==0})
+                  if run.returncode: continue
+                  with zipfile.ZipFile(Path(tmp)/asset) as z:
+                      for name in sorted(missing):
+                          matches = [i for i in z.infolist() if i.filename==name and not i.is_dir()]
+                          if len(matches)!=1 or not 0 < matches[0].file_size <= 1_000_000: continue
+                          data = z.read(matches[0])
+                          try: data.decode('utf-8')
+                          except UnicodeError: continue
+                          dest = Path('qa/recovered')/name
+                          dest.parent.mkdir(parents=True,exist_ok=True)
+                          dest.write_bytes(data)
+                          if subprocess.run(['node','--check',str(dest)],capture_output=True).returncode:
+                              dest.unlink()
+                              continue
+                          (root/name).write_bytes(data)
+                          report['recovered'][name] = {'tag':tag,'asset':asset,'sha256':hashlib.sha256(data).hexdigest()}
+                          missing.remove(name)
+          report['still_missing']=sorted(missing)
+          Path('qa/recuperacion.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          if report['recovered']:
+              print('::warning::Se están probando módulos históricos recuperados SOLO en la copia QA. No es el ZIP original ni una publicación.')
+          PY
+      - name: Verificar cliente reconstruido
+        run: |
           python - <<'PY'
           from pathlib import Path
           from html.parser import HTMLParser
