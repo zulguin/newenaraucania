@@ -49,6 +49,20 @@ jobs:
           mkdir -p qa
           echo "NEWEN_QA_TAG=$tag" >> "$GITHUB_ENV"
           python tools/resolve_web_release.py --repo "$GITHUB_REPOSITORY" --tag "$tag" --asset "$asset" --output "$RUNNER_TEMP/newen-qa.zip"
+      - name: Verificar archivos de entrega 18.156
+        if: env.NEWEN_QA_TAG == 'v317.18.156'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/newen-qa-entrega"
+          mkdir -p "$dir"
+          gh release download "$NEWEN_QA_TAG" --repo "$GITHUB_REPOSITORY" --pattern Newen_18156_parche.zip --pattern Newen_fondos_web_18156.zip --dir "$dir"
+          cd "$dir"
+          echo "ba1ab479f4bb5b238a6f0f99fda55235bc960933b65812db45eda1d3398cfa7d  Newen_18156_parche.zip" | sha256sum -c -
+          echo "d9490f3e15f167ea06ae8d0413644420643f61c49130f6189ac5ca987ae35b51  Newen_fondos_web_18156.zip" | sha256sum -c -
+          python -m zipfile -t Newen_fondos_web_18156.zip
       - name: Preparar copia web aislada
         id: preparar
         run: python tools/prepare_web_play.py "$RUNNER_TEMP/newen-qa.zip" "$NEWEN_QA_TAG" qa-site
