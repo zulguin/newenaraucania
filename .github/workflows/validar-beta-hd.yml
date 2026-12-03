@@ -1,0 +1,157 @@
+name: Validar beta web Newen (sin publicar)
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Etiqueta que contiene el ZIP acumulativo (puede ser borrador)"
+        required: true
+        default: v317.18.153
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/validar-beta-hd.yml'
+permissions:
+  contents: read
+concurrency:
+  group: newen-beta-validacion
+  cancel-in-progress: false
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Los borradores pueden requerir acceso de escritura para leer sus assets.
+    # El token solo se expone al paso de descarga; no hay comandos de publicación.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Seleccionar candidato y reconstruir desde base verificada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Una modificación a este workflow comprueba la release pública conocida.
+          # Las pruebas manuales aceptan un borrador sin publicarlo.
+          tag="${INPUT_TAG:-v317.18.108}"
+          [[ "$tag" =~ ^v317\.18\.[0-9]+$ ]] || exit 1
+          asset="Newen_18${tag##*.}_parche.zip"
+          mkdir -p qa
+          echo "NEWEN_QA_TAG=$tag" >> "$GITHUB_ENV"
+          python tools/resolve_web_release.py --repo "$GITHUB_REPOSITORY" --tag "$tag" --asset "$asset" --output "$RUNNER_TEMP/newen-qa.zip"
+      - name: Verificar cliente reconstruido y preparar copia web
+        run: |
+          python tools/prepare_web_play.py "$RUNNER_TEMP/newen-qa.zip" "$NEWEN_QA_TAG" qa-site
+          python - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit, unquote
+          import json, os, subprocess
+          root = Path('qa-site/juego').resolve()
+          class Parser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.refs = set()
+                  self.inline = []
+                  self.active = False
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag in ('script','link','img'):
+                      v = a.get('src') or a.get('href') or ''
+                      u = urlsplit(v)
+                      if v and not u.scheme and not u.netloc and u.path:
+                          self.refs.add(unquote(u.path).lstrip('/'))
+                  if tag == 'script':
+                      self.active = not a.get('src') and a.get('type','').lower() in ('','text/javascript','application/javascript','module')
+                      if self.active: self.inline.append('')
+              def handle_data(self, data):
+                  if self.active: self.inline[-1] += data
+              def handle_endtag(self, tag):
+                  if tag == 'script': self.active = False
+          p = Parser()
+          p.feed((root/'index.html').read_text(encoding='utf-8'))
+          missing = sorted(n for n in p.refs if not (root/n).is_file())
+          scripts = sorted(root.rglob('*.js'))
+          errors = []
+          for path in scripts:
+              r = subprocess.run(['node','--check',str(path)],capture_output=True,text=True)
+              if r.returncode: errors.append({'path':str(path.relative_to(root)),'error':r.stderr})
+          for i, source in enumerate(p.inline):
+              path = Path('qa')/f'inline-{i}.js'
+              path.write_text(source,encoding='utf-8')
+              r = subprocess.run(['node','--check',str(path)],capture_output=True,text=True)
+              path.unlink()
+              if r.returncode: errors.append({'path':f'inline-{i}','error':r.stderr})
+          version = json.loads((root/'version.json').read_text())['version']
+          report = {'version':version,'files':sum(x.is_file() for x in root.rglob('*')),'scripts':len(scripts)+len(p.inline),'missing_html_refs':missing,'syntax_errors':errors}
+          Path('qa/recursos.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          assert version == os.environ['NEWEN_QA_TAG'], 'Versión incorrecta'
+          assert not missing and not errors, 'Referencias directas o sintaxis incorrectas'
+          PY
+      - name: Instalar navegador para pruebas
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Probar inicio en escritorio y pantalla móvil
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m http.server 8765 --bind 127.0.0.1 --directory qa-site > qa/http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do curl -fsS http://127.0.0.1:8765/juego/version.json && break; sleep 1; done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from playwright.sync_api import sync_playwright
+          report = []
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch(args=['--disable-dev-shm-usage'])
+              for name, viewport, mobile in [('pc',{'width':1280,'height':800},False),('movil',{'width':390,'height':844},True)]:
+                  ctx = browser.new_context(viewport=viewport,is_mobile=mobile,has_touch=mobile)
+                  # Prueba aislada: no enviar datos al servidor real ni a terceros.
+                  ctx.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc == '127.0.0.1:8765' else route.abort())
+                  ctx.route_web_socket('**/*',lambda ws: ws.close())
+                  page = ctx.new_page()
+                  errors, failed = [], []
+                  page.on('pageerror',lambda error: errors.append(str(error)))
+                  page.on('response',lambda res: failed.append({'url':res.url,'status':res.status}) if res.status >= 400 and urlsplit(res.url).netloc == '127.0.0.1:8765' else None)
+                  result = {'pantalla':name,'errores':errors,'recursos_http':failed}
+                  try:
+                      page.goto('http://127.0.0.1:8765/juego/',wait_until='load',timeout=90000)
+                      page.locator('#c').wait_for(state='attached',timeout=15000)
+                      page.wait_for_timeout(3000)
+                      result['inicio'] = page.evaluate("() => ({title:document.title,canvas:!!document.getElementById('c'),start:typeof start==='function',width:document.getElementById('c').width,height:document.getElementById('c').height})")
+                      page.screenshot(path=f'qa/{name}-inicio.png',timeout=15000)
+                      result['ok'] = result['inicio']['canvas'] and result['inicio']['start'] and not errors and not failed
+                  except Exception as e:
+                      result['ok'] = False
+                      result['exception'] = str(e)
+                  finally:
+                      report.append(result)
+                      ctx.close()
+              browser.close()
+          Path('qa/navegador.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          assert all(r['ok'] for r in report), 'Falló el arranque o la carga de recursos'
+          PY
+      - name: Guardar resultados sin publicar el juego
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-beta-${{ github.run_id }}
+          path: qa/
+          if-no-files-found: warn
+          retention-days: 7
