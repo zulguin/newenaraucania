@@ -2,7 +2,7 @@
 'use strict';
 const base=new URL('fondos/',document.currentScript.src), hero=document.getElementById('inicio'),trailer=document.getElementById('trailer');
 if(!hero||!trailer)return;
-const items=[['batalla-newen.webp','La batalla del mundo Newen','Las facciones en el campo de batalla.'],['guardianes-elementales.webp','El choque de los guardianes','Cai Cai, Antu y Quetzalcóatl.'],['guardianes-paisaje.webp','El horizonte ancestral','La batalla elemental sobre la cordillera.']];
+let items=[['batalla-newen.webp','La batalla del mundo Newen','Las facciones en el campo de batalla.'],['guardianes-elementales.webp','El choque de los guardianes','Cai Cai, Antu y Quetzalcóatl.'],['guardianes-paisaje.webp','El horizonte ancestral','La batalla elemental sobre la cordillera.']];
 const img=new Image();img.alt='Newen Survival: batalla fantástica de las facciones';img.width=1672;img.height=941;img.decoding='async';img.fetchPriority='high';
 img.onload=()=>{
 if(document.getElementById('ns-battle-stage'))return;
@@ -54,5 +54,5 @@ for(const [file,title,desc] of items){const im=new Image();im.alt=title;im.width
 trailer.before(gallery); // El tráiler web se conserva visible; la nueva intro pertenece al juego.
 const nav=document.getElementById('ns-navlinks');if(nav){const a=document.createElement('a');a.href='#fondos';a.textContent='Fondos HD';nav.append(a)}
 };
-fetch(new URL('manifest.json',base),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(m=>{if(m?.enabled===true)img.src=new URL(items[0][0],base).href}).catch(()=>{});
+fetch(new URL('manifest.json',base),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(m=>{if(m?.enabled===true){if(Array.isArray(m.files))items=items.filter(item=>m.files.includes(item[0]));if(items[0]?.[0]==='batalla-newen.webp')img.src=new URL(items[0][0],base).href}}).catch(()=>{});
 })();
