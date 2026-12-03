@@ -104,6 +104,20 @@ jobs:
           asset='Newen_fondos_web_18156.zip'
           expected='d9490f3e15f167ea06ae8d0413644420643f61c49130f6189ac5ca987ae35b51'
           names=('batalla-newen.webp','guardianes-elementales.webp','guardianes-paisaje.webp')
+          release=next(r for r in map(json.loads,Path('releases.jsonl').read_text().splitlines()) if r['tag_name']==tag)
+          if not any(a['name']==asset and a['state']=='uploaded' for a in release['assets']):
+              # La portada del juego coincide byte a byte con la ilustración web.
+              # Publicar solo este fondo verificado hasta que llegue el ZIP adicional.
+              poster=Path('_site/juego/assets/newen18156_intro_batalla.webp')
+              data=poster.read_bytes()
+              if hashlib.sha256(data).hexdigest()!='e3d937bec267164c573e699eccd92f828377f5f61d5275666aada09cac0c0e2f':
+                  raise SystemExit('Portada integrada no coincide con el arte aprobado')
+              dest=Path('_site/media/fondos')
+              dest.mkdir(parents=True,exist_ok=True)
+              (dest/names[0]).write_bytes(data)
+              (dest/'manifest.json').write_text(json.dumps({'enabled':True,'files':[names[0]]})+'\n',encoding='utf-8')
+              print('::warning::ZIP de fondos aún ausente: portada verificada recuperada desde el juego.')
+              raise SystemExit(0)
           with tempfile.TemporaryDirectory() as tmp:
               subprocess.run(['gh','release','download',tag,'--repo',os.environ['GITHUB_REPOSITORY'],'--pattern',asset,'--dir',tmp],check=True)
               source=Path(tmp)/asset
@@ -123,7 +137,7 @@ jobs:
                       if data[:4]!=b'RIFF' or data[8:12]!=b'WEBP':
                           raise SystemExit('Formato incorrecto: '+name)
                       (dest/name).write_bytes(data)
-              (dest/'manifest.json').write_text(json.dumps({'enabled':True})+'\n',encoding='utf-8')
+              (dest/'manifest.json').write_text(json.dumps({'enabled':True,'files':list(names)})+'\n',encoding='utf-8')
               print('Portada y tres fondos activados para',tag)
           PY
       - name: Generar galería desde la misma versión del juego
