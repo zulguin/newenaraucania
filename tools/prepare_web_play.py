@@ -101,6 +101,12 @@ for item in candidates:
         break
 if "</head>" in page:
     html.write_text(page.replace("</head>", meta + "</head>", 1), encoding="utf-8")
+# Apply only to the verified 18.163 release; future releases keep their own runtime.
+if a.tag == "v317.18.163":
+    from newen_hd_equipment import patch
+    patch(game)
+    import subprocess
+    subprocess.run(["node", "tools/test_hd_equipment.cjs", str(game)], check=True)
 version_file = game / "version.json"
 version_data = json.loads(version_file.read_text(encoding="utf-8")) if version_file.is_file() else {}
 version_data.update({"version": a.tag, "platform": "web", "mounts_fix": "317.18.65", "interface_fix": "317.18.68" if interface_1868 else "317.18.66", "kyma_update": "317.18.67"})
