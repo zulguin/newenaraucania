@@ -5,7 +5,7 @@ on:
       tag:
         description: "Etiqueta que contiene el ZIP acumulativo (puede ser borrador)"
         required: true
-        default: v317.18.154
+        default: v317.18.156
         type: string
   push:
     branches: [main]
@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validar:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     # Los borradores pueden requerir acceso de escritura para leer sus assets.
     # El token solo se expone al paso de descarga; no hay comandos de publicación.
