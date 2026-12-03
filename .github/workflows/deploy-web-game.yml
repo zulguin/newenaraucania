@@ -14,6 +14,7 @@ on:
       - 'tools/test_kyma.cjs'
       - 'tools/test_mounts.cjs'
       - 'tools/export_web_gallery.py'
+      - 'tools/export_hd_gallery.py'
       - '.github/workflows/deploy-web-game.yml'
       - 'Newen_Araucania_Galeria_Web_*.zip'
   release:
@@ -78,7 +79,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python tools/resolve_web_release.py --repo "$GITHUB_REPOSITORY" --tag "$GAME_TAG" --asset "$GAME_ASSET" --output "$RUNNER_TEMP/resolved-web.zip"
-      - name: Verificar huella del parche 18.156
+      - name: Verificar huella del juego 18.156
         if: env.GAME_TAG == 'v317.18.156'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -86,7 +87,12 @@ jobs:
         run: |
           set -euo pipefail
           gh release download "$GAME_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$GAME_ASSET" --dir "$RUNNER_TEMP/newen-verify"
-          echo "ba1ab479f4bb5b238a6f0f99fda55235bc960933b65812db45eda1d3398cfa7d  $RUNNER_TEMP/newen-verify/$GAME_ASSET" | sha256sum -c -
+          case "$GAME_ASSET" in
+            Newen_18156_parche.zip) expected=ba1ab479f4bb5b238a6f0f99fda55235bc960933b65812db45eda1d3398cfa7d ;;
+            Newen_Survival_18156.zip) expected=fb5c09c6716d24058b2c9aff3de10d3a5e8c6c9c294a1406bf084908031fcec0 ;;
+            *) echo "Asset 18.156 no reconocido"; exit 1 ;;
+          esac
+          echo "$expected  $RUNNER_TEMP/newen-verify/$GAME_ASSET" | sha256sum -c -
       - name: Preparar página y juego
         run: python tools/prepare_web_play.py "$RUNNER_TEMP/resolved-web.zip" "$GAME_TAG" "_site"
       - name: Incorporar arte promocional de la misma release
@@ -146,6 +152,31 @@ jobs:
           rm -rf _site/gallery
           python tools/export_web_gallery.py "$RUNNER_TEMP/resolved-web.zip" _site/gallery "$GAME_TAG"
           python -c 'import json; m=json.load(open("_site/gallery/manifest.json")); assert len(m["heroes"])==12; assert len(m["colonials"])==8 if m["version"]=="v317.18.62" else True'
+      - name: Exportar y comprobar nueva galería HD
+        run: |
+          node --check docs/newen-galeria-hd.js
+          node --check docs/media/newen-portada.js
+          python tools/export_hd_gallery.py "$RUNNER_TEMP/resolved-web.zip" _site/gallery-hd "$GAME_TAG"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          from PIL import Image
+          root=Path('_site/gallery-hd')
+          manifest=json.loads((root/'manifest.json').read_text(encoding='utf-8'))
+          assert manifest['version']==os.environ['GAME_TAG']
+          entries=manifest['entries']
+          if os.environ['GAME_TAG']=='v317.18.156':
+              assert sum(e['group']=='skins' for e in entries)==29
+              assert sum(e['group']=='pets' for e in entries)==21
+              assert sum(e['group']=='bosses' for e in entries)==7
+          for e in entries:
+              for a in e['actions'].values():
+                  for key in ('image','still'):
+                      with Image.open(root/a[key]) as im:
+                          assert im.size==(320,320)
+                          im.verify()
+          print('Validated',len(entries),'HD entries')
+          PY
       - name: Validar sprites actuales de Chalo
         run: |
           python - <<'PY'
