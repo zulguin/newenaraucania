@@ -56,6 +56,13 @@ for key,title in pets.items():
     add("pets",key,title,"actors18135/pets3171824__"+key+"_24.webp",4,6,{"idle":list(range(4)),"walk":list(range(4,8)),"attack":list(range(8,16)),"skill":list(range(16,20)),"support":list(range(20,24))})
 for key,title in [("aldea","Guardia de aldea"),("colonial","Guardia colonial"),("resistencia","Guardia de resistencia")]:
     add("npcs",key,title,"actors18135/newen1887_guard_"+key+".webp",1,1,{"idle":[0]},"Arte HD del guardia")
+# Use the original civilian idle/walk atlases first, as the runtime does.
+for key,title in [("mercader","Comerciante"),("cosechadora","Cosechadora"),("anciana","Anciana"),("mensajero","Mensajero"),("herrero","Herrero"),("sabio","Sabio"),("viajero","Viajero"),("aprendiz","Aprendiz"),("guia","Guía"),("cronista","Cronista")]:
+    original="newen315_npc_"+key+"_16.webp"
+    if "assets/"+original in paths:
+        add("npcs",key,title,original,4,4,{"idle":list(range(8)),"walk":list(range(8,16))},"Atlas animado original del habitante")
+    elif "assets/actors18139/"+key+".webp" in paths:
+        add("npcs",key,title,"actors18139/"+key+".webp",4,4,{"idle":list(range(8)),"walk":list(range(8,16))},"Recurso de respaldo HD con movimiento procedural")
 # These alternative designs are not represented as active boss animations.
 for key,title in [("amauta","Amauta"),("chono","Guía Chono"),("machi","Machi Wenu"),("selk","Anciano Selk'nam"),("anchi","Anchimayén"),("cadejo","Cadejo"),("caicai","Cai Cai Vilu"),("chupa","Chupacabras"),("condor","Cóndor"),("guina","Güiña"),("llama","Llama"),("mapin","Mapinguarí"),("pihuy","Pihuychén"),("quetz","Quetzalcóatl"),("tenten","Tren Tren Vilu"),("zorro","Zorro")]:
     add("art",key,title,"actors18140/"+key+".webp",1,1,{"idle":[0]},"Diseño alternativo del proyecto · no sustituye las animaciones originales")
