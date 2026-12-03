@@ -5,7 +5,7 @@ on:
       tag:
         description: "Etiqueta que contiene el ZIP acumulativo (puede ser borrador)"
         required: true
-        default: v317.18.153
+        default: v317.18.154
         type: string
   push:
     branches: [main]
@@ -50,6 +50,7 @@ jobs:
           echo "NEWEN_QA_TAG=$tag" >> "$GITHUB_ENV"
           python tools/resolve_web_release.py --repo "$GITHUB_REPOSITORY" --tag "$tag" --asset "$asset" --output "$RUNNER_TEMP/newen-qa.zip"
       - name: Preparar copia web aislada
+        id: preparar
         run: python tools/prepare_web_play.py "$RUNNER_TEMP/newen-qa.zip" "$NEWEN_QA_TAG" qa-site
       - name: Buscar módulos originales faltantes en releases históricas
         env:
@@ -144,10 +145,13 @@ jobs:
           assert not missing and not errors, 'Referencias directas o sintaxis incorrectas'
           PY
       - name: Instalar navegador para pruebas
+        if: ${{ !cancelled() && steps.preparar.outcome == 'success' }}
+        id: navegador
         run: |
           python -m pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
       - name: Probar inicio en escritorio y pantalla móvil
+        if: ${{ !cancelled() && steps.navegador.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -169,17 +173,38 @@ jobs:
                   ctx.route('**/*',lambda route: route.continue_() if urlsplit(route.request.url).netloc == '127.0.0.1:8765' else route.abort())
                   ctx.route_web_socket('**/*',lambda ws: ws.close())
                   page = ctx.new_page()
-                  errors, failed = [], []
+                  errors, failed, console_errors, runtime_errors = [], [], [], []
                   page.on('pageerror',lambda error: errors.append(str(error)))
+                  def console(msg):
+                      if msg.type != 'error': return
+                      if len(console_errors)<100: console_errors.append(msg.text)
+                      # El bucle del motor captura excepciones y las registra en consola.
+                      if any(k in msg.text for k in ('ReferenceError','TypeError','RangeError','SyntaxError','InvalidStateError','IndexSizeError')) and len(runtime_errors)<100:
+                          runtime_errors.append(msg.text)
+                  page.on('console',console)
                   page.on('response',lambda res: failed.append({'url':res.url,'status':res.status}) if res.status >= 400 and urlsplit(res.url).netloc == '127.0.0.1:8765' else None)
-                  result = {'pantalla':name,'errores':errors,'recursos_http':failed}
+                  result = {'pantalla':name,'errores':errors,'recursos_http':failed,'errores_consola':console_errors,'errores_motor':runtime_errors}
                   try:
                       page.goto('http://127.0.0.1:8765/juego/',wait_until='load',timeout=90000)
                       page.locator('#c').wait_for(state='attached',timeout=15000)
                       page.wait_for_timeout(3000)
                       result['inicio'] = page.evaluate("() => ({title:document.title,canvas:!!document.getElementById('c'),start:typeof start==='function',width:document.getElementById('c').width,height:document.getElementById('c').height})")
                       page.screenshot(path=f'qa/{name}-inicio.png',timeout=15000)
-                      result['ok'] = result['inicio']['canvas'] and result['inicio']['start'] and not errors and not failed
+                      # Inicio de personaje desechable, sin datos personales ni conexión online.
+                      if result['inicio']['start']:
+                          try:
+                              result['personaje'] = page.evaluate("() => { start('m'); return {clase:typeof P==='undefined'||!P?null:P.k, estado:typeof state==='undefined'?null:state, posicion:typeof P==='undefined'||!P?null:[P.x,P.y]}; }")
+                              for selector in ['#openingSkip','#newen260LoreSkip','#nlClose']:
+                                  button = page.locator(selector)
+                                  if button.count() and button.first.is_visible():
+                                      button.first.click(timeout=3000)
+                                      page.wait_for_timeout(750)
+                              page.wait_for_timeout(3000)
+                              result['estado_final'] = page.evaluate("() => typeof state==='undefined'?null:state")
+                              page.screenshot(path=f'qa/{name}-personaje.png',timeout=15000)
+                          except Exception as e:
+                              result['error_personaje'] = str(e)
+                      result['ok'] = bool(result['inicio']['canvas'] and result['inicio']['start'] and result.get('personaje',{}).get('clase') == 'm' and 'error_personaje' not in result and not errors and not failed and not runtime_errors)
                   except Exception as e:
                       result['ok'] = False
                       result['exception'] = str(e)
