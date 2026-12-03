@@ -197,5 +197,62 @@ try:
 except (KeyError,ValueError) as e:
     print("Skin preview unavailable:",e)
 
+
+# 18.163: web-only animation strips and lightweight thumbnails from the real
+# modular atlases. The game assets remain untouched.
+def export_modular():
+    marker="assets/modular18161/meta.json"
+    if marker not in z.namelist(): return
+    d=json.loads(z.read(marker))
+    if d.get("cols")!=8 or d.get("rows")!=5 or d.get("poses")!=["idle","walk","attack","skill","ulti"]:
+        raise ValueError("Unexpected modular frame layout")
+    folder=root/"modular"
+    folder.mkdir(exist_ok=True)
+    source=[n for n in z.namelist() if n.startswith("assets/modular18161/") and n.endswith(".webp")]
+    expected={"body_"+key for key in d["classes"]}|{slot+"_"+key for slot in ("armor","back") for key in ["r"+str(i) for i in range(6)]+d["skins"]}
+    if {Path(n).stem for n in source}!=expected: raise ValueError("Incomplete modular atlas set")
+    total_in=total_out=0
+    manifest["modular"]={"version":version,"atlases":len(source),"frame_size":[128,160]}
+    manifest["stills"]={}
+    (folder/"meta.json").write_text(json.dumps(d,separators=(",",":")),encoding="utf-8")
+    for n in sorted(source):
+        stem=Path(n).stem
+        raw=z.read(n);total_in+=len(raw)
+        with Image.open(io.BytesIO(raw)) as original:
+            im=original.convert("RGBA")
+        w,h=im.size
+        if w%8 or h%5: raise ValueError("Invalid modular atlas: "+n)
+        fw,fh=w//8,h//5
+        for row,pose in enumerate(d["poses"]):
+            strip=Image.new("RGBA",(8*128,160))
+            pics=[]
+            for col in range(8):
+                cell=im.crop((col*fw,row*fh,(col+1)*fw,(row+1)*fh))
+                strip.alpha_composite(cell.resize((128,160),Image.Resampling.LANCZOS),(col*128,0))
+                if stem.startswith("body_"):
+                    cell.thumbnail((208,208),Image.Resampling.LANCZOS)
+                    preview=Image.new("RGBA",(224,224))
+                    preview.alpha_composite(cell,((224-cell.width)//2,218-cell.height))
+                    pics.append(preview)
+            dest=folder/(stem+"_"+pose+".webp")
+            strip.save(dest,quality=78,method=4,alpha_quality=100)
+            total_out+=dest.stat().st_size
+            if pics:
+                key=stem[5:]
+                group="heroes" if len(key.split("_")[0])==1 else "colonials"
+                entry=key.replace("_","") if group=="heroes" else key
+                action="ultimate" if pose=="ulti" else pose
+                name=group+"-"+entry+"-"+action+".webp"
+                still=name.replace(".webp","-still.webp")
+                pics[0].save(root/name,save_all=True,append_images=pics[1:],duration=138 if pose=="idle" else 98 if pose=="walk" else 115,loop=0,quality=80,method=4)
+                pics[0].save(root/still,quality=78,method=4)
+                manifest[group].setdefault(entry,{})[action]=name
+                manifest["stills"][name]=still
+    assert len(manifest["heroes"])==12 and len(manifest["colonials"])==10
+    assert len(manifest["stills"])==110 and len(list(folder.glob("*.webp")))==len(source)*5
+    manifest["modular"].update(source_bytes=total_in,preview_bytes=total_out)
+    print("Modular web:",len(source),"atlases;",len(source)*5,"strips;",total_in,"->",total_out,"bytes")
+export_modular()
+
 (root/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False),encoding="utf-8")
 print("Generated",sum(map(len,[manifest["heroes"],manifest["bosses"],manifest["mounts"]])),"entries from",version)

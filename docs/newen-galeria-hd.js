@@ -6,7 +6,7 @@ if(!data?.entries?.length)return;
 const skins=document.getElementById('skins'), bestiary=document.getElementById('leyendas');
 if(!bestiary)return;
 const groups=[['skins','Skins HD'],['bosses','Jefes y fases'],['pets','Mascotas'],['npcs','Guardianes'],['art','Diseños alternativos']];
-const labels={idle:'Reposo',walk:'Movimiento',attack:'Ataque',skill:'Poder',support:'Apoyo',antu_idle:'Antu · Reposo',antu_walk:'Antu · Movimiento',antu_skill:'Antu · Poder'};
+const labels={idle:'Reposo',walk:'Movimiento',attack:'Ataque',skill:'Poder',support:'Apoyo',ultimate:'Definitiva',antu_idle:'Antu · Reposo',antu_walk:'Antu · Movimiento',antu_skill:'Antu · Poder'};
 const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text)x.textContent=text;return x};
 const css=el('style');css.textContent=`
 #galeria-hd{scroll-margin-top:95px}
@@ -35,7 +35,7 @@ function show(g){group=g;grid.replaceChildren();const rows=data.entries.filter(e
 for(const [g,label] of groups){if(!data.entries.some(e=>e.group===g))continue;const b=el('button','',label);b.type='button';b.dataset.group=g;b.onclick=()=>show(g);tabs.append(b)}
 pause.onclick=()=>{paused=!paused;paint()};
 bestiary.before(sec);const nav=document.getElementById('ns-navlinks');if(nav){const a=el('a','','Galería HD');a.href='#galeria-hd';nav.append(a)}
-if(skins){const link=el('a','btn primary','Ver los 29 atlas cosméticos HD');link.href='#galeria-hd';skins.prepend(link);const p=skins.querySelector('p');if(p)p.textContent='La colección HD usa los atlas cosméticos completos de la versión publicada. Las vistas antiguas por capas que aparecen abajo se conservan como referencia del sistema anterior, no como representación de las skins HD actuales.'}
+if(skins){const link=el('a','btn primary','Ver los 29 atlas cosméticos HD');link.href='#galeria-hd';skins.prepend(link);const p=skins.querySelector('p');if(p)p.textContent='La galería HD usa los recursos cosméticos de la versión publicada. Desde 18.163 muestra las nuevas capas modulares sobre Cacu, sin arma. Para combinar personajes, armas y alas utiliza el probador de equipamiento.'}
 show(group);
 }).catch(e=>console.warn('Galería HD no disponible',e));
 })();

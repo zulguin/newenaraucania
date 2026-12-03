@@ -12,10 +12,10 @@ def obj(file, marker):
 def read(file):
     with Image.open(io.BytesIO(z.read("assets/"+file))) as im:
         return im.convert("RGBA")
-def add(group,key,title,file,cols,rows,seqs,note="Sprite del juego"):
-    if "assets/"+file not in paths:
+def add(group,key,title,file,cols,rows,seqs,note="Sprite del juego",image=None):
+    if image is None and "assets/"+file not in paths:
         raise ValueError("Missing gallery source: "+file)
-    im=read(file); w,h=im.size
+    im=read(file) if image is None else image; w,h=im.size
     if w<cols or h<rows: raise ValueError(file)
     actions={}
     for action,seq in seqs.items():
@@ -39,10 +39,26 @@ catalog=obj("newen18110_skins.js","const catalog=")
 hd=obj("newen18110_skins.js","const hdFiles=")
 themes={"celestial":"Celestial ancestral","fire":"Ígnea del Pillán","ice":"Glacial","night":"Estelar","forest":"Esencia del bosque","moon":"Lunar"}
 names={"infernal_warrior":"Guerrero infernal","infernal_lord":"Señor infernal","infernal_maiden":"Doncella infernal","crimson_maiden":"Doncella carmesí","purple_dragon":"Dragón púrpura","purple_elite":"Élite púrpura","abyss_knight":"Caballero del abismo","abyss_king":"Rey del abismo","dark_warrior":"Guerrero oscuro","elite_maiden":"Doncella élite","bloodspirit":"Espíritu de sangre","wildqueen":"Reina silvestre","chanatos":"Chanatos","reskina":"Reskina","kuyen":"Kuyen","epunamun":"Epunamun","inti":"Inti"}
+modular=json.loads(z.read("assets/modular18161/meta.json")) if "assets/modular18161/meta.json" in paths else None
+def modular_skin(key):
+    if not modular or key not in modular["skins"]: return None
+    female=key.endswith("_f") or key in {"infernal_maiden","crimson_maiden","elite_maiden","wildqueen","reskina","kuyen"}
+    prefix="modular18161/"
+    body="body_b_"+("f" if female else "h")
+    result=read(prefix+"back_"+key+".webp")
+    result.alpha_composite(read(prefix+body+".webp"))
+    result.alpha_composite(read(prefix+"armor_"+key+".webp"))
+    return result
 for key,d in catalog.items():
     theme,_,sex=key.rpartition("_")
     title=themes[theme]+(" · Mujer" if sex=="f" else " · Hombre") if theme in themes and sex in ("f","h") else names.get(key,key)
-    add("skins",key,title,hd.get(key,d["file"]),d["cols"],d["rows"],d["seq"],"Atlas cosmético HD · sin cambios de estadísticas")
+    image=modular_skin(key)
+    if image is not None:
+        cols=modular["cols"]
+        seqs={("ultimate" if p=="ulti" else p):list(range(i*cols,(i+1)*cols)) for i,p in enumerate(modular["poses"])}
+        add("skins",key,title,"",cols,modular["rows"],seqs,"Composición modular sobre Cacu · sin arma · apariencia sin estadísticas",image=image)
+    else:
+        add("skins",key,title,hd.get(key,d["file"]),d["cols"],d["rows"],d["seq"],"Atlas cosmético HD · sin cambios de estadísticas")
 duo={"idle":[0,1],"walk":[2,3],"attack":[4,5,6],"skill":[4,7,6]}
 for key,title,file in [("cacique","Cacique del Eclipse","newen18108_cacique.webp"),("machi","Machi de Lonquimay","newen18108_machi.webp"),("chanatos","Chanatos","newen1895_chanatos.webp"),("reskina","Reskina","newen1895_reskina.webp")]:
     add("bosses",key,title,"actors18135/"+file,4,2,duo,"Fotogramas originales HD · efectos y rituales se ejecutan en partida")
