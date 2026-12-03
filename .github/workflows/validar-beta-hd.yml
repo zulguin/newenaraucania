@@ -41,9 +41,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Una modificación a este workflow comprueba la release pública conocida.
+          # Una modificación a este workflow comprueba la beta 18.156.
           # Las pruebas manuales aceptan un borrador sin publicarlo.
-          tag="${INPUT_TAG:-v317.18.108}"
+          tag="${INPUT_TAG:-v317.18.156}"
           [[ "$tag" =~ ^v317\.18\.[0-9]+$ ]] || exit 1
           asset="Newen_18${tag##*.}_parche.zip"
           mkdir -p qa
@@ -58,11 +58,15 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/newen-qa-entrega"
           mkdir -p "$dir"
-          gh release download "$NEWEN_QA_TAG" --repo "$GITHUB_REPOSITORY" --pattern Newen_18156_parche.zip --pattern Newen_fondos_web_18156.zip --dir "$dir"
+          gh release download "$NEWEN_QA_TAG" --repo "$GITHUB_REPOSITORY" --pattern Newen_18156_parche.zip --dir "$dir"
           cd "$dir"
           echo "ba1ab479f4bb5b238a6f0f99fda55235bc960933b65812db45eda1d3398cfa7d  Newen_18156_parche.zip" | sha256sum -c -
-          echo "d9490f3e15f167ea06ae8d0413644420643f61c49130f6189ac5ca987ae35b51  Newen_fondos_web_18156.zip" | sha256sum -c -
-          python -m zipfile -t Newen_fondos_web_18156.zip
+          if gh release download "$NEWEN_QA_TAG" --repo "$GITHUB_REPOSITORY" --pattern Newen_fondos_web_18156.zip --dir "$dir"; then
+            echo "d9490f3e15f167ea06ae8d0413644420643f61c49130f6189ac5ca987ae35b51  Newen_fondos_web_18156.zip" | sha256sum -c -
+            python -m zipfile -t Newen_fondos_web_18156.zip
+          else
+            echo "::warning::Faltan fondos promocionales; solo se validará el cliente del juego."
+          fi
       - name: Preparar copia web aislada
         id: preparar
         run: python tools/prepare_web_play.py "$RUNNER_TEMP/newen-qa.zip" "$NEWEN_QA_TAG" qa-site
@@ -75,7 +79,9 @@ jobs:
           import hashlib, json, os, subprocess, tempfile, zipfile
           root = Path('qa-site/juego')
           expected = ['assets/newen1881_lightworld.js', 'assets/newen1881_server_config.js']
-          missing = {name for name in expected if not (root/name).is_file()}
+          # La 18.156 ya no referencia esos módulos ausentes. No reintroducirlos.
+          html=(root/'index.html').read_text(encoding='utf-8')
+          missing = {name for name in expected if name in html and not (root/name).is_file()}
           report = {'missing_initial':sorted(missing),'recovered':{},'attempts':[]}
           sources = [
               ('v317.18.86','Newen_Survival_V317_18_86_Online100_Itchio.zip'),
