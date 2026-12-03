@@ -99,7 +99,7 @@ async function refresh(){const token=++seq,requestedPose=pose;const id=$('class'
  const [body,armor,back,weapon]=await Promise.all([img(atlas('body',id,requestedPose)),img(atlas('armor',$('armor').value,requestedPose)),img(atlas('back',$('back').value,requestedPose)),img($('weapon').value?'juego/assets/weapons18158/'+$('weapon').value+'.webp':null)]);
  if(token!==seq)return;loaded={id,body,armor,back,weapon,pose:requestedPose};stamp=performance.now();status.textContent='Sprite del juego · '+labels[pose];restart();
  }catch(e){if(token===seq)status.textContent='No se pudo cargar la combinación. Cambia una pieza o recarga la página.'}}
-function togglePose(p){pose=p;stamp=performance.now();for(const b of $('poses').children)b.setAttribute('aria-pressed',String(b.dataset.pose===p));if(loaded)refresh();else restart()}
+function togglePose(p,load=true){pose=p;stamp=performance.now();for(const b of $('poses').children)b.setAttribute('aria-pressed',String(b.dataset.pose===p));if(load&&D)refresh();else restart()}
 function pauseLabel(){$('pause').textContent=paused?'Reproducir':'Pausar';$('pause').setAttribute('aria-pressed',String(paused))}
 async function start(){if(started)return;started=true;status.textContent='Cargando recursos de la versión publicada…';try{
  const response=await fetch('gallery/modular/meta.json?v=18163-web2',{cache:'no-cache'});if(!response.ok)throw Error('No hay datos modulares');D=await response.json();
@@ -115,7 +115,7 @@ async function start(){if(started)return;started=true;status.textContent='Cargan
  $('base').onclick=()=>{$('weapon').value=$('armor').value=$('back').value='';refresh()};
  $('legend').onclick=()=>{const sex=$('sex').value;$('armor').value='celestial_'+sex;$('back').value='celestial_'+sex;$('weapon').value='espada';refresh()};
  $('pause').onclick=()=>{paused=!paused;stamp=performance.now();pauseLabel();restart()};$('flip').onclick=()=>{face*=-1;restart()};
- pauseLabel();togglePose('idle');await refresh();
+ pauseLabel();togglePose('idle',false);await refresh();
  }catch(e){started=false;status.textContent='El probador no está disponible en esta versión web. Puedes abrir el juego desde el enlace.'}}
 if('IntersectionObserver' in window){new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)start();restart()},{rootMargin:'100px'}).observe(section)}else{visible=true;start()}
 document.addEventListener('visibilitychange',restart);
@@ -208,8 +208,10 @@ async function load(){refresh.disabled=true;try{const [general,issues,comments]=
 refresh.addEventListener('click',load);load();
 })();
 </script><script>
-(()=>{const controls=document.getElementById('colonial-actions');let colonialAction='idle';
-function showColonials(){for(const im of document.querySelectorAll('[data-colonial]')){const d=manifest.colonials?.[im.dataset.colonial];const file=d?.[colonialAction]||d?.idle;if(file)im.src=imagePath(file);}}
+(()=>{const controls=document.getElementById('colonial-actions');let colonialAction='idle',colonialsVisible=!('IntersectionObserver' in window);
+function showColonials(){for(const im of document.querySelectorAll('[data-colonial]')){const d=manifest.colonials?.[im.dataset.colonial];const file=d?.[colonialAction]||d?.idle;if(file){const name=(!colonialsVisible||paused||document.hidden)?(manifest.stills?.[file]||file):file;const url=imagePath(name);im.loading='lazy';im.decoding='async';if(im.src!==url)im.src=url;}}}
+if('IntersectionObserver' in window)new IntersectionObserver(entries=>{colonialsVisible=entries[0].isIntersecting;showColonials()},{rootMargin:'100px'}).observe(document.getElementById('facciones'));
+document.addEventListener('visibilitychange',showColonials);
 for(const key of ['idle','walk','attack','skill','ultimate']){const b=button(labels[key],'toggle');b.dataset.action=key;b.onclick=()=>{colonialAction=key;selectButtons(controls,'action',key);showColonials()};controls.append(b);}selectButtons(controls,'action','idle');
 window.newenGalleryColonials=showColonials;showColonials();
 const video=document.getElementById('newen-trailer'),link=document.getElementById('trailer-download'),status=document.getElementById('trailer-status');
