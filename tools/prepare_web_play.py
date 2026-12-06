@@ -17,7 +17,25 @@ if not re.fullmatch(r"v\d+\.\d+\.\d+", a.tag):
 out = Path(a.output)
 if out.exists():
     raise SystemExit("Output must not exist")
-shutil.copytree("docs", out)
+# Publish only resources used by the current site. Keep source archives in Git
+# for historical deployments; do not remove files from the game archive.
+modern = tuple(map(int, a.tag[1:].split("."))) >= (317, 18, 288)
+unused = {"gallery", "gallery-v3174", "gallery-v31718", "gallery-hd",
+          "media", "newen-galeria-hd.js"} if modern else set()
+def ignore_legacy(folder, names):
+    if Path(folder).resolve() == Path("docs").resolve():
+        return unused.intersection(names)
+    return set()
+if modern:
+    omitted = []
+    for name in unused:
+        path = Path("docs") / name
+        if path.is_file():
+            omitted.append(path)
+        elif path.is_dir():
+            omitted.extend(x for x in path.rglob("*") if x.is_file())
+    print("Omitted legacy promotional files:", len(omitted), "files,", sum(x.stat().st_size for x in omitted), "bytes")
+shutil.copytree("docs", out, ignore=ignore_legacy)
 # Never publish archived Chalo previews, even if an old import restores them.
 for folder in out.glob("gallery*"):
     if not folder.is_dir():

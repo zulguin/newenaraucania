@@ -131,6 +131,7 @@ jobs:
       - name: Preparar página y juego
         run: python tools/prepare_web_play.py "$RUNNER_TEMP/resolved-web.zip" "$GAME_TAG" "_site"
       - name: Incorporar arte promocional de la misma release
+        if: env.NEWEN_BASE_DIGEST == ''
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -234,6 +235,7 @@ jobs:
           print("Chalo: all current animated phases verified")
           PY
       - name: Publicar tráiler junto a la web
+        if: env.NEWEN_BASE_DIGEST == ''
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -300,6 +302,18 @@ jobs:
           PY
           # A new entry URL also lets visitors bypass cached older index.html.
           cp _site/index.html _site/galeria-actual.html
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          site=Path("_site")
+          if os.environ.get("NEWEN_BASE_DIGEST"):
+              obsolete=("gallery","gallery-v3174","gallery-v31718","gallery-hd","media","newen-galeria-hd.js")
+              assert not any((site/n).exists() for n in obsolete), "Legacy promotional files published"
+          assert (site/"juego/index.html").is_file()
+          assert (site/"juego/version.json").is_file()
+          assert (site/"gallery-cinematic-18293/manifest.json").is_file()
+          print("Clean site size:",sum(p.stat().st_size for p in site.rglob("*") if p.is_file()),"bytes")
+          PY
           python -c 'from pathlib import Path; assert sum(p.stat().st_size for p in Path("_site").rglob("*") if p.is_file()) < 950000000'
       - uses: actions/upload-pages-artifact@v3
         with:
