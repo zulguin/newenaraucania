@@ -74,6 +74,19 @@ def gallery(repo,archive,out,game_version):
         zs=patches(repo,Path(tmp))
         files=overlay([stable]+zs)
         items=[];load=[]
+        seen_art=set()
+        seen_static=set()
+        # Only finished, individually identified scene art is promoted publicly.
+        scenes={
+          "sub1":"Bosque de Hongos","sub2":"Forjas del Eclipse","sub3":"Abismo de Cristal",
+          "subcampana":"Minas de la Campana","submundo":"Camino al Submundo",
+          "subrosa":"Galerías de la Rosa","templo":"Templo de la Rosa del Alba",
+          "w3":"Costa de la Resistencia","w4":"Europa","w5":"La Marca del Pacto",
+          "aljibe":"Aljibe de la Media Luna","atrio":"Atrio del Sol Roto","castillo":"Castillo de la Corona",
+          "ciudadela":"Ciudadela del Viento","contrabando":"Cueva del Contrabando",
+          "dragones":"Santuario de los Dos Alientos","elite":"Soldados Élite","peaje":"Gruta del Peaje"}
+        art_sources={k:("18.292" if i<10 else "18.293") for i,k in enumerate(scenes)}
+
         names={"m":"Mapuche","k":"Tehuelche","s":"Atacameño","n":"Selk’nam","b":"Cacu","c":"Chono","english":"Inglés","french":"Francés","dutch":"Neerlandés","italian":"Italiano","spanish":"Español"}
         def read(n):
             z,i=files[n]
@@ -86,17 +99,35 @@ def gallery(repo,archive,out,game_version):
                 w,h=im.width//c,im.height//r
                 def frame(i):
                     f=im.crop((i%c*w,i//c*h,(i%c+1)*w,(i//c+1)*h))
+                    if not f.getchannel("A").getbbox(): return None
                     f.thumbnail((300,300),Image.Resampling.LANCZOS)
                     cv=Image.new("RGBA",(320,320));cv.alpha_composite(f,((320-f.width)//2,310-f.height));return cv
                 actions_out={}
                 for action,indices in actions.items():
                     seq=[frame(i) for i in indices]
+                    if any(x is None for x in seq): continue
                     fname=stem+"-"+action+".webp";still=stem+"-"+action+"-still.webp"
                     seq[0].save(root/still,quality=84)
                     seq[0].save(root/fname,save_all=True,append_images=seq[1:],duration=105 if action=="walk" else 155,loop=0,quality=80)
                     actions_out[action]={"image":fname,"still":still}
+                if not actions_out:return
                 thumb=next(iter(actions_out.values()))["still"]
             else:
+                if loading:
+                    # The game reserves a dark lower strip for live loading UI.
+                    # Crop it only from promotional thumbnails, never the game.
+                    if Path(n).stem.rsplit("_",1)[0] in list(scenes)[:10]:
+                        im=im.crop((0,0,im.width,round(im.height*.79)))
+                    else:
+                        im=im.crop((0,round(im.height*.035),im.width,im.height))
+                else:
+                    bbox=im.getchannel("A").getbbox()
+                    if not bbox:return
+                    im=im.crop(bbox)
+                    if min(im.size)<12:return
+                    key=(group,hashlib.sha256(im.tobytes()+str(im.size).encode()).hexdigest())
+                    if key in seen_static:return
+                    seen_static.add(key)
                 im.thumbnail((1600,1000) if loading else (640,640),Image.Resampling.LANCZOS)
                 thumb=stem+".webp";im.save(root/thumb,quality=86);actions_out={}
             z,_=files[n]
@@ -119,12 +150,18 @@ def gallery(repo,archive,out,game_version):
             if not n.lower().endswith((".webp",".png",".jpg",".jpeg")):continue
             p=Path(n);folder=p.parent.name;stem=p.stem
             if folder.startswith("loading") or re.search(r"(?:intro_batalla|splash|loading_screen)",stem,re.I):
-                emit(n,"loading",stem.replace("_"," ").title(),loading=True)
+                key=stem.rsplit("_",1)[0]
+                source=version(files[n][0]).removeprefix("v317.") if files[n][0] in zs else ""
+                if folder=="loading18272" and stem.endswith("_col") and key in scenes and source==art_sources[key]:
+                    emit(n,"loading",scenes[key],loading=True)
+                    seen_art.add(key)
+                continue
             elif folder=="modular18161" and stem.startswith("body_"):
                 key,sex=stem[5:].rsplit("_",1)
                 if key in names and sex in ("h","f"):emit(n,"heroes",names[key]+" · "+("Mujer" if sex=="f" else "Hombre"),(8,5),poses)
-            elif folder=="modular18161" and stem.startswith(("armor_","back_")):
-                emit(n,"equipment",stem.replace("armor_","Armadura · ").replace("back_","Espalda · ").replace("_"," "),(8,5),poses)
+            # Uncomposited armor, back layers and technical rigs are not finished character renders.
+            elif folder=="modular18161" and not stem.startswith("body_"):
+                continue
             elif folder=="pets3171824" and stem.endswith("_24"):
                 emit(n,"pets",stem[:-3].replace("_"," ").title(),(4,6),{"idle":list(range(4)),"walk":list(range(4,8)),"attack":list(range(8,16)),"skill":list(range(16,20)),"support":list(range(20,24))})
             elif n in special:
@@ -137,19 +174,17 @@ def gallery(repo,archive,out,game_version):
                 emit(n,"mounts",classic.get(key,key.replace("_"," ").title()),(6,4),{"idle":list(range(6)),"walk":list(range(6,12)),"skill":list(range(12,24))})
             elif folder=="vfx18273" and stem in effects:
                 emit(n,"effects",effects[stem],(6,2),{"effect":list(range(12))})
-            elif folder.startswith(("weapons181","weapons182","royal18268")) or (folder=="cerberus1877" and stem.startswith("whip")):
+            elif (folder=="royal18268" and re.fullmatch(r"[a-z]+_(?:alabarda|hacha|lanza|daga|espada|machete|sable|arco|baston|báculo|martillo|guadana|cetro|tridente)_(?:2|3|4)",stem)) or (folder=="cerberus1877" and re.fullmatch(r"whip[1-4]",stem)):
                 title=("Látigo de lava "+stem[4:] if stem.startswith("whip") else stem.replace("_"," ").title())
                 emit(n,"weapons",title)
-            elif re.search(r"(?:weapon|arma)",stem,re.I) and not folder.startswith(("world","ui")):
-                emit(n,"weapons",stem.replace("_"," ").title())
+            # Never expose unknown weapon sheets or icon atlases as standalone weapons.
             elif re.fullmatch(r"newen315_boss_.+_48",stem):
                 emit(n,"bosses",stem[14:-3].replace("_"," ").title(),(8,6),{"idle":list(range(6))})
-            elif folder.startswith(("actors181","bestiario","subsoil","cerberus","royal182","rig182","divine182")) or re.search(r"newen\d+_(?:boss|npc|mount)_",stem):
-                emit(n,"actors",stem.replace("_"," ").title())
-            elif folder.startswith(("world18","castillo","rios","materials","entrances","marcha")):
+            elif folder=="world18115" and re.fullmatch(r"(?:desert|forest|snow|coast)_(?:adobe|forge|hut|main|market|scroll|store|tent|weapons)",stem):
                 emit(n,"world",stem.replace("_"," ").title())
-            elif folder.startswith(("vfx","ui18")) or re.search(r"(?:weapon|arma|icon)",stem,re.I):
-                if folder!="native-icons":emit(n,"effects",stem.replace("_"," ").title())
+            elif re.fullmatch(r"newen332_portal_(?:crystal|lava)",stem):
+                emit(n,"world","Portal de "+("cristal" if stem.endswith("crystal") else "lava"))
+            # Unknown spritesheets, texture tiles, duplicated legacy sheets, and UI icons remain in the game but are not promotional cards.
         if sum(x["group"]=="heroes" for x in items)!=22:raise ValueError("Expected 22 actual playable bodies")
         mount_paths={x["path"] for x in items if x["group"]=="mounts"}
         assert all("assets/rig18262/"+k+".webp" in mount_paths for k in european), "Missing European mount rig"
@@ -157,7 +192,10 @@ def gallery(repo,archive,out,game_version):
         assert sum(x["group"]=="effects" and "effect" in x["actions"] for x in items)==9, "Missing animated combat effects"
         assert any(x["group"]=="weapons" for x in items), "Missing weapon art"
         print("Mount assets:",len(mount_paths),"; weapons:",sum(x["group"]=="weapons" for x in items))
-        if len(load)<40:raise ValueError("Expected all 40 published loading assets")
+        expected_art={k for k,v in art_sources.items() if v in {version(z).removeprefix("v317.") for z in zs}}
+        if seen_art!=expected_art:raise ValueError("Missing curated loading scenes: "+str(expected_art-seen_art))
+        # Preserve the original gallery provenance; the new public display is curated.
+        print("Curated cinematic scenes:",len(load))
         (root/"manifest.json").write_text(json.dumps({"version":version(zs[-1]).removeprefix("v317."),"gameVersion":game_version,"items":items,"loading":load},ensure_ascii=False),encoding="utf-8")
         print("Gallery",len(items),"real assets and",len(load),"loading images")
         for z in [stable]+zs:z.close()
