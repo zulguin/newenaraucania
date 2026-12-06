@@ -87,7 +87,7 @@ jobs:
           found=[a for r in releases if r['tag_name']=='18.264' and not r['draft'] for a in r['assets'] if a['name']=='Newen_Survival_V317_18_264_Web.zip' and a['state']=='uploaded']
           if found:
               digest=found[0].get('digest','')
-              if not re.fullmatch(r'sha256:[0-9a-f]{64}',digest): raise SystemExit('Base sin SHA256')
+              if digest!='sha256:f50cce421be93affcedc6fe7162dec90df025fd40c496dc2a81d981e44f2b32c': raise SystemExit('La base 18.264 no coincide con la entrega publicada y fijada')
               with open(os.environ['GITHUB_ENV'],'a') as f:
                   f.write('NEWEN_BASE_DIGEST='+digest[7:]+'\nGAME_TAG=v317.18.291\n')
           else:
