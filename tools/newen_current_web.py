@@ -1,5 +1,5 @@
 """Build the actual 18.291 patch chain and export its real assets for Pages."""
-import hashlib, json, re, subprocess, sys, tempfile, zipfile, shutil, io
+import hashlib, json, re, subprocess, sys, tempfile, zipfile, shutil, io, os
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
@@ -9,6 +9,9 @@ PATCHES = [
  ("v317.18.288-beta", "Newen_18288.1.zip", "4cfee4a2420ca97914c1a6e550173b0f1dac9fefd0b8a55e37c07912f63bb8fa", "v317.18.288"),
  ("v317.18.291-beta", "Newen_18.291_Personajes_Regionales_Acumulativo.zip", "e0292190fe84e09ce54e6f7b498f7cdc508a032a67e2ea466c94c79a84abd82a", "v317.18.291"),
 ]
+ART_PATCH = ("v317.18.292-beta", "Newen_18.292_Arte_y_Personajes.zip", "93e48c1823e3342cd1aa829ac294b6474ec6d8ec8aa311d93db3e693397f1a2e", "v317.18.292")
+if os.environ.get("NEWEN_ART_18292") == "1":
+    PATCHES.append(ART_PATCH)
 def get(repo, tag, name, digest, folder):
     subprocess.run(["gh","release","download",tag,"--repo",repo,"--pattern",name,"--dir",str(folder)],check=True)
     p=folder/name
@@ -58,8 +61,9 @@ def rebuild(repo,base_digest,out):
         with zipfile.ZipFile(out,"x",zipfile.ZIP_DEFLATED,compresslevel=3) as dest:
             for n,(z,i) in sorted(files.items()):
                 with z.open(i) as src,dest.open(n,"w") as dst: shutil.copyfileobj(src,dst)
+        built_version=version(zs[-1])
         for z in zs:z.close()
-        print("Rebuilt 18.291:",len(files),"files,",len(parser.refs),"local script references")
+        print("Rebuilt "+built_version+":",len(files),"files,",len(parser.refs),"local script references")
 def gallery(repo,archive,out,game_version):
     from PIL import Image
     root=Path(out);root.mkdir(parents=True,exist_ok=True)
@@ -94,7 +98,7 @@ def gallery(repo,archive,out,game_version):
                 im.thumbnail((1600,1000) if loading else (640,640),Image.Resampling.LANCZOS)
                 thumb=stem+".webp";im.save(root/thumb,quality=86);actions_out={}
             z,_=files[n]
-            source="18.291" if z is zs[1] else "18.288" if z is zs[0] else game_version
+            source=version(z).removeprefix("v317.") if z in zs else game_version
             item={"title":title,"group":group,"source":source,"path":n,"thumb":thumb,"actions":actions_out}
             (load if loading else items).append(item)
         poses={p:list(range(i*8,(i+1)*8)) for i,p in enumerate(["idle","walk","attack","skill","ulti"])}
@@ -152,7 +156,7 @@ def gallery(repo,archive,out,game_version):
         assert any(x["group"]=="weapons" for x in items), "Missing weapon art"
         print("Mount assets:",len(mount_paths),"; weapons:",sum(x["group"]=="weapons" for x in items))
         if len(load)<40:raise ValueError("Expected all 40 published loading assets")
-        (root/"manifest.json").write_text(json.dumps({"version":"18.291","gameVersion":game_version,"items":items,"loading":load},ensure_ascii=False),encoding="utf-8")
+        (root/"manifest.json").write_text(json.dumps({"version":version(zs[-1]).removeprefix("v317."),"gameVersion":game_version,"items":items,"loading":load},ensure_ascii=False),encoding="utf-8")
         print("Gallery",len(items),"real assets and",len(load),"loading images")
         for z in [stable]+zs:z.close()
 if __name__=="__main__":
