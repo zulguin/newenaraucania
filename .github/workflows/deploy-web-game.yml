@@ -5,6 +5,7 @@ on:
     paths:
       - 'docs/**'
       - 'tools/prepare_web_play.py'
+      - 'tools/newen_current_web.py'
       - 'tools/resolve_web_release.py'
       - 'tools/test_resolve_web_release.py'
       - 'tools/newen1865_mounts.js'
@@ -76,7 +77,29 @@ jobs:
               f.write('GAME_TAG='+tag+'\nGAME_ASSET='+asset+'\n')
           print('Versión web:',tag,asset)
           PY
+      - name: Comprobar base completa 18.264
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import os,json,re
+          releases=[json.loads(l) for l in open('releases.jsonl')]
+          found=[a for r in releases if r['tag_name']=='18.264' and not r['draft'] for a in r['assets'] if a['name']=='Newen_Survival_V317_18_264_Web.zip' and a['state']=='uploaded']
+          if found:
+              digest=found[0].get('digest','')
+              if not re.fullmatch(r'sha256:[0-9a-f]{64}',digest): raise SystemExit('Base sin SHA256')
+              with open(os.environ['GITHUB_ENV'],'a') as f:
+                  f.write('NEWEN_BASE_DIGEST='+digest[7:]+'\nGAME_TAG=v317.18.291\n')
+          else:
+              print('::warning::Falta base completa 18.264 en GitHub. Se conserva cliente anterior, galería nueva.')
+          PY
+      - name: Reconstruir 18.291 desde la cadena verificada
+        if: env.NEWEN_BASE_DIGEST != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/newen_current_web.py rebuild "$GITHUB_REPOSITORY" "$NEWEN_BASE_DIGEST" "$RUNNER_TEMP/resolved-web.zip"
       - name: Descargar versión web
+        if: env.NEWEN_BASE_DIGEST == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: python tools/resolve_web_release.py --repo "$GITHUB_REPOSITORY" --tag "$GAME_TAG" --asset "$GAME_ASSET" --output "$RUNNER_TEMP/resolved-web.zip"
@@ -150,12 +173,14 @@ jobs:
               print('Portada y tres fondos activados para',tag)
           PY
       - name: Generar galería desde la misma versión del juego
+        if: env.NEWEN_BASE_DIGEST == ''
         run: |
           python -m pip install pillow
           rm -rf _site/gallery
           python tools/export_web_gallery.py "$RUNNER_TEMP/resolved-web.zip" _site/gallery "$GAME_TAG"
           python -c 'import json; m=json.load(open("_site/gallery/manifest.json")); assert len(m["heroes"])==12; assert len(m["colonials"])==8 if m["version"]=="v317.18.62" else True'
       - name: Exportar y comprobar nueva galería HD
+        if: env.NEWEN_BASE_DIGEST == ''
         run: |
           node --check docs/newen-galeria-hd.js
           node --check docs/media/newen-portada.js
@@ -181,6 +206,7 @@ jobs:
           print('Validated',len(entries),'HD entries')
           PY
       - name: Validar sprites actuales de Chalo
+        if: env.NEWEN_BASE_DIGEST == ''
         run: |
           python - <<'PY'
           import json
@@ -237,6 +263,14 @@ jobs:
           else:
               print('::warning::No se encontró un MP4 de tráiler en las releases públicas')
           PY
+      - name: Generar galería actual con los parches publicados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install pillow
+          python tools/newen_current_web.py gallery "$GITHUB_REPOSITORY" "$RUNNER_TEMP/resolved-web.zip" _site/gallery-current "$GAME_TAG"
+          node --check docs/newen-web.js
+          python -c 'from pathlib import Path; assert sum(p.stat().st_size for p in Path("_site").rglob("*") if p.is_file()) < 950000000'
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
