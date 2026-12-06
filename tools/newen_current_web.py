@@ -81,8 +81,9 @@ def gallery(repo,archive,out,game_version):
           "sub1":"Bosque de Hongos","sub2":"Forjas del Eclipse","sub3":"Abismo de Cristal",
           "subcampana":"Minas de la Campana","submundo":"Camino al Submundo",
           "subrosa":"Galerías de la Rosa","templo":"Templo de la Rosa del Alba",
-          "w3":"Costa de la Resistencia","w4":"Europa","w5":"La Marca del Pacto"}
-        art_sources={k:"18.292" for k in scenes}  # Explicit public allowlist: only individual completed illustrations.
+          "w3":"Costa de la Resistencia","w4":"Europa","w5":"La Marca del Pacto",
+          "aljibe":"Aljibe de la Media Luna","atrio":"Atrio del Sol Roto","castillo":"Castillo de la Corona","ciudadela":"Ciudadela del Viento","contrabando":"Cueva del Contrabando","dragones":"Santuario de los Dos Alientos","elite":"Soldados Élite","peaje":"Gruta del Peaje"}
+        art_sources={k:("18.293" if k in ["aljibe","atrio","castillo","ciudadela","contrabando","dragones","elite","peaje"] else "18.292") for k in scenes}  # All 18 user-approved cinematic illustrations, never legacy artwork.
 
         names={"m":"Mapuche","k":"Tehuelche","s":"Atacameño","n":"Selk’nam","b":"Cacu","c":"Chono","english":"Inglés","french":"Francés","dutch":"Neerlandés","italian":"Italiano","spanish":"Español"}
         def read(n):
