@@ -119,42 +119,60 @@ pkg["repository"] = {"type": "git", "url": "https://github.com/zulguin/newenarau
 pkg.setdefault("build", {})["publish"] = [{"provider":"github","owner":"zulguin","repo":"newenaraucania","channel":"latest"}]
 # Keep the existing Electron entry and add a native updater for public betas.
 tools_dir = Path(__file__).resolve().parent
-mount_fix = tools_dir / "newen1865_mounts.js"
-shutil.copy2(mount_fix, stage / "assets" / mount_fix.name)
-mount_html = stage / "index.html"
-mount_page = mount_html.read_text(encoding="utf-8")
-if mount_fix.name not in mount_page:
-    if "</body>" not in mount_page:
-        raise SystemExit("Cannot insert mount combat fix: missing body")
-    mount_html.write_text(mount_page.replace("</body>", '<script src="assets/newen1865_mounts.js?v=1865"></script>\n</body>', 1), encoding="utf-8")
-mount_page = mount_html.read_text(encoding="utf-8")
-interface_assets = stage / "assets"
-new_interface = ("newen1868_interface.css", "newen1868_interface.js")
-interface_1868 = any((interface_assets / name).is_file() for name in new_interface) or any(name in mount_page for name in new_interface)
-if interface_1868:
-    if not all((interface_assets / name).is_file() and name in mount_page for name in new_interface):
-        raise SystemExit("Incomplete 18.68 interface: missing CSS, JS or HTML hook")
-    if any(name in mount_page for name in ("newen1866_interface.css", "newen1866_interface.js")):
-        raise SystemExit("Conflicting 18.66 and 18.68 interface hooks")
-    if not (interface_assets / "ui1868").is_dir():
-        raise SystemExit("Missing 18.68 illustrated icons")
-    for filename in ("newen1866_interface.css", "newen1866_interface.js"):
-        (interface_assets / filename).unlink(missing_ok=True)
-    print("Keeping the new 18.68 interface; skipping the old 18.66 overlay")
+# Newer reconstructed releases already contain their verified runtime.
+if tuple(map(int,v.split("."))) >= (317,18,288):
+    from html.parser import HTMLParser
+    from urllib.parse import urlsplit, unquote
+    class ScriptRefs(HTMLParser):
+        def handle_starttag(self,tag,attrs):
+            src=dict(attrs).get("src")
+            if tag=="script" and src:
+                u=urlsplit(src)
+                if not u.scheme and not u.netloc:
+                    p=(stage/unquote(u.path)).resolve()
+                    if not p.is_relative_to(stage.resolve()) or not p.is_file():
+                        raise SystemExit("Missing or unsafe native runtime script: "+src)
+    ScriptRefs().feed((stage/"index.html").read_text(encoding="utf-8"))
+    if json.loads((stage/"version.json").read_text(encoding="utf-8"))["version"] != tag:
+        raise SystemExit("Native source version mismatch")
+    print("Preserving packaged runtime",tag)
 else:
-    for filename in ("newen1866_interface.css", "newen1866_interface.js"):
-        shutil.copy2(tools_dir / filename, stage / "assets" / filename)
+    mount_fix = tools_dir / "newen1865_mounts.js"
+    shutil.copy2(mount_fix, stage / "assets" / mount_fix.name)
+    mount_html = stage / "index.html"
     mount_page = mount_html.read_text(encoding="utf-8")
-    if "newen1866_interface.css" not in mount_page:
-        mount_page = mount_page.replace("</head>", '<link rel="stylesheet" href="assets/newen1866_interface.css?v=1866">\n</head>', 1)
-    if "newen1866_interface.js" not in mount_page:
-        mount_page = mount_page.replace("</body>", '<script src="assets/newen1866_interface.js?v=1866"></script>\n</body>', 1)
-for filename in ("newen1867_kyma.js", "newen1867_kyma_human.png", "newen1867_kyma_serpent.png", "newen1867_serpent_shrine.png"):
-    source = tools_dir / filename if filename.endswith(".js") else tools_dir / "runtime" / filename
-    shutil.copy2(source, stage / "assets" / filename)
-if "newen1867_kyma.js" not in mount_page:
-    mount_page = mount_page.replace("</body>", '<script src="assets/newen1867_kyma.js?v=1867"></script>\n</body>', 1)
-mount_html.write_text(mount_page, encoding="utf-8")
+    if mount_fix.name not in mount_page:
+        if "</body>" not in mount_page:
+            raise SystemExit("Cannot insert mount combat fix: missing body")
+        mount_html.write_text(mount_page.replace("</body>", '<script src="assets/newen1865_mounts.js?v=1865"></script>\n</body>', 1), encoding="utf-8")
+    mount_page = mount_html.read_text(encoding="utf-8")
+    interface_assets = stage / "assets"
+    new_interface = ("newen1868_interface.css", "newen1868_interface.js")
+    interface_1868 = any((interface_assets / name).is_file() for name in new_interface) or any(name in mount_page for name in new_interface)
+    if interface_1868:
+        if not all((interface_assets / name).is_file() and name in mount_page for name in new_interface):
+            raise SystemExit("Incomplete 18.68 interface: missing CSS, JS or HTML hook")
+        if any(name in mount_page for name in ("newen1866_interface.css", "newen1866_interface.js")):
+            raise SystemExit("Conflicting 18.66 and 18.68 interface hooks")
+        if not (interface_assets / "ui1868").is_dir():
+            raise SystemExit("Missing 18.68 illustrated icons")
+        for filename in ("newen1866_interface.css", "newen1866_interface.js"):
+            (interface_assets / filename).unlink(missing_ok=True)
+        print("Keeping the new 18.68 interface; skipping the old 18.66 overlay")
+    else:
+        for filename in ("newen1866_interface.css", "newen1866_interface.js"):
+            shutil.copy2(tools_dir / filename, stage / "assets" / filename)
+        mount_page = mount_html.read_text(encoding="utf-8")
+        if "newen1866_interface.css" not in mount_page:
+            mount_page = mount_page.replace("</head>", '<link rel="stylesheet" href="assets/newen1866_interface.css?v=1866">\n</head>', 1)
+        if "newen1866_interface.js" not in mount_page:
+            mount_page = mount_page.replace("</body>", '<script src="assets/newen1866_interface.js?v=1866"></script>\n</body>', 1)
+    for filename in ("newen1867_kyma.js", "newen1867_kyma_human.png", "newen1867_kyma_serpent.png", "newen1867_serpent_shrine.png"):
+        source = tools_dir / filename if filename.endswith(".js") else tools_dir / "runtime" / filename
+        shutil.copy2(source, stage / "assets" / filename)
+    if "newen1867_kyma.js" not in mount_page:
+        mount_page = mount_page.replace("</body>", '<script src="assets/newen1867_kyma.js?v=1867"></script>\n</body>', 1)
+    mount_html.write_text(mount_page, encoding="utf-8")
 main = pkg.get("main", "index.js")
 if not (project / main).is_file():
     raise SystemExit("Cannot identify original Electron entry: " + main)
