@@ -95,6 +95,11 @@ jobs:
                       if art[0].get('digest')!='sha256:93e48c1823e3342cd1aa829ac294b6474ec6d8ec8aa311d93db3e693397f1a2e': raise SystemExit('El parche 18.292 no coincide con la huella verificada')
                       f.write('NEWEN_ART_18292=1\n')
                       latest='v317.18.292'
+                      male=[a for r in releases if r['tag_name']=='v317.18.293-beta' and not r['draft'] for a in r['assets'] if a['name']=='Newen_18.293_Arte_Masculino_y_Mazmorras.zip' and a['state']=='uploaded']
+                      if male:
+                          if male[0].get('digest')!='sha256:4fc69d1843cedea58f139b5049caa3356d0bbdeef3d49f4f21406011dd466c61': raise SystemExit('El parche 18.293 no coincide con la huella verificada')
+                          f.write('NEWEN_ART_18293=1\n')
+                          latest='v317.18.293'
                   f.write('NEWEN_BASE_DIGEST='+digest[7:]+'\nGAME_TAG='+latest+'\n')
           else:
               print('::warning::Falta base completa 18.264 en GitHub. Se conserva cliente anterior, galería nueva.')

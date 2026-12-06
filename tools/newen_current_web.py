@@ -12,6 +12,8 @@ PATCHES = [
 ART_PATCH = ("v317.18.292-beta", "Newen_18.292_Arte_y_Personajes.zip", "93e48c1823e3342cd1aa829ac294b6474ec6d8ec8aa311d93db3e693397f1a2e", "v317.18.292")
 if os.environ.get("NEWEN_ART_18292") == "1":
     PATCHES.append(ART_PATCH)
+    if os.environ.get("NEWEN_ART_18293") == "1":
+        PATCHES.append(("v317.18.293-beta", "Newen_18.293_Arte_Masculino_y_Mazmorras.zip", "4fc69d1843cedea58f139b5049caa3356d0bbdeef3d49f4f21406011dd466c61", "v317.18.293"))
 def get(repo, tag, name, digest, folder):
     subprocess.run(["gh","release","download",tag,"--repo",repo,"--pattern",name,"--dir",str(folder)],check=True)
     p=folder/name
