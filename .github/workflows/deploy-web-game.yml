@@ -279,8 +279,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python -m pip install pillow
-          python tools/newen_current_web.py gallery "$GITHUB_REPOSITORY" "$RUNNER_TEMP/resolved-web.zip" _site/gallery-current-clean "$GAME_TAG"
-          node --check docs/newen-web.js
+          python tools/newen_current_web.py gallery "$GITHUB_REPOSITORY" "$RUNNER_TEMP/resolved-web.zip" _site/gallery-approved-18293 "$GAME_TAG"
+          node --check docs/newen-web-approved.js
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("_site/gallery-approved-18293")
+          manifest=json.loads((root/"manifest.json").read_text(encoding="utf-8"))
+          allowed={"assets/loading18272/"+k+"_col.webp" for k in ("sub1","sub2","sub3","subcampana","submundo","subrosa","templo","w3","w4","w5")}
+          blocked={"assets/loading18272/"+k+"_"+f+".webp" for k in ("aljibe","atrio","castillo","ciudadela","contrabando","dragones","elite","peaje") for f in ("col","nat")}
+          loading=manifest["loading"]
+          actual={x["path"] for x in loading}
+          assert actual <= allowed and not (actual & blocked), "Unapproved loading screens"
+          assert len(loading)==len(actual), "Duplicate artwork"
+          if manifest["version"] in ("18.292","18.293"):
+              assert actual==allowed, "Missing approved artwork"
+          for x in loading:
+              assert x["source"]=="18.292" and (root/x["thumb"]).is_file()
+          print("Public gallery verified:",len(loading),"approved images; 0 excluded images")
+          PY
+          # A new entry URL also lets visitors bypass cached older index.html.
+          cp _site/index.html _site/galeria-actual.html
           python -c 'from pathlib import Path; assert sum(p.stat().st_size for p in Path("_site").rglob("*") if p.is_file()) < 950000000'
       - uses: actions/upload-pages-artifact@v3
         with:
