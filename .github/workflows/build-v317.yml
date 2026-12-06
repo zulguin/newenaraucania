@@ -1,240 +1,85 @@
 name: Compilar Newen V317 para Windows y Android
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/build-v317.yml'
-      - 'tools/check_android_upgrade.py'
-      - 'tools/test_android_upgrade.py'
-      - 'tools/prepare_v317.py'
-  release:
-    types: [published]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Release que contiene el ZIP completo o parche acumulativo
-        required: true
-        default: v317.18.72
-        type: string
-      web_zip:
-        description: ZIP completo o parche (vacío para detectar automáticamente)
-        required: false
-        default: ''
-        type: string
-      platform:
-        description: Plataformas
-        required: true
-        default: both
-        type: choice
-        options:
-          - both
-          - windows
-          - android
 permissions:
   contents: write
 concurrency:
   group: newen-native-build
   cancel-in-progress: false
 jobs:
-  audit-android:
-    if: github.event_name == 'push'
+  android:
+    if: github.ref == 'refs/heads/android-beta-18.338' && github.repository == 'zulguin/newenaraucania'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verificar las dos APK publicadas más recientes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 tools/test_android_upgrade.py
-          python3 tools/check_android_upgrade.py --repo "$GITHUB_REPOSITORY" --audit
-  prepare:
-    if: github.event_name != 'push'
-    runs-on: ubuntu-latest
-    outputs:
-      ready: ${{ steps.release.outputs.ready }}
-      tag: ${{ steps.release.outputs.tag }}
-      zip: ${{ steps.release.outputs.zip }}
-      platform: ${{ steps.release.outputs.platform }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Probar reconstrucción de parches
-        run: python tools/test_resolve_web_release.py
-      - name: Localizar ZIP web de la versión
-        id: release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
-          REQUESTED: ${{ inputs.web_zip }}
-          PLATFORM: ${{ inputs.platform || 'both' }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          set -euo pipefail
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft > release.json
-          python - <<'PY'
-          import json, os, re, sys
-          release = json.load(open('release.json'))
-          names = [a['name'] for a in release['assets'] if a.get('state') == 'uploaded']
-          requested = os.environ.get('REQUESTED', '')
-          sys.path.insert(0, 'tools')
-          from resolve_web_release import select_asset
-          selected = select_asset(os.environ['TAG'], names, requested)
-          valid = not release['isDraft'] and bool(selected)
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-              out.write('ready=' + ('true' if valid else 'false') + '\n')
-              if valid:
-                  out.write('tag=' + os.environ['TAG'] + '\n')
-                  out.write('zip=' + selected + '\n')
-                  out.write('platform=' + os.environ['PLATFORM'] + '\n')
-          if not valid:
-              print('No hay un ZIP web único y válido; adjúntalo y ejecuta manualmente si ya publicaste.')
-              if os.environ['EVENT'] == 'workflow_dispatch':
-                  sys.exit(1)
-          PY
-      - name: Publicar ZIP completo reconstruido desde el parche
-        if: steps.release.outputs.ready == 'true' && endsWith(steps.release.outputs.zip, '_parche.zip')
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
-          PATCH_ZIP: ${{ steps.release.outputs.zip }}
-        run: |
-          set -euo pipefail
-          FULL_ZIP="Newen_Survival_${PATCH_ZIP#Newen_}"
-          FULL_ZIP="${FULL_ZIP%_parche.zip}.zip"
-          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > assets.txt
-          if grep -Fxq "$FULL_ZIP" assets.txt; then
-            echo "ZIP completo ya publicado: $FULL_ZIP"
-          else
-            python tools/resolve_web_release.py --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --asset "$PATCH_ZIP" --output "$FULL_ZIP"
-            python -m zipfile -t "$FULL_ZIP"
-            gh release upload "$RELEASE_TAG" "$FULL_ZIP" --repo "$GITHUB_REPOSITORY"
-          fi
-  build:
-    needs: prepare
-    if: needs.prepare.outputs.ready == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: windows
-            os: windows-latest
-          - platform: android
-            os: ubuntu-latest
-    runs-on: ${{ matrix.os }}
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-      TARGET_PLATFORM: ${{ matrix.platform }}
-      REQUESTED_PLATFORM: ${{ needs.prepare.outputs.platform }}
-      WEB_ZIP: ${{ needs.prepare.outputs.zip }}
-      BASE_ZIP: Newen_Araucania_V316_Beta_Proyecto.zip
+      TAG: v317.18.338
+      FILE: Newen_18.338_GitHub_Web.zip
+      BASE: Newen_Araucania_V316_Beta_Proyecto.zip
+      WEB_SHA: 1cc5dd8e191ff63e5b30d95afed2140b952b2cc5a3dd44f57c251460f5e4e809
     steps:
       - uses: actions/checkout@v4
-        if: env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == matrix.platform
         with:
           ref: main
+          persist-credentials: false
       - uses: actions/setup-node@v4
-        if: env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == matrix.platform
         with:
           node-version: '22'
       - uses: actions/setup-python@v5
-        if: env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == matrix.platform
         with:
           python-version: '3.12'
       - uses: actions/setup-java@v4
-        if: matrix.platform == 'android' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'android')
         with:
           distribution: temurin
           java-version: '21'
-      - name: Descargar y preparar proyecto actualizado
-        if: env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == matrix.platform
+      - name: Descargar y verificar la beta probada
         shell: bash
         run: |
-          gh release download v316.0.0 --repo "$GITHUB_REPOSITORY" --pattern "$BASE_ZIP"
-          python tools/resolve_web_release.py --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --asset "$WEB_ZIP" --output resolved-web.zip
-          python tools/prepare_v317.py "$BASE_ZIP" resolved-web.zip "$RELEASE_TAG"
-      - name: Instalar dependencias
-        if: env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == matrix.platform
-        working-directory: project
-        run: npm install --no-audit --no-fund
-      - name: Compilar instalador Windows
-        if: matrix.platform == 'windows' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'windows')
-        working-directory: project
-        env:
-          CSC_LINK: ${{ secrets.NEWEN_WINDOWS_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.NEWEN_WINDOWS_CSC_KEY_PASSWORD }}
-        shell: pwsh
-        run: |
-          if (-not $env:CSC_LINK) {
-            Remove-Item Env:CSC_LINK -ErrorAction SilentlyContinue
-            Remove-Item Env:CSC_KEY_PASSWORD -ErrorAction SilentlyContinue
-            Write-Host "::warning::Sin certificado Authenticode configurado; el instalador Windows no se firmará."
-          }
-          npm run build:win -- --publish never
-          if ($LASTEXITCODE -ne 0) { throw "Error compilando Windows" }
-      - name: Adjuntar instalador Windows
-        if: matrix.platform == 'windows' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'windows')
-        shell: pwsh
-        run: |
-          $files = @(Get-ChildItem project/dist -Filter *.exe -File)
-          if (!$files.Count) { throw "No se produjo instalador EXE" }
-          $files += @(Get-ChildItem project/dist -File | Where-Object { $_.Name -like "*.blockmap" -or $_.Name -eq "latest.yml" })
-          $existing = (gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" --json assets | ConvertFrom-Json).assets.name
-          if ($LASTEXITCODE -ne 0) { throw "Error consultando release" }
-          foreach ($f in $files) {
-            if ($existing -contains $f.Name) { Write-Host "Ya publicado: $($f.Name)"; continue }
-            gh release upload "$env:RELEASE_TAG" "$($f.FullName)" --repo "$env:GITHUB_REPOSITORY"
-            if ($LASTEXITCODE -ne 0) { throw "Error subiendo instalador" }
-          }
-      - name: Preparar Android
-        if: matrix.platform == 'android' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'android')
+          set -euo pipefail
+          gh release download web-v317.18.338 --repo "$GITHUB_REPOSITORY" --pattern "$FILE"
+          printf '%s  %s\n' "$WEB_SHA" "$FILE" | sha256sum -c -
+          gh release download v316.0.0 --repo "$GITHUB_REPOSITORY" --pattern "$BASE"
+          python tools/prepare_v317.py "$BASE" "$FILE" "$TAG"
+      - name: Preparar proyecto Android
         working-directory: project
         shell: bash
         run: |
+          npm install --no-audit --no-fund
           if [ ! -d android ]; then npx cap add android; fi
           npx cap sync android
-          python ../tools/prepare_v317.py --android "$RELEASE_TAG"
-      - name: Restaurar firma Android persistente
-        if: matrix.platform == 'android' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'android')
+          python ../tools/prepare_v317.py --android "$TAG"
+      - name: Usar la firma Android existente
         shell: bash
         env:
           ANDROID_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$ANDROID_KEY" ]; then
-            mkdir -p "$HOME/.android"
-            printf '%s' "$ANDROID_KEY" | base64 --decode > "$HOME/.android/debug.keystore"
-            chmod 600 "$HOME/.android/debug.keystore"
-            keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
-          else
-            echo "::error::Configura NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 antes de publicar una APK. Se bloquea la compilación para evitar una firma diferente."
-            exit 1
-          fi
+          test -n "$ANDROID_KEY" || { echo "::error::Falta la firma Android persistente."; exit 1; }
+          install -m 700 -d "$HOME/.android"
+          umask 077
+          printf '%s' "$ANDROID_KEY" | base64 --decode > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
       - name: Compilar APK beta
-        if: matrix.platform == 'android' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'android')
         working-directory: project/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-      - name: Verificar actualización Android antes de publicar
-        if: matrix.platform == 'android' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'android')
+      - name: Comparar paquete, firma y código de versión
         shell: bash
         run: |
           python tools/test_android_upgrade.py
-          python tools/check_android_upgrade.py --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --apk project/android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Adjuntar APK beta
-        if: matrix.platform == 'android' && (env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == 'android')
+          python tools/check_android_upgrade.py --repo "$GITHUB_REPOSITORY" --tag "$TAG" --apk project/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publicar solamente Android como beta
         shell: bash
         run: |
-          cp project/android/app/build/outputs/apk/debug/app-debug.apk "Newen-Araucania-${RELEASE_TAG#v}-beta-debug.apk"
-          NAME="Newen-Araucania-${RELEASE_TAG#v}-beta-debug.apk"
-          EXISTING=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
-          if grep -Fxq "$NAME" <<< "$EXISTING"; then echo "APK ya publicada"; else gh release upload "$RELEASE_TAG" "$NAME" --repo "$GITHUB_REPOSITORY"; fi
+          set -euo pipefail
+          NAME="Newen-Araucania-${TAG#v}-beta-debug.apk"
+          cp project/android/app/build/outputs/apk/debug/app-debug.apk "$NAME"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft > /tmp/newen-release.json; then
+            if jq -e --arg name "$NAME" 'any(.assets[]; .name == $name and .state == "uploaded")' /tmp/newen-release.json; then
+              echo "APK ya publicada: no se reemplaza."
+            else
+              echo "::error::La versión ya existe sin el APK; verificar antes de modificarla."
+              exit 1
+            fi
+          else
+            gh release create "$TAG" "$NAME" --target main --repo "$GITHUB_REPOSITORY" --prerelease --title 'Newen Survival 18.338 · Beta Android' --notes 'APK Android firmado y comprobado con la versión anterior. Exporta tu partida antes de instalar. No desinstales la app anterior. No incluye instalador de Windows ni cambia itch.io.'
+          fi
