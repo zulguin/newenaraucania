@@ -19,6 +19,8 @@ const configs={
  n320_sharkmount:{name:'Embestida del tiburón',icon:'🦈',range:175,arc:.1,mult:1.7,push:30,color:'#8ee8ff',style:'shark'},
  n320_elementmount:{name:'Oleaje elemental',icon:'🌊',range:160,arc:-1,mult:1.7,push:25,color:'#8ee8ff',style:'tide'}
 };
+// Graphics quality affects drawing only, never hit timing or damage.
+const quality=()=>{try{const q=root.localStorage?.getItem('newen.vfx.quality');if(q==='low'||q==='high')return q;}catch(_){}return (root.navigator?.deviceMemory>0&&root.navigator.deviceMemory<=4)||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'low':'high';};
 const casts=[],impacts=[],stats={casts:0,hits:0,kills:0,rendered:0,cancelled:0,byMount:{}};
 let lastTick=performance.now();
 const instance=()=>root.newen227Dungeon||root.newen234CaveState?.inside||root.newen233CaveState?.inside||null;
@@ -110,11 +112,19 @@ newenMountButtons=function(){const r=previousButtons.apply(this,arguments);bind(
 const previousUpdate=update;update=function(){const r=previousUpdate.apply(this,arguments);tick();return r;};
 function line(ctx,points,color,width,alpha=1){ctx.save();ctx.globalAlpha*=alpha;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();points.forEach((p,i)=>ctx[i?'lineTo':'moveTo'](p[0],p[1]));ctx.stroke();ctx.restore();}
 function ring(ctx,px,py,r,color,width=2,alpha=1,ratio=.42){if(r<=0)return;ctx.save();ctx.globalAlpha*=alpha;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.ellipse(px,py,r,r*ratio,0,0,TAU);ctx.stroke();ctx.restore();}
-function particles(ctx,px,py,u,color,count=12,size=55){for(let i=0;i<count;i++){const a=i*2.399963,r=(.4+i%3*.2)*size*u;ctx.fillStyle=i%3?color:'#f2ffff';ctx.beginPath();ctx.ellipse(px+Math.cos(a)*r,py+Math.sin(a)*r*.5-18*Math.sin(u*Math.PI),2+(1-u)*3,1.2+(1-u)*2,a,0,TAU);ctx.fill();}}
+function particles(ctx,px,py,u,color,count=12,size=55){const low=quality()==='low';count=low?Math.ceil(count*.5):count;for(let i=0;i<count;i++){const a=i*2.399963,r=(.4+i%3*.2)*size*u;ctx.fillStyle=i%3?color:'#f2ffff';ctx.beginPath();ctx.ellipse(px+Math.cos(a)*r,py+Math.sin(a)*r*.5-18*Math.sin(u*Math.PI),2+(1-u)*3,1.2+(1-u)*2,a,0,TAU);ctx.fill();}}
 function paint(ctx,c,age,origin){
  const a=c.cfg,u=clamp(age/48),release=clamp((age-7)/30),fade=Math.sin(Math.PI*u),angle=Math.atan2(c.dy,c.dx),len=a.range;
  const dx=c.dx,dy=c.dy,col=a.color;
  ctx.save();ctx.translate(origin.x,origin.y);ctx.globalAlpha*=clamp(fade*1.4);ctx.lineCap='round';
+ // Layered anticipation: grounded aura, luminous inner edge and outward motes.
+ // No persistent textures or additional image downloads are required.
+ const low=quality()==='low', wind=clamp(age/12), pulse=Math.sin(Math.PI*wind);
+ if(age<15){
+  ring(ctx,0,6,17+wind*28,col,low?3:9,.23*pulse);
+  ring(ctx,0,6,15+wind*23,'#f5ffff',1.5,.65*pulse);
+  if(!low)particles(ctx,0,0,wind,col,9,36);
+ }
  // Anticipation stays at the caster; the projectile/impact is separate.
  ring(ctx,0,6,22+Math.min(age,10)*2,col,2,.55);
  if(a.style==='surf'||a.style==='tide'){
@@ -153,9 +163,19 @@ function paint(ctx,c,age,origin){
 function render(ctx,project,projected=false){
  if(!active())return;const extra=paused()?0:clamp((performance.now()-lastTick)/STEP);
  for(const c of casts){if(!same(c))continue;const p=project(c.cfg.style==='charge'?c.owner.x:c.x,c.cfg.style==='charge'?c.owner.y:c.y);if(!p)continue;
+  // Cull distant/off-screen effects without discarding their gameplay casts.
+  if(!projected&&ctx.canvas&&Number.isFinite(ctx.canvas.width)&&Number.isFinite(ctx.canvas.height)){
+   const margin=c.cfg.range+120;
+   if(p.x < -margin||p.y < -margin||p.x > ctx.canvas.width+margin||p.y > ctx.canvas.height+margin)continue;
+  }
   ctx.save();if(projected)ctx.scale(1,1);paint(ctx,c,c.age+extra,p);ctx.restore();stats.rendered++;
  }
- for(const f of impacts){const p=project(f.x,f.y);if(!p)continue;const u=clamp((f.age+extra)/22);ctx.save();ctx.globalAlpha*=1-u;ring(ctx,p.x,p.y-18,7+u*30,f.color,3);particles(ctx,p.x,p.y-20,u,f.color,8,40);ctx.restore();}
+ for(const f of impacts){const p=project(f.x,f.y);if(!p)continue;const u=clamp((f.age+extra)/22);ctx.save();ctx.globalAlpha*=1-u;
+  const low=quality()==='low';
+  ring(ctx,p.x,p.y-5,10+u*43,f.color,low?2:5,.48);
+  ring(ctx,p.x,p.y-18,7+u*30,f.color,3);
+  ring(ctx,p.x,p.y-18,4+u*18,'#f5ffff',1.5,.8);
+  particles(ctx,p.x,p.y-20,u,f.color,low?8:16,40);ctx.restore();}
 }
 const previousFx=drawFx;drawFx=function(){const r=previousFx.apply(this,arguments);render(x,(wx,wy)=>({x:wx-cam.x,y:wy-cam.y}));return r;};
 if(root.newen314?.paint25D){const previous25D=root.newen314.paint25D;root.newen314.paint25D=function(ctx,project){const r=previous25D.apply(this,arguments);render(ctx,project,true);return r;};}
@@ -171,7 +191,7 @@ newen180DrawMount=function(a=P,moving=!!mv){
  const u=attack?clamp((48-a.mountAttackAnim)/48):0;
  x.save();x.translate(attack?Math.sin(Math.PI*u)*9:0,10+Math.sin(T*.14)*1.4-(attack?Math.sin(Math.PI*u)*4:0));x.scale((a.fx||1)<0?-1:1,1);x.drawImage(im,col*fw,row*fh,fw,fh,-w/2+offset,top,w,w);x.restore();return true;
 };
-root.Newen65Mounts={version:'317.18.65',ids:Object.keys(configs),configs,stats,active:()=>casts.slice(),tick,paint,
+root.Newen65Mounts={version:'317.18.65-vfx2',quality,ids:Object.keys(configs),configs,stats,active:()=>casts.slice(),tick,paint,
  paint25D:(ctx,project)=>render(ctx,project,true)};
 bind();newenMountButtons();
 })(window);
