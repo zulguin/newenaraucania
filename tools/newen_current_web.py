@@ -85,7 +85,7 @@ def gallery(repo,archive,out,game_version):
           "aljibe":"Aljibe de la Media Luna","atrio":"Atrio del Sol Roto","castillo":"Castillo de la Corona",
           "ciudadela":"Ciudadela del Viento","contrabando":"Cueva del Contrabando",
           "dragones":"Santuario de los Dos Alientos","elite":"Soldados Élite","peaje":"Gruta del Peaje"}
-        art_sources={k:("18.292" if i<10 else "18.293") for i,k in enumerate(scenes)}
+        art_sources={k:"18.292" for k in list(scenes)[:10]}  # Exclude provisional crops from the 18.293 mosaic.
 
         names={"m":"Mapuche","k":"Tehuelche","s":"Atacameño","n":"Selk’nam","b":"Cacu","c":"Chono","english":"Inglés","french":"Francés","dutch":"Neerlandés","italian":"Italiano","spanish":"Español"}
         def read(n):
@@ -114,12 +114,15 @@ def gallery(repo,archive,out,game_version):
                 thumb=next(iter(actions_out.values()))["still"]
             else:
                 if loading:
-                    # The game reserves a dark lower strip for live loading UI.
-                    # Crop it only from promotional thumbnails, never the game.
-                    if Path(n).stem.rsplit("_",1)[0] in list(scenes)[:10]:
-                        im=im.crop((0,0,im.width,round(im.height*.79)))
-                    else:
-                        im=im.crop((0,round(im.height*.035),im.width,im.height))
+                    # Keep every illustrated pixel. Only trim the verified uniform
+                    # bottom UI band, never the title, sides or character art.
+                    rgb=im.convert("RGB")
+                    bottom=rgb.getpixel((0,rgb.height-1))
+                    from PIL import ImageChops
+                    diff=ImageChops.difference(rgb,Image.new("RGB",rgb.size,bottom))
+                    bbox=diff.getbbox()
+                    if bbox and bbox[3]>=rgb.height*.7 and bbox[3]<rgb.height*.95:
+                        im=im.crop((0,0,im.width,bbox[3]))
                 else:
                     bbox=im.getchannel("A").getbbox()
                     if not bbox:return
@@ -152,7 +155,7 @@ def gallery(repo,archive,out,game_version):
             if folder.startswith("loading") or re.search(r"(?:intro_batalla|splash|loading_screen)",stem,re.I):
                 key=stem.rsplit("_",1)[0]
                 source=version(files[n][0]).removeprefix("v317.") if files[n][0] in zs else ""
-                if folder=="loading18272" and stem.endswith("_col") and key in scenes and source==art_sources[key]:
+                if folder=="loading18272" and stem.endswith("_col") and key in art_sources and source==art_sources[key]:
                     emit(n,"loading",scenes[key],loading=True)
                     seen_art.add(key)
                 continue
@@ -195,7 +198,8 @@ def gallery(repo,archive,out,game_version):
         expected_art={k for k,v in art_sources.items() if v in {version(z).removeprefix("v317.") for z in zs}}
         if seen_art!=expected_art:raise ValueError("Missing curated loading scenes: "+str(expected_art-seen_art))
         # Preserve the original gallery provenance; the new public display is curated.
-        print("Curated cinematic scenes:",len(load))
+        assert len(load)==len(expected_art), "Duplicate or missing artwork"
+        print("Curated complete cinematic scenes:",len(load))
         (root/"manifest.json").write_text(json.dumps({"version":version(zs[-1]).removeprefix("v317."),"gameVersion":game_version,"items":items,"loading":load},ensure_ascii=False),encoding="utf-8")
         print("Gallery",len(items),"real assets and",len(load),"loading images")
         for z in [stable]+zs:z.close()
