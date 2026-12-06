@@ -98,6 +98,17 @@ def gallery(repo,archive,out,game_version):
             item={"title":title,"group":group,"source":source,"path":n,"thumb":thumb,"actions":actions_out}
             (load if loading else items).append(item)
         poses={p:list(range(i*8,(i+1)*8)) for i,p in enumerate(["idle","walk","attack","skill","ulti"])}
+        # Exact runtime mount sources; joint-based rigs are stills, not invented animations.
+        european={"tarasca":"Tarasca","kelpie":"Kelpie","nuckelavee":"Nuckelavee","wawel":"Dragón de Wawel","cuelebre":"Cuélebre","lindwurm":"Lindwurm","zlatorog":"Zlatorog","tatzelwurm":"Tatzelwurm","caceria":"Cacería salvaje","blackshuck":"Black Shuck"}
+        classic={"k":"Montura tehuelche","s":"Montura atacameña","n":"Montura selk’nam","b":"Montura Cacu","m":"Montura mapuche","kong":"Kong","carm":"Carm","quetz":"Quetzalcóatl","quetz300":"Quetzalcóatl","camahueto":"Camahueto","cipactli":"Cipactli"}
+        special={
+            "assets/cerberus1877/mount.webp":("Cerberus",(4,4),{"idle":[0,1,2,3],"walk":[4,5,6,7],"attack":list(range(8,16))}),
+            "assets/bestiario18257/dragonA.webp":("Dragón de fuego",(4,1),{"idle":[0],"walk":[1,3],"attack":[1,2,3]}),
+            "assets/bestiario18257/dragonB.webp":("Dragón de hielo",(4,1),{"idle":[0],"walk":[1,3],"attack":[1,2,3]}),
+            "assets/newen314_camahueto.webp":("Camahueto",(4,4),{"idle":list(range(4)),"walk":list(range(4,8)),"skill":list(range(8,16))}),
+            "assets/newen303_cipactli_mount.webp":("Cipactli",(4,4),{"idle":list(range(4)),"walk":list(range(4,8)),"skill":list(range(8,16))}),
+        }
+        effects={"fire":"Fuego","ice":"Hielo","water":"Agua","nature":"Naturaleza","holy":"Luz","shadow":"Sombra","lightning":"Rayo","earth":"Tierra","slash":"Corte"}
         for n in sorted(files):
             if not n.lower().endswith((".webp",".png",".jpg",".jpeg")):continue
             p=Path(n);folder=p.parent.name;stem=p.stem
@@ -110,8 +121,21 @@ def gallery(repo,archive,out,game_version):
                 emit(n,"equipment",stem.replace("armor_","Armadura · ").replace("back_","Espalda · ").replace("_"," "),(8,5),poses)
             elif folder=="pets3171824" and stem.endswith("_24"):
                 emit(n,"pets",stem[:-3].replace("_"," ").title(),(4,6),{"idle":list(range(4)),"walk":list(range(4,8)),"attack":list(range(8,16)),"skill":list(range(16,20)),"support":list(range(20,24))})
+            elif n in special:
+                title,grid,seq=special[n]
+                emit(n,"mounts",title,grid,seq)
+            elif folder=="rig18262" and stem in european:
+                emit(n,"mounts",european[stem])
             elif re.fullmatch(r"newen\d+_mount_.+_24",stem):
-                emit(n,"mounts",stem.split("_mount_",1)[1][:-3].replace("_"," ").title(),(6,4),{"idle":list(range(6)),"walk":list(range(6,12)),"skill":list(range(12,24))})
+                key=stem.split("_mount_",1)[1][:-3]
+                emit(n,"mounts",classic.get(key,key.replace("_"," ").title()),(6,4),{"idle":list(range(6)),"walk":list(range(6,12)),"skill":list(range(12,24))})
+            elif folder=="vfx18273" and stem in effects:
+                emit(n,"effects",effects[stem],(6,2),{"effect":list(range(12))})
+            elif folder.startswith(("weapons181","weapons182","royal18268")) or (folder=="cerberus1877" and stem.startswith("whip")):
+                title=("Látigo de lava "+stem[4:] if stem.startswith("whip") else stem.replace("_"," ").title())
+                emit(n,"weapons",title)
+            elif re.search(r"(?:weapon|arma)",stem,re.I) and not folder.startswith(("world","ui")):
+                emit(n,"weapons",stem.replace("_"," ").title())
             elif re.fullmatch(r"newen315_boss_.+_48",stem):
                 emit(n,"bosses",stem[14:-3].replace("_"," ").title(),(8,6),{"idle":list(range(6))})
             elif folder.startswith(("actors181","bestiario","subsoil","cerberus","royal182","rig182","divine182")) or re.search(r"newen\d+_(?:boss|npc|mount)_",stem):
@@ -121,6 +145,12 @@ def gallery(repo,archive,out,game_version):
             elif folder.startswith(("vfx","ui18")) or re.search(r"(?:weapon|arma|icon)",stem,re.I):
                 if folder!="native-icons":emit(n,"effects",stem.replace("_"," ").title())
         if sum(x["group"]=="heroes" for x in items)!=22:raise ValueError("Expected 22 actual playable bodies")
+        mount_paths={x["path"] for x in items if x["group"]=="mounts"}
+        assert all("assets/rig18262/"+k+".webp" in mount_paths for k in european), "Missing European mount rig"
+        assert all(n in mount_paths for n in special if n in files), "Missing special mount"
+        assert sum(x["group"]=="effects" and "effect" in x["actions"] for x in items)==9, "Missing animated combat effects"
+        assert any(x["group"]=="weapons" for x in items), "Missing weapon art"
+        print("Mount assets:",len(mount_paths),"; weapons:",sum(x["group"]=="weapons" for x in items))
         if len(load)<40:raise ValueError("Expected all 40 published loading assets")
         (root/"manifest.json").write_text(json.dumps({"version":"18.291","gameVersion":game_version,"items":items,"loading":load},ensure_ascii=False),encoding="utf-8")
         print("Gallery",len(items),"real assets and",len(load),"loading images")
