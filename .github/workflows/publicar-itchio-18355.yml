@@ -1,0 +1,79 @@
+name: Publicar Newen 18.355 en itch.io
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release-beta-18.355']
+    paths: ['tools/newen18355/ITCH_REQUESTED']
+permissions:
+  contents: read
+concurrency:
+  group: newen-itchio-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/release-beta-18.355' && github.repository == 'zulguin/newenaraucania'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: web-v317.18.355
+      FILE: Newen_18.355_GitHub_Web.zip
+      ITCH_TARGET: zulguin/newen-survival-chile:html5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirmar acceso al proyecto itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          test -n "$BUTLER_API_KEY" || { echo "::error::No hay credencial para publicar en itch.io."; exit 1; }
+      - name: Obtener y verificar la beta web publicada
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            if gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" -p "$FILE" -p "$FILE.sha256" --clobber; then break; fi
+            sleep 20
+          done
+          test -s "$FILE.sha256"
+          sha256sum -c "$FILE.sha256"
+      - name: Preparar juego HTML5 para itch.io
+        run: |
+          set -euo pipefail
+          python tools/newen18355/pack_itch.py "$FILE" Newen_18.355_Itch_Web.zip
+          python - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import PurePosixPath
+          import stat
+          with ZipFile("Newen_18.355_Itch_Web.zip") as z:
+              info=[i for i in z.infolist() if not i.is_dir()]
+              names=[i.filename for i in info]
+              assert 'index.html' in names
+              assert len(names)==len(set(names))<=1000
+              assert sum(i.file_size for i in info)<=500_000_000
+              assert max(i.file_size for i in info)<=200_000_000
+              for i in info:
+                  p=PurePosixPath(i.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and not stat.S_ISLNK(i.external_attr>>16)
+              assert z.testzip() is None
+              assert z.read('data/game.bin').startswith(b'NWN4')
+          PY
+          unzip -q Newen_18.355_Itch_Web.zip -d site
+      - name: Instalar Butler oficial de itch.io
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o butler.zip
+          mkdir butler-bin
+          unzip -q butler.zip -d butler-bin
+          chmod +x butler-bin/butler
+          ./butler-bin/butler version
+      - name: Subir versión al canal HTML5 de Newen
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          set -euo pipefail
+          ./butler-bin/butler push site "$ITCH_TARGET" --userversion 317.18.355
+          ./butler-bin/butler status zulguin/newen-survival-chile
