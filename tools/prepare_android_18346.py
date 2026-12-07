@@ -135,9 +135,14 @@ pkg.setdefault("build", {})["publish"] = [{"provider":"github","owner":"zulguin"
 # Keep the existing Electron entry and add a native updater for public betas.
 tools_dir = Path(__file__).resolve().parent
 mount_fix = tools_dir / "newen1865_mounts.js"
-shutil.copy2(mount_fix, stage / "assets" / mount_fix.name)
 mount_html = stage / "index.html"
 mount_page = mount_html.read_text(encoding="utf-8")
+bundled_mount = stage / "assets" / mount_fix.name
+if v == "317.18.355":
+    assert mount_fix.name in mount_page and bundled_mount.is_file(), "Missing tested mount module"
+    assert "Newen349StarterMountFX" in bundled_mount.read_text(encoding="utf-8"), "Stale mount module"
+else:
+    shutil.copy2(mount_fix, bundled_mount)
 if mount_fix.name not in mount_page:
     if "</body>" not in mount_page:
         raise SystemExit("Cannot insert mount combat fix: missing body")
