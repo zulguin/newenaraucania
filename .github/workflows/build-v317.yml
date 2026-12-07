@@ -1,9 +1,9 @@
-name: Compilar Newen V317 para Windows y Android
+name: Publicar Newen 18.355 · Android y Web
 on:
   workflow_dispatch:
   push:
-    branches: ['android-beta-18.348']
-    paths: ['tools/newen18348/BUILD_REQUESTED']
+    branches: ['release-beta-18.355']
+    paths: ['tools/newen18355/BUILD_REQUESTED']
 permissions:
   contents: write
 concurrency:
@@ -11,11 +11,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   android:
-    if: github.ref == 'refs/heads/android-beta-18.348' && github.repository == 'zulguin/newenaraucania'
+    if: github.ref == 'refs/heads/release-beta-18.355' && github.repository == 'zulguin/newenaraucania'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: v317.18.348
+      TAG: v317.18.355
       FILE: Newen_18.344_GitHub_Web.zip
       BASE: Newen_Araucania_V316_Beta_Proyecto.zip
       WEB_SHA: 3bdfe72785627bf8daca5ed91001f855b713c999f97d3b5849ee5a15afc1f85e
@@ -43,7 +43,8 @@ jobs:
           gh release download v316.0.0 --repo "$GITHUB_REPOSITORY" --pattern "$BASE"
           printf '%s  %s\n' 'c9b827929f3bce9cc9a54782bc1e4769b2a1feb3a72b08ea1e4a918b5372bd2e' "$BASE" | sha256sum -c -
           python tools/apply_tested_web_18346.py "$FILE" resolved-web-18346.zip
-          python tools/newen18348/apply_18348.py resolved-web-18346.zip resolved-web.zip 6 eb86b34e85d2f63af422b626cd99f637c3eb3c57de57ca4394e066a09c8cf9ff
+          python tools/newen18348/apply_18348.py resolved-web-18346.zip resolved-web-18348.zip 6 eb86b34e85d2f63af422b626cd99f637c3eb3c57de57ca4394e066a09c8cf9ff
+          python tools/newen18355/apply_18355.py resolved-web-18348.zip resolved-web.zip 3 62fe225344fd29a74ad8d6ac407adb5893735e43742998ce11ae4b3d2e75fc67
           python tools/prepare_android_18346.py "$BASE" resolved-web.zip "$TAG" --target android
       - name: Preparar proyecto Android
         working-directory: project
@@ -83,7 +84,15 @@ jobs:
               for n in ("index.html","assets/newen346_notices.js","assets/newen18346_android_hud.css","assets/newen18297_crescendos.js"):
                   assert z.getinfo("assets/public/"+n).file_size > 100
               assert b"crestCache" in z.read("assets/public/assets/newen18297_crescendos.js")
-              assert b"v317.18.348" in z.read("assets/public/version.json")
+              assert b"v317.18.355" in z.read("assets/public/version.json")
+              assert b"Newen349StarterMountFX" in z.read("assets/public/assets/newen1865_mounts.js")
+              assert b"starterFeet" in z.read("assets/public/assets/newen18260_mount_art.js")
+              assert b"Newen355Districts" in z.read("assets/public/assets/newen355_districts.js")
+              assert b"Newen355EnemySpace" in z.read("assets/public/assets/newen355_enemy_buffers.js")
+              assert b"barrios355" in z.read("assets/public/assets/newen18213_europe.js")
+              assert b"gateHalf" in z.read("assets/public/assets/newen1882_poblados_vivos.js")
+              assert z.getinfo("assets/public/assets/newen355_grab_props.webp").file_size > 1000
+              assert not any("city_depth" in n for n in z.namelist())
           print(f"APK: {size} bytes; una sola copia del juego")
           PYCODE
           python tools/test_android_upgrade.py
@@ -102,5 +111,19 @@ jobs:
               exit 1
             fi
           else
-            gh release create "$TAG" "$NAME" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --prerelease --title 'Newen Survival 18.348 · Beta Android' --notes 'Incluye la Capa del Pacto y cinco monturas iniciales por reputación en Europa, además de las mejoras de la beta anterior. No incluye el nuevo prototipo 2.5D. Firma comprobada contra la versión anterior. Exporta tu partida antes de instalar y no desinstales la app anterior. No cambia Windows ni itch.io.'
+            gh release create "$TAG" "$NAME" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --prerelease --title 'Newen Survival 18.355 · Beta Android' --notes 'Nuevos barrios y rutas seguras, fortalezas del Mundo 4, monturas europeas con poderes y pisadas corregidas, y efectos revisados. La Vigilia conserva sus oleadas. Firma comprobada contra el APK anterior: exporta tu partida, instala encima y no desinstales la app anterior.'
+          fi
+      - name: Publicar el ZIP web completo en GitHub
+        shell: bash
+        run: |
+          set -euo pipefail
+          WTAG="web-$TAG"
+          NAME="Newen_18.355_GitHub_Web.zip"
+          mv resolved-web.zip "$NAME"
+          unzip -tq "$NAME"
+          sha256sum "$NAME" > "$NAME.sha256"
+          if gh release view "$WTAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft > /tmp/newen-web-release.json; then
+            jq -e --arg name "$NAME" '.isDraft == false and any(.assets[]; .name == $name and .state == "uploaded")' /tmp/newen-web-release.json
+          else
+            gh release create "$WTAG" "$NAME" "$NAME.sha256" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --prerelease --title 'Newen Survival 18.355 · Beta web' --notes 'ZIP completo para navegador, no es un APK. Incluye las mejoras de monturas, barrios, rutas y Mundo 4. Si lo usas localmente, extrae el ZIP y sírvelo por HTTP. Se publica por separado de Android.'
           fi
