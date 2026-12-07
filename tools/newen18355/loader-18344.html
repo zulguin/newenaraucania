@@ -1,0 +1,20 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Newen Survival</title>
+<style>html{background:#10202b;color:#f5dfb3;font:16px system-ui}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center}main{padding:18px;text-align:center}h1{font-family:Georgia,serif}button{font:inherit;background:#213b49;color:#fff3d3;border:1px solid #bda878;border-radius:7px;padding:.65rem}</style>
+<main><h1>Newen Survival</h1><p id="status" role="status" aria-live="polite">Cargando el juego…</p><button hidden type="button" id="retry">Reintentar</button><noscript>Activa JavaScript para iniciar Newen.</noscript></main>
+<script>
+(async()=>{
+ const s=document.querySelector('#status'), retry=document.querySelector('#retry'); retry.onclick=()=>location.reload();
+ const stop=new AbortController(), timer=setTimeout(()=>stop.abort(),35000);
+ try{
+  if(typeof DecompressionStream!=='function')throw Error('browser');
+  const r=await fetch('./data/game.bin?v=18344',{signal:stop.signal});if(!r.ok||!r.body)throw Error('download');
+  const raw=new Uint8Array(await r.arrayBuffer());
+  if(raw.length<16||String.fromCharCode(...raw.subarray(0,4))!=='NWN4')throw Error('unexpected archive');
+  const html=await new Response(new Blob([raw.subarray(4)]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  if(!html.startsWith('<!DOCTYPE html>')&&!html.startsWith('<!doctype html>'))throw Error('invalid');
+  window.stop();document.open();document.write(html);document.close();
+ }catch(e){s.textContent='No se pudo cargar Newen. Revisa tu conexión y vuelve a intentarlo con un navegador actualizado.';retry.hidden=false;}
+ finally{clearTimeout(timer);}
+})();
+</script></html>
+<script defer src="https://static.itch.io/htmlgame.js" type="text/javascript"></script>
