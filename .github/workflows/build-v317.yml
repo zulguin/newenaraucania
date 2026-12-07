@@ -8,11 +8,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   android:
-    if: github.ref == 'refs/heads/android-beta-18.346' && github.repository == 'zulguin/newenaraucania'
+    if: github.ref == 'refs/heads/android-beta-18.348' && github.repository == 'zulguin/newenaraucania'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: v317.18.346
+      TAG: v317.18.348
       FILE: Newen_18.344_GitHub_Web.zip
       BASE: Newen_Araucania_V316_Beta_Proyecto.zip
       WEB_SHA: 3bdfe72785627bf8daca5ed91001f855b713c999f97d3b5849ee5a15afc1f85e
@@ -39,7 +39,8 @@ jobs:
           printf '%s  %s\n' "$WEB_SHA" "$FILE" | sha256sum -c -
           gh release download v316.0.0 --repo "$GITHUB_REPOSITORY" --pattern "$BASE"
           printf '%s  %s\n' 'c9b827929f3bce9cc9a54782bc1e4769b2a1feb3a72b08ea1e4a918b5372bd2e' "$BASE" | sha256sum -c -
-          python tools/apply_tested_web_18346.py "$FILE" resolved-web.zip
+          python tools/apply_tested_web_18346.py "$FILE" resolved-web-18346.zip
+          python tools/newen18348/apply_18348.py resolved-web-18346.zip resolved-web.zip 6 eb86b34e85d2f63af422b626cd99f637c3eb3c57de57ca4394e066a09c8cf9ff
           python tools/prepare_android_18346.py "$BASE" resolved-web.zip "$TAG" --target android
       - name: Preparar proyecto Android
         working-directory: project
@@ -79,7 +80,7 @@ jobs:
               for n in ("index.html","assets/newen346_notices.js","assets/newen18346_android_hud.css","assets/newen18297_crescendos.js"):
                   assert z.getinfo("assets/public/"+n).file_size > 100
               assert b"crestCache" in z.read("assets/public/assets/newen18297_crescendos.js")
-              assert b"v317.18.346" in z.read("assets/public/version.json")
+              assert b"v317.18.348" in z.read("assets/public/version.json")
           print(f"APK: {size} bytes; una sola copia del juego")
           PYCODE
           python tools/test_android_upgrade.py
@@ -98,5 +99,5 @@ jobs:
               exit 1
             fi
           else
-            gh release create "$TAG" "$NAME" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --prerelease --title 'Newen Survival 18.346 · Beta Android' --notes 'APK Android sin duplicar el juego, selector con equipo de muestra, HUD compacto, avisos breves, jefes locales más resistentes y oleaje de bajo costo. Firma comprobada contra la versión anterior. Exporta tu partida antes de instalar y no desinstales la app anterior. No cambia Windows ni itch.io.'
+            gh release create "$TAG" "$NAME" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --prerelease --title 'Newen Survival 18.348 · Beta Android' --notes 'Incluye la Capa del Pacto y cinco monturas iniciales por reputación en Europa, además de las mejoras de la beta anterior. No incluye el nuevo prototipo 2.5D. Firma comprobada contra la versión anterior. Exporta tu partida antes de instalar y no desinstales la app anterior. No cambia Windows ni itch.io.'
           fi
