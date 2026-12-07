@@ -1,6 +1,9 @@
 name: Compilar Newen V317 para Windows y Android
 on:
   workflow_dispatch:
+  push:
+    branches: ['android-beta-18.348']
+    paths: ['tools/newen18348/BUILD_REQUESTED']
 permissions:
   contents: write
 concurrency:
