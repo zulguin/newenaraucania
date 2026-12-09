@@ -114,12 +114,24 @@ jobs:
           PINNED_SIGNER=b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
           actual="$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)"
           test "$actual" = "$PINNED_SIGNER"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
       - name: Compilar APK Android
         working-directory: project/android
         shell: bash
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          set -euo pipefail
+          build=(./gradlew assembleDebug --no-daemon --no-parallel --max-workers=2)
+          if "${build[@]}" 2>&1 | tee gradle-build.log; then exit 0; fi
+          if grep -F 'Received status code 429' gradle-build.log; then
+            echo 'Central solicitó esperar. Reintento único después de una pausa.'
+            sleep 150
+            "${build[@]}"
+          else
+            exit 1
+          fi
       - name: Verificar firma, paquete, versión y contenido de la APK
         shell: bash
         env:

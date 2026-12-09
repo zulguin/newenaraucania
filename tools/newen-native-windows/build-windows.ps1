@@ -41,7 +41,7 @@ try {
     npm install --no-audit --no-fund
     if ($LASTEXITCODE -ne 0) { throw 'Could not install the official Windows build dependencies' }
   }
-  npm run build:win -- --x64 --publish never
+  npm exec --offline -- electron-builder --win --x64 --publish never
   if ($LASTEXITCODE -ne 0) { throw 'Electron Windows build failed' }
 } finally { Pop-Location }
 $dist = Join-Path $Project 'dist'
