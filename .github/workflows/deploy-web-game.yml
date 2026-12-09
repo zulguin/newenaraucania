@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'modo-25d-combate/**'
       - 'tools/prepare_web_play.py'
       - 'tools/newen_current_web.py'
       - 'tools/resolve_web_release.py'
@@ -31,7 +32,66 @@ concurrency:
   group: newen-pages
   cancel-in-progress: false
 jobs:
+  publicar-patch-25d:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: modo-25d-combate
+      - name: Reconstruir y publicar el paquete verificado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          tag=actualizacion-25d-combate-hd-20261209
+          file=Newen_Survival_2_5D_Combate_HD.zip
+          stored=(--repo "$repo")
+          old=Newen_Survival_Modo_2_5D_Caminos_y_Mazmorra.zip
+          check_index() {
+            echo 'eb1bf8603d4ff5ef99933466d4750c063b1056f73cb3debe099c12810f227c53  index.html' | sha256sum -c -
+          }
+          if gh release view "$tag" "${stored[@]}" --json isDraft --jq .isDraft > state.txt; then
+            if grep -qx false state.txt; then
+              gh release download "$tag" "${stored[@]}" --pattern "$file" --pattern "$file.sha256"
+              sha256sum -c "$file.sha256"
+              unzip -p "$file" index.html > index.html
+              check_index
+              exit 0
+            fi
+          fi
+          gh release download preview-25d-caminos-20261209 "${stored[@]}" --pattern "$old"
+          echo "31027b5c26ba5532a8bf87dcf95157078ffb5cb50d0ca2257cfcec6b41ee5475  $old" | sha256sum -c -
+          unzip -p "$old" index.html > base.html
+          cat modo-25d-combate/index.webpatch.zst.* > combate.zst
+          echo '848606353af45865465a3ccf2e39ea54ee7d71a7a25630a6dc5c11a4392c35c4  combate.zst' | sha256sum -c -
+          zstd -q -d --long=27 --patch-from=base.html combate.zst -o index.html
+          check_index
+          grep -aq 'name="newen-build" content="combate-hd-20261209"' index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          with ZipFile('Newen_Survival_2_5D_Combate_HD.zip','w',ZIP_DEFLATED,8) as z:
+              z.write('index.html')
+              for f in sorted(Path('modo-25d-combate/documentacion').glob('*')):
+                  z.write(f, f.name)
+              assert z.testzip() is None and len(z.namelist()) == 6
+          PY
+          sha256sum "$file" > "$file.sha256"
+          if [ ! -s state.txt ]; then
+            gh release create "$tag" "${stored[@]}" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title 'Newen Survival · 2.5D: Combate HD' --notes 'Actualización web: escopeta, cortes de espada y flechas con efectos y sonidos propios, caminos integrados y ranura de espalda compartida por aro, alas y capa. Incluye el ZIP para jugar en navegador. No cambia el APK de Android.'
+          fi
+          gh release upload "$tag" "$file" "$file.sha256" "${stored[@]}" --clobber
+          gh release download "$tag" "${stored[@]}" --pattern "$file" --dir verificar
+          cmp "$file" "verificar/$file"
+          gh release edit "$tag" "${stored[@]}" --draft=false --prerelease --latest=false
+          gh release view "$tag" "${stored[@]}" --json url,isDraft,assets
   build:
+    needs: publicar-patch-25d
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -328,6 +388,11 @@ jobs:
           mkdir -p _site/modo-25d
           unzip -q "$tmp/$pkg" -d _site/modo-25d
           test -f _site/modo-25d/index.html
+          latest=Newen_Survival_2_5D_Combate_HD.zip
+          gh release download actualizacion-25d-combate-hd-20261209 --repo "$GITHUB_REPOSITORY" --pattern "$latest" --pattern "$latest.sha256" --dir "$tmp"
+          (cd "$tmp" && sha256sum -c "$latest.sha256")
+          unzip -oq "$tmp/$latest" -d _site/modo-25d
+          echo 'eb1bf8603d4ff5ef99933466d4750c063b1056f73cb3debe099c12810f227c53  _site/modo-25d/index.html' | sha256sum -c -
           for dir in jugar juego; do
             mkdir -p "_site/$dir"
             cat > "_site/$dir/index.html" <<'HTML'
