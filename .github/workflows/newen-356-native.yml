@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python tools/prepare_v317.py "$BASE_PROJECT" "$OLD_WEB_ASSET" "$PACKAGE_TAG"
+          python tools/prepare_v317.py "$BASE_PROJECT" "$OLD_WEB_ASSET" v317.18.355
           python tools/overlay_native_25d.py --payload approved-25d.zip --sha256 "$APPROVED_HTML_SHA" --marker "$APPROVED_MARKER"
       - name: Preparar dependencias y Android
         working-directory: project
@@ -195,8 +195,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'No se descargó la campaña clásica' }
           if ((Get-FileHash -LiteralPath "$env:OLD_WEB_ASSET" -Algorithm SHA256).Hash -ne $env:OLD_WEB_SHA) { throw 'Cambió el ZIP de la campaña clásica' }
           if (!(Test-Path -LiteralPath "$env:APPROVED_ZIP" -PathType Leaf)) { throw 'Falta el ZIP canónico aprobado' }
-          python tools/prepare_v317.py "$env:BASE_PROJECT" "$env:OLD_WEB_ASSET" "$env:PACKAGE_TAG"
+          python tools/prepare_v317.py "$env:BASE_PROJECT" "$env:OLD_WEB_ASSET" v317.18.355
           if ($LASTEXITCODE -ne 0) { throw 'No se pudo conservar la campaña clásica' }
+          python -c 'import json,pathlib; p=pathlib.Path("project/package.json"); d=json.loads(p.read_text(encoding="utf-8")); assert d["version"]=="317.18.355"; d["version"]="317.18.356"; p.write_text(json.dumps(d,indent=2)+"\n",encoding="utf-8")'
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo poner la versión del instalador' }
           python tools/overlay_native_25d.py --payload "$env:APPROVED_ZIP" --sha256 "$env:APPROVED_HTML_SHA" --marker "$env:APPROVED_MARKER"
           if ($LASTEXITCODE -ne 0) { throw 'La versión 2.5D empaquetada no coincide' }
       - name: Compilar y probar instalador de Newen para Windows x64
