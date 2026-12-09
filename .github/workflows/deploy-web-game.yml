@@ -5,6 +5,7 @@ on:
     paths:
       - 'docs/**'
       - 'modo-25d-combate/**'
+      - 'modo-25d-hud/**'
       - 'tools/prepare_web_play.py'
       - 'tools/newen_current_web.py'
       - 'tools/resolve_web_release.py'
@@ -40,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-          sparse-checkout: modo-25d-combate
+          sparse-checkout: modo-25d-hud
       - name: Reconstruir y publicar el paquete verificado
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,12 +49,12 @@ jobs:
         run: |
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
-          tag=actualizacion-25d-combate-hd-20261209
-          file=Newen_Survival_2_5D_Combate_HD.zip
+          tag=actualizacion-25d-hud-20261209
+          file=Newen_Survival_HUD_Compacto.zip
           stored=(--repo "$repo")
-          old=Newen_Survival_Modo_2_5D_Caminos_y_Mazmorra.zip
+          old=Newen_Survival_2_5D_Combate_HD.zip
           check_index() {
-            echo 'eb1bf8603d4ff5ef99933466d4750c063b1056f73cb3debe099c12810f227c53  index.html' | sha256sum -c -
+            echo '3967d2eaa5c823f1d83cafe4fc6f3241a6d351a7528d71098424a9d3e88f8b38  index.html' | sha256sum -c -
           }
           if gh release view "$tag" "${stored[@]}" --json isDraft --jq .isDraft > state.txt; then
             if grep -qx false state.txt; then
@@ -64,26 +65,36 @@ jobs:
               exit 0
             fi
           fi
-          gh release download preview-25d-caminos-20261209 "${stored[@]}" --pattern "$old"
-          echo "31027b5c26ba5532a8bf87dcf95157078ffb5cb50d0ca2257cfcec6b41ee5475  $old" | sha256sum -c -
+          gh release download actualizacion-25d-combate-hd-20261209 "${stored[@]}" --pattern "$old"
+          echo "3b00548e2210607a4accc49b37c92cdf954db75d88973c7dccbbd68271452f73  $old" | sha256sum -c -
           unzip -p "$old" index.html > base.html
-          cat modo-25d-combate/index.webpatch.zst.* > combate.zst
-          echo '848606353af45865465a3ccf2e39ea54ee7d71a7a25630a6dc5c11a4392c35c4  combate.zst' | sha256sum -c -
+          cat modo-25d-hud/index.webpatch.zst.* > combate.zst
+          echo 'bd5da2f9e58ca636e386ae356b25b11d3edbe1c42128d616071645aa1925283f  combate.zst' | sha256sum -c -
           zstd -q -d --long=27 --patch-from=base.html combate.zst -o index.html
           check_index
-          grep -aq 'name="newen-build" content="combate-hd-20261209"' index.html
+          grep -aq 'name="newen-build" content="hud-jugador-20261209"' index.html
           python3 - <<'PY'
           from pathlib import Path
-          from zipfile import ZipFile, ZIP_DEFLATED
-          with ZipFile('Newen_Survival_2_5D_Combate_HD.zip','w',ZIP_DEFLATED,8) as z:
-              z.write('index.html')
-              for f in sorted(Path('modo-25d-combate/documentacion').glob('*')):
-                  z.write(f, f.name)
+          import json
+          from zipfile import ZipFile, ZipInfo
+          from hashlib import sha256
+          out=Path('Newen_Survival_HUD_Compacto.zip')
+          meta=json.loads(Path('modo-25d-hud/zip-metadata.json').read_text())
+          with ZipFile(out,'w') as z:
+              for entry in meta:
+                  name=entry.pop('filename')
+                  info=ZipInfo(name, tuple(entry.pop('date_time')))
+                  for field, value in entry.items(): setattr(info,field,value)
+                  p=Path(name) if name=='index.html' else Path('modo-25d-hud/documentacion')/name
+                  z.writestr(info,p.read_bytes(),compresslevel=6 if name=='index.html' else 8)
               assert z.testzip() is None and len(z.namelist()) == 6
+          digest=sha256(out.read_bytes()).hexdigest()
+          if digest!='6efe7a04fd50029ede47c52d434a45f47c4b75258ece275ccd9ea1e80e86265d':
+              print('::notice::ZIP regenerado con idénticos archivos, pero con compresión diferente.')
           PY
           sha256sum "$file" > "$file.sha256"
           if [ ! -s state.txt ]; then
-            gh release create "$tag" "${stored[@]}" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title 'Newen Survival · 2.5D: Combate HD' --notes 'Actualización web: escopeta, cortes de espada y flechas con efectos y sonidos propios, caminos integrados y ranura de espalda compartida por aro, alas y capa. Incluye el ZIP para jugar en navegador. No cambia el APK de Android.'
+            gh release create "$tag" "${stored[@]}" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title 'Newen Survival · 2.5D: HUD e inicio' --notes 'Actualización web con menú de inicio, introducción que puedes saltar, guía de controles y HUD compacto con retrato, vida, EXP y nivel. Mantiene la cámara, los caminos y el combate 2.5D. Guarda la preferencia de música y el último personaje en el navegador. No cambia el APK de Android.'
           fi
           gh release upload "$tag" "$file" "$file.sha256" "${stored[@]}" --clobber
           gh release download "$tag" "${stored[@]}" --pattern "$file" --dir verificar
@@ -393,6 +404,11 @@ jobs:
           (cd "$tmp" && sha256sum -c "$latest.sha256")
           unzip -oq "$tmp/$latest" -d _site/modo-25d
           echo 'eb1bf8603d4ff5ef99933466d4750c063b1056f73cb3debe099c12810f227c53  _site/modo-25d/index.html' | sha256sum -c -
+          hud=Newen_Survival_HUD_Compacto.zip
+          gh release download actualizacion-25d-hud-20261209 --repo "$GITHUB_REPOSITORY" --pattern "$hud" --pattern "$hud.sha256" --dir "$tmp"
+          (cd "$tmp" && sha256sum -c "$hud.sha256")
+          unzip -oq "$tmp/$hud" -d _site/modo-25d
+          echo '3967d2eaa5c823f1d83cafe4fc6f3241a6d351a7528d71098424a9d3e88f8b38  _site/modo-25d/index.html' | sha256sum -c -
           for dir in jugar juego; do
             mkdir -p "_site/$dir"
             cat > "_site/$dir/index.html" <<'HTML'
