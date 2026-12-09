@@ -315,6 +315,20 @@ jobs:
           print("Clean site size:",sum(p.stat().st_size for p in site.rglob("*") if p.is_file()),"bytes")
           PY
           python -c 'from pathlib import Path; assert sum(p.stat().st_size for p in Path("_site").rglob("*") if p.is_file()) < 950000000'
+      - name: Añadir modo 2.5D sin reemplazar la beta clásica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg=Newen_Survival_Modo_2_5D_Web_2026-12-09.zip
+          tmp=$(mktemp -d)
+          gh release download preview-25d-consolidado-20261209 --repo "$GITHUB_REPOSITORY" --pattern "$pkg" --dir "$tmp"
+          echo "22b6114123e7bf15b7e7bcbf54154a83e84ab42c0c904c8006269e85a51eb542  $tmp/$pkg" | sha256sum -c -
+          mkdir -p _site/modo-25d
+          unzip -q "$tmp/$pkg" -d _site/modo-25d
+          test -f _site/modo-25d/index.html
+          python3 -c 'from pathlib import Path; assert sum(p.stat().st_size for p in Path("_site").rglob("*") if p.is_file())<1_000_000_000'
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
