@@ -4,3 +4,6 @@
 
 /* Complete composition: retain the original ratio of each selected artwork. */
 .loading .tile img{aspect-ratio:auto;width:100%;height:auto;object-fit:contain;display:block}.loading .tile{align-self:start}#viewer img{width:auto;height:auto;max-width:100%;max-height:72vh;object-fit:contain}.hero-art img{object-fit:contain}
+
+/* Ilustraciones de portada y cierre */
+.hero-art.hero-art-cover{aspect-ratio:1672/941;background:#172023;border-color:#887858;box-shadow:0 14px 42px #080f16a0}.hero-art.hero-art-cover img{object-fit:contain}.art-closing{margin:0;background:radial-gradient(ellipse at 50% 75%,#19213c,#10181c 80%);padding:clamp(22px,4vw,64px) clamp(12px,3vw,48px);border-bottom:1px solid var(--line)}.art-closing img{display:block;width:100%;max-width:1320px;height:auto;margin:0 auto;border:1px solid #786488;border-radius:clamp(6px,1vw,14px);box-shadow:0 16px 45px #080f1980}
