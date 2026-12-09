@@ -101,8 +101,36 @@ jobs:
           cmp "$file" "verificar/$file"
           gh release edit "$tag" "${stored[@]}" --draft=false --prerelease --latest=false
           gh release view "$tag" "${stored[@]}" --json url,isDraft,assets
+  activar-356:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Activar el lanzamiento conjunto verificado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v317.18.356
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets,isDraft > release-state.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('release-state.json').read_text())
+          names={x['name'] for x in r['assets'] if x['state']=='uploaded' and x['size']>0}
+          web='Newen_Survival_317.18.356_Musica_Colonos.zip'
+          apk='Newen-Araucania-317.18.356-beta-debug.apk'
+          exe=[n for n in names if n.endswith('.exe') and 'Setup' in n and '317.18.356' in n]
+          assert len(exe)==1
+          assert {web,web+'.sha256',apk,apk+'.sha256',exe[0]+'.sha256'} <= names
+          print('Verified release asset inventory')
+          PY
+          if jq -e .isDraft release-state.json >/dev/null; then
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          fi
   build:
-    needs: publicar-patch-25d
+    needs: [publicar-patch-25d,activar-356]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -409,6 +437,13 @@ jobs:
           (cd "$tmp" && sha256sum -c "$hud.sha256")
           unzip -oq "$tmp/$hud" -d _site/modo-25d
           echo '3967d2eaa5c823f1d83cafe4fc6f3241a6d351a7528d71098424a9d3e88f8b38  _site/modo-25d/index.html' | sha256sum -c -
+          native=Newen_Survival_317.18.356_Musica_Colonos.zip
+          if gh release view v317.18.356 --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft == false' | grep -qx true; then
+            gh release download v317.18.356 --repo "$GITHUB_REPOSITORY" --pattern "$native" --pattern "$native.sha256" --dir "$tmp"
+            (cd "$tmp" && sha256sum -c "$native.sha256")
+            unzip -oq "$tmp/$native" -d _site/modo-25d
+            echo 'df9d92a3ca2eeaf1566c9b7548a9d7b0947f74b68b699fa6deae50316bd587c5  _site/modo-25d/index.html' | sha256sum -c -
+          fi
           for dir in jugar juego; do
             mkdir -p "_site/$dir"
             cat > "_site/$dir/index.html" <<'HTML'
