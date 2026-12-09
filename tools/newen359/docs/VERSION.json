@@ -1,0 +1,16 @@
+{
+  "version": "317.18.359",
+  "marker": "duelo-local-317.18.359",
+  "game_bytes": 97619717,
+  "game_sha256": "9824bbc3c96ab58d91e1066937d27bdb38f87a2f9ed0e2961eeb28c05b57cf52",
+  "original_sha256": "7be3c1811cb8a2f0da19d53ec55818818b981ef05f3df2a7f2fda50641e806a3",
+  "delta_bytes": 34078,
+  "modified_modules": [
+    "hd-layers.js",
+    "hd-motion-mesh.js",
+    "hero-hd.js",
+    "hero-powers.js",
+    "power-render.js",
+    "world.js"
+  ]
+}

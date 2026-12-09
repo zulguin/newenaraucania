@@ -1,0 +1,7 @@
+NEWEN SURVIVAL 317.18.359 · PRUEBA PRIVADA
+Extrae el archivo y abre index.html en un navegador con WebGL. No necesita internet.
+La vista 2.5D es fija. Este ZIP no es un instalador de Android o Windows.
+Los efectos de ataque no cambian el daño ni las reglas de combate.
+Entra al mundo y ve a Mapas → Duelo 1 contra 1. Elige rival, arma y skin.
+Es un entrenamiento local contra la CPU. Usa los botones de poder o las teclas 1, 2 y 3.
+La prueba no incluye partidas PvP en línea. No reemplaza ninguna beta pública.
