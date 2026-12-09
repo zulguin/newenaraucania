@@ -1,0 +1,5 @@
+Newen Survival | Modo 2.5D · 9 de diciembre de 2026
+Descomprime el ZIP y abre index.html con WebGL habilitado o juégalo en la web.
+Incluye mapas con Color vivo, ilustraciones de carga, equipo por capas y pulido de plumas y sets. Conserva los sprites de Newen, la mazmorra pirata, las monturas y la galería de personajes y jefes. La arquera lleva el arco recurvo y el agarre nuevo; la flecha se sincroniza con la suelta.
+Mapas → Gráficos permite volver al color original. WASD o joystick, 1/2/3 para los poderes, F monta, R activa el poder de montura, E interactúa.
+La vista jugable es 2.5D. Incluye el retorno Costa → Cordillera y el retorno del santuario a su submundo. No es APK ni migra partidas de versiones anteriores. No se verificó multijugador de 100 conexiones ni FPS en Android físico.

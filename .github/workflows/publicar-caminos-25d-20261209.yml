@@ -1,0 +1,60 @@
+name: Publicar corrección de caminos Newen 2.5D
+on:
+  push:
+    branches: [publicar-modo-25d-20261209]
+    paths: ['modo-25d-fix/index.webpatch.zst']
+permissions:
+  contents: write
+concurrency:
+  group: newen-modo-25d-caminos
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: modo-25d-fix
+      - name: Aplicar y verificar los nuevos caminos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg=Newen_Survival_Modo_2_5D_Web_2026-12-09.zip
+          gh release download preview-25d-consolidado-20261209 --repo "$GITHUB_REPOSITORY" --pattern "$pkg"
+          echo "22b6114123e7bf15b7e7bcbf54154a83e84ab42c0c904c8006269e85a51eb542  $pkg" | sha256sum -c -
+          mkdir site
+          unzip -q "$pkg" -d site
+          echo '5e994da008fb8835ac8142e3f2eed2ed3ccfedb7c752badb3ff5db64e8595c62  modo-25d-fix/index.webpatch.zst' | sha256sum -c -
+          zstd -q -d --long=27 --patch-from=site/index.html modo-25d-fix/index.webpatch.zst -o index.nuevo
+          echo '31d917479f6a528f5465193c3efd3f44969e55e8357e97ae7b3c795844ab0c60  index.nuevo' | sha256sum -c -
+          mv index.nuevo site/index.html
+          cp modo-25d-fix/LEEME.txt site/LEEME.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          site=Path('site')
+          out=Path('Newen_Survival_Modo_2_5D_Caminos_y_Mazmorra.zip')
+          with ZipFile(out,'w',ZIP_DEFLATED,6) as z:
+              for f in sorted(site.iterdir()): z.write(f,f.name)
+              assert z.testzip() is None and 'index.html' in z.namelist()
+          PY
+      - name: Publicar corrección en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=preview-25d-caminos-20261209
+          file=Newen_Survival_Modo_2_5D_Caminos_y_Mazmorra.zip
+          sha256sum "$file" > "$file.sha256"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Newen Survival · Modo 2.5D: caminos y mazmorra" --notes "Única vista jugable: 2.5D. Retorno visible de Costa de la Resistencia a Cordillera; las salidas de los santuarios conectan de vuelta con sus submundos. Incluye mazmorra pirata con cinemática, rescate, jefes, botín y pantallas de carga de entrada y salida, 20 mapas, 22 personajes y el arco corregido. Descomprime y abre index.html."
+          fi
+          if [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]; then
+            gh release upload "$tag" "$file" "$file.sha256" --repo "$GITHUB_REPOSITORY" --clobber
+            test "$(stat -c %s "$file")" -eq "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq ".assets[]|select(.name==\"$file\")|.size")"
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          fi
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,assets
