@@ -1,0 +1,61 @@
+name: Publicar Newen modo 2.5D (2026-12-09)
+on:
+  push:
+    branches: [publicar-modo-25d-20261209]
+    paths: ['modo-25d-dist/manifest.json']
+permissions:
+  contents: write
+concurrency:
+  group: newen-modo-25d-20261209
+  cancel-in-progress: false
+jobs:
+  github:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: modo-25d-dist
+      - name: Reconstruir y verificar el ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, hashlib, shutil, zipfile
+          from pathlib import Path, PurePosixPath
+          p=Path('modo-25d-dist')
+          m=json.loads((p/'manifest.json').read_text())
+          assert m['name']=='Newen_Survival_Modo_2_5D_Web_2026-12-09.zip'
+          dest=Path(m['name'])
+          files=sorted(p.glob('p*.part'))
+          assert len(files)==m['parts'] and files==[p/f'p{i:03d}.part' for i in range(m['parts'])]
+          with dest.open('wb') as f:
+              for x in files:
+                  with x.open('rb') as chunk: shutil.copyfileobj(chunk,f)
+          with dest.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+          assert digest==m['sha256'] and dest.stat().st_size==m['size']
+          Path(m['name']+'.sha256').write_text(digest+'  '+m['name']+'\n')
+          with zipfile.ZipFile(dest) as z:
+              names=z.namelist()
+              assert 'index.html' in names and len(names)<1000 and len(set(names))==len(names)
+              assert all(not PurePosixPath(n).is_absolute() and '..' not in PurePosixPath(n).parts and chr(92) not in n for n in names)
+              assert sum(i.file_size for i in z.infolist())<500_000_000 and max(i.file_size for i in z.infolist())<200_000_000 and z.testzip() is None
+          PY
+      - name: Publicar versión web separada en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=preview-25d-consolidado-20261209
+          file=Newen_Survival_Modo_2_5D_Web_2026-12-09.zip
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Newen Survival · Modo 2.5D" --notes "Versión web independiente: 20 mapas, mazmorra pirata, 22 personajes por capas, monturas, 105 encuentros y nuevo arco de la cazadora. La beta clásica queda intacta. Descomprime y abre index.html. No es APK ni migra partidas."
+          fi
+          if [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]; then
+            gh release upload "$tag" "$file" "$file.sha256" --repo "$GITHUB_REPOSITORY" --clobber
+            wanted=$(stat -c %s "$file")
+            real=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq ".assets[]|select(.name==\"$file\")|.size")
+            test "$wanted" -eq "$real"
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          fi
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,assets
