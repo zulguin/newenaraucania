@@ -107,15 +107,31 @@ jobs:
           avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
           candidate="$PWD/qa/proyecto/android/app/build/outputs/apk/debug/app-debug.apk"
           python "$ARCHIVE/control/preparacion-nativa/verificar_apk_nativa.py" "$candidate" "$bt" "$BUILD_VERSION" "$SOURCE_SHA" --staged-res qa/proyecto/android/app/src/main/res
+          "$emulator" -accel-check || true
+          "$emulator" -version
+          "$adb" start-server
           pid=""
           trap 'if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi' EXIT
           for lane in clasica dos5; do
             old=qa/descargas/old355.apk; [[ "$lane" != dos5 ]] || old=qa/descargas/old360.apk
             name="qa_newen_$lane"
             echo no | "$avdmanager" create avd -n "$name" -k "system-images;android-30;google_apis;x86_64" -d pixel
-            "$emulator" -avd "$name" -port 5554 -accel "$QA_ACCEL" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"qa/$lane-emulator.log" 2>&1 &
+            "$emulator" -avd "$name" -port 5554 -accel "$QA_ACCEL" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -feature -Vulkan -memory 4096 -cores 2 -no-metrics -verbose >"qa/$lane-emulator.log" 2>&1 &
             pid=$!
-            timeout 480 "$adb" -s emulator-5554 wait-for-device
+            for trial in $(seq 1 110); do
+              if ! kill -0 "$pid" 2>/dev/null; then
+                tail -100 "qa/$lane-emulator.log"
+                echo "El emulador se cerró sin ofrecer dispositivo."
+                exit 1
+              fi
+              if "$adb" -s emulator-5554 get-state 2>/dev/null | grep -qx device; then break; fi
+              sleep 3
+            done
+            if ! "$adb" -s emulator-5554 get-state 2>/dev/null | grep -qx device; then
+              "$adb" devices -l
+              tail -100 "qa/$lane-emulator.log"
+              exit 1
+            fi
             for i in $(seq 1 180); do
               [[ "$("$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" != 1 ]] || break
               sleep 3
