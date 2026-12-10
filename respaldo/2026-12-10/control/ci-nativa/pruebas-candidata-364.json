@@ -3,7 +3,7 @@
   "version": "317.18.364",
   "androidRun": 48563331088,
   "windowsRun": 48555834912,
-  "state": "Windows verificado para .364. El intento Android anterior caducó antes de la sobreinstalación; se preparó la comprobación con procesos separados y plazos acotados.",
+  "state": "Windows verificado. Android: el clásico conserva guardado en la base, logró sobreinstalar y cargar el documento .364; todavía no se verificó la partida dentro de .364. La base 2.5D no completó su prueba antes de sobreinstalar.",
   "published": false,
   "windows": {
     "installedOver": "317.18.360",
@@ -419,8 +419,33 @@
   },
   "androidRendererRetry": {
     "commit": "c3d6cfa0385526b2bfc86fbc4cdfe076b5af9a0f",
-    "estado": "Pendiente de GitHub",
+    "estado": "Terminó con ambas pruebas incompletas, pero la clásica sí sobreinstaló la candidata y abrió su WebView.",
     "cambio": "Cambiar SwiftShader a Mesa lavapipe (renderizador de software independiente) sin cambiar la APK ni las dos comprobaciones de guardados.",
-    "referencia": "https://developer.android.com/studio/run/emulator-acceleration"
+    "referencia": "https://developer.android.com/studio/run/emulator-acceleration",
+    "run": 48577910132,
+    "resultados": {
+      "clasica": {
+        "job": 149263331580,
+        "basePersisted": true,
+        "installedOver": true,
+        "candidateDocumentReady": true,
+        "passed": false,
+        "error": "CDP devolvió Uncaught al empezar a verificar la candidata; no se distinguió guardado de la selección del héroe."
+      },
+      "dos5": {
+        "job": 149263330736,
+        "fixtureWritten": true,
+        "baselineReopened": true,
+        "installedOver": false,
+        "passed": false,
+        "error": "Timeout de Runtime.evaluate al comprobar HUD de la base tras reiniciar."
+      }
+    }
+  },
+  "androidReadinessRetry": {
+    "commit": "532b3a6ee1b6d570acdb60d8f0042567045c46a1",
+    "run": 48583741340,
+    "estado": "en ejecución",
+    "cambio": "Mismo APK y renderizador. Espera a que arranque el juego y sus controles; registra por separado verificación de almacenamiento, selector clásico y HUD, con detalle del error."
   }
 }
