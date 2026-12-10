@@ -29,6 +29,13 @@ Esta ampliación registra **12 mascotas**, **10 apariencias cosméticas**, **29 
 **Secretos y contenido dinámico:** Chalo, Conejo, Quetzalcóatl, Küyen/Maite, Cipactli/Pincoya, los jefes de subterráneo y las oleadas de ambos bandos se conservan tanto por su ID cuando está identificado como por su recorrido y premio. Los comportamientos de equipar, seguir, invocar y combatir de cada mascota, las misiones variables del clásico y la paridad de Guardianes del Bosque/Onimai siguen siendo pruebas aparte. No se guarda ningún dato de partidas reales.
 
 El comparador bloquea también la pérdida de un jefe o mascota, una skin, un portal, una recompensa de su evento o una reducción de capacidad de mochilas/ranuras. Los cambios de balance o sustituciones intencionales requieren una nota de decisión y su prueba de migración, no saltarse el control.
+## Cérbero y submundos: requisito que bloquea la salida
+
+- **No se eliminó contenido del juego.** La prueba de pérdidas modifica un manifiesto ficticio, nunca el juego ni las partidas de jugadores.
+- **Clásico comprobado:** el Jinete oculto de Cérbero en cuatro etapas entrega, en ese orden: mascota Cérbero de tres estrellas, montura Cérbero, Alas de Lava y Aro de Lava. Cada etapa da además su Látigo de Lava (I, II, III o Mítico). La mascota, la montura y el jefe son tres cosas distintas. La [auditoría](verificacion-cerbero.json) conserva las huellas de los 11 archivos fuente/arte de la APK oficial .355. Los niveles clásicos 50/85/105/120 no se deben copiar a ciegas sobre un nuevo juego con tope 100: hay que comprobar que las cuatro etapas sean alcanzables sin quitar los premios.
+- **Candidata comprobada:** aparecen la montura Cérbero y seis subsuelos. No se encontró el Jinete ni la mascota en el catálogo jugable. Mantener la ruta marcada como pendiente de restauración y probar regalo, repetición, inventario/guardado y regreso antes de aprobar la publicación completa.
+- **Jefes del subsuelo:** conservar su recorrido por tramo y el borrador editable de la .355. La lista clásica distingue al Rey Topo del Abismo, Titán de Roca, Señor de la Lava y Rey de Cristal Abisal, además del Jinete. La portada de un subsuelo o un sprite decorativo no demuestra que su ruta, misión y botín estén activos. Validar por encuentro y por salida.
+
 ## Mapa por mapa (catálogo de la candidata)
 
 | ID estable | Nombre visible | Cadenas | Tramos |
