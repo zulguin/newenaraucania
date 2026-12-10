@@ -9,7 +9,7 @@ outdir="$(dirname "$out")"
 mkdir -p "$outdir"
 run="$(mktemp -d "$outdir/.newen-build-XXXXXXXX")"
 trap 'rm -rf -- "$run"' EXIT
-python() { command python3 "$@"; }
+python() { command "${NEWEN_PYTHON:-python3}" "$@"; }
 check() { echo "$1  $2" | sha256sum --check --status || { echo "SHA-256 inesperado: $2"; exit 1; }; }
 check 4dbeeb9aa94e230cece0efc658f7f699db2db75a94a12f8ccd216a5ae408205d "$base"
 check 3bba42fdf6bcb7809e68fdcaeca3f1cdc97c0bd13fbb8af292d7868fbcbc58f6 "$apk"
