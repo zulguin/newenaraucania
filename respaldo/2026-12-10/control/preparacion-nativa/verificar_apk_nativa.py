@@ -46,13 +46,16 @@ def package(apk, binaries, version, digest, allow_unsigned, staged_res=None):
         require(len(launchers)>=5 and all(p in z.namelist() for _,p in launchers), "Íconos de lanzador ausentes")
         if staged_res:
             from PIL import Image, ImageChops
+            resources = subprocess.check_output([str(binaries/"aapt2"), "dump", "resources", str(apk)], text=True)
+            blocks = {name:body for name,body in re.findall(r"^    resource 0x[0-9a-f]+ mipmap/(ic_launcher(?:_round|_foreground)?)\n((?:      [^\n]*\n)+)", resources, re.M)}
             for density in ("mdpi","hdpi","xhdpi","xxhdpi","xxxhdpi"):
-                compiled = [k for k in z.namelist() if re.fullmatch(r"res/mipmap-"+density+r"(?:-v[0-9]+)?/ic_launcher.png", k)]
-                require(len(compiled)==1, "Falta un ícono Android de densidad "+density)
-                with Image.open(io.BytesIO(z.read(compiled[0]))) as actual, Image.open(staged_res/("mipmap-"+density)/"ic_launcher.png") as expected:
-                    diff=ImageChops.difference(actual.convert("RGBA"), expected.convert("RGBA"))
-                    require(all(ch.getbbox() is None for ch in diff.split()), "Ícono raster diferente para "+density)
-                    original_icons+=1
+                for stem in ("ic_launcher","ic_launcher_round","ic_launcher_foreground"):
+                    compiled = re.findall(r"^      \("+density+r"\) \(file\) (\S+) type=PNG$",blocks.get(stem,""),re.M)
+                    require(len(compiled)==1, "Falta "+stem+" para "+density)
+                    with Image.open(io.BytesIO(z.read(compiled[0]))) as actual, Image.open(staged_res/("mipmap-"+density)/(stem+".png")) as expected:
+                        diff=ImageChops.difference(actual.convert("RGBA"),expected.convert("RGBA"))
+                        require(all(ch.getbbox() is None for ch in diff.split()), "Ícono raster diferente para "+density+": "+stem)
+                original_icons+=1
     return dict(app_id=APP,version=version,version_code=code,apk_bytes=apk.stat().st_size,game_sha256=digest,
                 official_signer=official,compiled_icons=len(launchers),original_icon_densities_verified=original_icons,device_tested=False)
 

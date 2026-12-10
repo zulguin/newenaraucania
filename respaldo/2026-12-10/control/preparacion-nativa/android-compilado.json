@@ -1,0 +1,11 @@
+{
+  "app_id": "cl.zulguin.newenaraucania",
+  "version": "317.18.363",
+  "version_code": 317018363,
+  "apk_bytes": 82863848,
+  "game_sha256": "d9d8c39c03594c890bad3a8876cd7f5c7ec7d077e7166a192e8d19334cecd4f0",
+  "official_signer": false,
+  "compiled_icons": 6,
+  "original_icon_densities_verified": 5,
+  "device_tested": false
+}
