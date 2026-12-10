@@ -118,6 +118,7 @@ jobs:
           "$adb" start-server
           pid=""
           trap 'if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi' EXIT
+          failures=0
           for lane in clasica dos5; do
             old=qa/descargas/old355.apk; [[ "$lane" != dos5 ]] || old=qa/descargas/old360.apk
             name="qa_newen_$lane"
@@ -149,9 +150,12 @@ jobs:
               tail -65 "qa/$lane-emulator.log"
               exit 1
             fi
-            node "$ARCHIVE/control/preparacion-nativa/probar_actualizacion_emulador.cjs" "$adb" "$bt/aapt2" "$bt/apksigner" emulator-5554 "$old" "$candidate" "$lane" "$MARKER"
+            if ! node "$ARCHIVE/control/preparacion-nativa/probar_actualizacion_emulador.cjs" "$adb" "$bt/aapt2" "$bt/apksigner" emulator-5554 "$old" "$candidate" "$lane" "$MARKER"; then
+              failures=$((failures + 1))
+            fi
             "$adb" -s emulator-5554 emu kill
             wait "$pid" || true
             pid=""
           done
+          test "$failures" -eq 0
           echo 'Comprobación firmada de las dos actualizaciones de Android terminada. No se adjuntó ni publicó ningún APK.' >> "$GITHUB_STEP_SUMMARY"
