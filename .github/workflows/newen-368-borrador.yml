@@ -231,10 +231,20 @@ jobs:
               tail -65 "qa/$lane-emulator.log"
               exit 1
             fi
-            "$adb" -s emulator-5554 shell svc wifi disable
-            "$adb" -s emulator-5554 shell svc data disable
+            # Boot-complete can be set before Android starts the network services.
+            timeout 75s bash -c '
+              adb="$1"
+              until timeout 6s "$adb" -s emulator-5554 shell cmd connectivity airplane-mode enable >/dev/null 2>&1 &&
+                    timeout 6s "$adb" -s emulator-5554 shell svc wifi disable >/dev/null 2>&1; do
+                sleep 3
+              done
+              mode="$(timeout 6s "$adb" -s emulator-5554 shell settings get global airplane_mode_on | tr -d "\r")"
+              [ "$mode" = 1 ]
+            ' verifier "$adb"
+            sed "s/'317\.18\.360'/'317.18.367'/g" "$ARCHIVE/control/preparacion-nativa/probar_actualizacion_emulador.cjs" > qa/probar_actualizacion_368.cjs
+            grep -Fq "'317.18.355':'317.18.367'" qa/probar_actualizacion_368.cjs
             rc=0
-            timeout --kill-after=10s 12m node "$ARCHIVE/control/preparacion-nativa/probar_actualizacion_emulador.cjs" "$adb" "$bt/aapt2" "$bt/apksigner" emulator-5554 "$old" "$candidate" "$lane" "$MARKER" || rc=$?
+            timeout --kill-after=10s 12m node qa/probar_actualizacion_368.cjs "$adb" "$bt/aapt2" "$bt/apksigner" emulator-5554 "$old" "$candidate" "$lane" "$MARKER" || rc=$?
             if [[ "$rc" != 0 ]]; then
               echo "::error::La línea $lane no se verificó (código $rc)."
               tail -80 "qa/$lane-emulator.log"
