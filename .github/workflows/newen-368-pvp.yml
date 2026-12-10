@@ -1,0 +1,129 @@
+name: Newen .368 · Verificar control PvP por Internet
+on:
+  push:
+    branches: ['respaldo/newen-2p5d-2026-12-10']
+    paths: ['.github/workflows/newen-368-pvp.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'zulguin/newenaraucania'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 25
+    env:
+      DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
+      ARCHIVE: respaldo/2026-12-10
+      SOURCE_SHA: 40aaa5ea056e52bdacabf26ff9584faf1863bf2d9ea0cc03589030b27271bf2b
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Descargar el ZIP web exacto del borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v317.18.368
+          pkg=Newen_Survival_317.18.368_Web.zip
+          for attempt in $(seq 1 55); do
+            ready="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets --jq '.isDraft and ([.assets[].name]|index("Newen_Survival_317.18.368_Web.zip.sha256")!=null)' 2>/dev/null || true)"
+            if [ "$ready" = true ]; then break; fi
+            sleep 18
+          done
+          test "$ready" = true
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$pkg" --pattern "$pkg.sha256"
+          sha256sum -c "$pkg.sha256"
+          mkdir qa
+          unzip -q "$pkg" -d qa
+          echo 'a9dceb56a4ece18c669c0fe72a012edc4663507821e512db15d68b2195af24be  qa/index.html' | sha256sum -c -
+      - name: Instalar navegadores y probar dos clientes por el servicio real
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund playwright@1.51.1
+          npx playwright install chromium
+          cat > pvp.cjs <<'JAVASCRIPT'
+          const {chromium}=require('playwright');
+          const http=require('node:http');
+          const fs=require('node:fs');
+          const assert=require('node:assert/strict');
+          async function boot(context,url){
+           const p=await context.newPage();
+           p.on('pageerror',e=>console.warn('GAME_JS',e.message));
+           p.on('requestfailed',e=>{ if(/peerjs/.test(e.url()))console.warn('PVP_NETWORK',new URL(e.url()).hostname,e.failure()?.errorText); });
+           await p.goto(url,{waitUntil:'load',timeout:100000});
+           await p.waitForFunction(()=>!!window.NewenWorldTour&&!!window.NewenArenaTeams,{},{timeout:30000});
+           await p.evaluate(()=>{ if(!document.querySelector('#newenEntry').hidden)document.querySelector('#entryPlay').click(); });
+           for(let i=0;i<10;i++){
+            if(await p.evaluate(()=>document.querySelector('#newenEntry').hidden))break;
+            await p.evaluate(()=>{ const e=document.querySelector('#cineSkip');if(e&&e.getClientRects().length)e.click(); });
+            await p.waitForTimeout(300);
+           }
+           await p.locator('#newenEntry').waitFor({state:'hidden',timeout:35000});
+           return p;
+          }
+          (async()=>{
+           const server=http.createServer((req,res)=>{
+            const asset=/^\/newen-media\/([a-f0-9]{64}\.(webp|mp3))$/.exec(req.url);
+            if(asset&&fs.existsSync('qa'+req.url)){res.writeHead(200,{'Content-Type':asset[2]==='webp'?'image/webp':'audio/mpeg'});fs.createReadStream('qa'+req.url).pipe(res);return;}
+            if(req.url!=='/?test'){res.writeHead(404).end();return;}
+            res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':fs.statSync('qa/index.html').size});
+            fs.createReadStream('qa/index.html').pipe(res);
+           });
+           await new Promise(r=>server.listen(0,'127.0.0.1',r));
+           const url='http://127.0.0.1:'+server.address().port+'/?test';
+           const ch=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+           try{
+            const c1=await ch.newContext({viewport:{width:1000,height:700}}),c2=await ch.newContext({viewport:{width:812,height:375},hasTouch:true,isMobile:true});
+            const p=await boot(c1,url),g=await boot(c2,url);
+            for (const x of [p,g]){
+             await x.locator('#menu').click();
+             await x.locator('#practiceMenu').click();
+             await x.locator('#practiceSetup').waitFor({state:'visible'});
+            }
+            await p.locator('#practiceSize').selectOption('1');
+            await p.locator('#teamHost').click();
+            await p.locator('#teamCode').waitFor({state:'visible',timeout:14000}).catch(async e=>{ console.warn('HOST_SIGNAL',await p.locator('#teamOnlineStatus').textContent());throw e; });
+            const code=(await p.locator('#teamCode').textContent()).trim();assert.match(code,/^[A-Z2-9]{6}$/);
+            await g.locator('#teamInvite').fill(code);
+            await g.locator('#teamJoin').click();
+            await Promise.all([
+             p.waitForFunction(()=>window.NewenArenaRooms?.state?.state==='playing'&&!window.NewenArenaTeams.active()?.guest,{},{timeout:20000}),
+             g.waitForFunction(()=>window.NewenArenaRooms?.state?.state==='playing'&&window.NewenArenaTeams.active()?.guest&&!window.NewenArenaTeams.active()?.waiting,{},{timeout:20000})
+            ]);
+            const a=await p.evaluate(()=>NewenArenaTeams.active()), b=await g.evaluate(()=>NewenArenaTeams.active());
+            assert.equal(a.roundId,b.roundId);assert.notEqual(a.localSeat,b.localSeat);
+            const before=await p.evaluate(()=>NewenArenaTeams.snapshot());
+            assert.equal(before.actors.length,2);assert.ok(before.actors.every(actor=>actor.remote));
+            console.log('PVP_CONNECTED two real clients, same round, two distinct seats and no bots');
+           const pad=await g.locator('#joystick').boundingBox();
+           assert.ok(pad&&pad.width>0,'El joystick del invitado no está visible');
+           const cd=await c2.newCDPSession(g),x=Math.round(pad.x+pad.width/2),z=Math.round(pad.y+pad.height/2);
+           await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:z,id:1}]});
+           for(let i=0;i<10;i++){
+            await cd.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+Math.round(pad.width*.30),y:z+(i%2),id:1}]});
+            await g.evaluate(()=>{for(let k=0;k<10;k++)NewenWorldTour.tick(1/60,false);});
+            await g.waitForTimeout(60);
+            await p.evaluate(()=>{for(let k=0;k<10;k++)NewenWorldTour.tick(1/60,false);});
+            await g.waitForTimeout(90);
+           }
+           await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+           const from=before.actors.find(x=>x.id===b.localSeat);
+           const after=await p.evaluate(()=>NewenArenaTeams.snapshot());
+           const seat=after?.actors.find(x=>x.id===b.localSeat);
+           console.log('PVP_MOTION',JSON.stringify({guestSeat:b.localSeat,from:[from.x,from.z],to:seat&&[seat.x,seat.z],hostTickAdvance:after?.at-before.at}));
+           assert.ok(after?.at>before.at,'No avanzó el reloj de la simulación');
+           assert.ok(seat && Math.hypot(seat.x-from.x,seat.z-from.z)>.07,'El movimiento del invitado no se refleja en el host');
+           console.log('PVP_ONLINE_EVIDENCE both browsers in one room and remote touch input on host');
+           }finally{await ch.close();server.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JAVASCRIPT
+          node pvp.cjs | tee -a "$GITHUB_STEP_SUMMARY"
