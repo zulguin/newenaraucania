@@ -104,7 +104,7 @@ jobs:
             echo "QA_ACCEL=off" >> "$GITHUB_ENV"
             echo 'El runner no ofrece KVM; la prueba usará emulación por software.'
           fi
-      - name: Verificar APK y sobreinstalar en ${{ matrix.lane }}
+      - name: Verificar almacenamiento y HUD de ${{ matrix.lane }} sin publicar
         timeout-minutes: 19
         shell: bash
         run: |
