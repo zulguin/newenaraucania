@@ -66,14 +66,14 @@ async function withWebView(callback, expectedPath=null, pass) {
     function send(method,params={}) {
       return new Promise((resolve,reject)=>{
         const key=++id;
-        const timer=setTimeout(()=>{pending.delete(key);reject(Error(method+': sin respuesta'));},4500);
+        const timer=setTimeout(()=>{pending.delete(key);reject(Error(method+': sin respuesta'));},9000);
         pending.set(key,msg=>{clearTimeout(timer);msg.error?reject(Error(msg.error.message)):resolve(msg.result);});
         ws.send(JSON.stringify({id:key,method,params}));
       });
     }
     const ev=async expression=>{
       const r=await send('Runtime.evaluate',{expression,returnByValue:true});
-      if(r.exceptionDetails) throw Error(r.exceptionDetails.text);
+      if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description?.split('\n')[0]||r.exceptionDetails.text);
       return r.result.value;
     };
     await until(()=>ev('document.readyState==="complete" && location.hostname==="localhost"'),'Newen no cargó en origen local');
@@ -84,11 +84,24 @@ async function withWebView(callback, expectedPath=null, pass) {
     try {device('forward','--remove','tcp:'+forwarded);} catch(error){phase('forward-cleanup-failed',{pass,reason:error.message});}
   }
 }
-async function enter(ev,level) {
-  await ev('document.querySelector("#entryPlay").click()');
-  await sleep(650);
-  await ev('document.querySelector("#cineSkip")?.click()');
-  await until(()=>ev('document.querySelector("#newenEntry")?.hidden && document.querySelector("#hudLevel")?.textContent.trim()=== '+JSON.stringify('Nv. '+level)),'El HUD no mostró el nivel '+level);
+async function enter(ev,level,pass) {
+  await until(()=>ev('!!window.NewenWorldTour && !!document.querySelector("#entryPlay") && !!document.querySelector("#hudLevel")'),'El juego 2.5D no inicializó su selector',120000);
+  phase('entry-controls-ready',{pass,level});
+  const entered=await until(()=>ev(`(()=>{
+    const entry=document.querySelector("#newenEntry");
+    const hud=document.querySelector("#hudLevel");
+    if(entry?.hidden)return hud?.textContent.trim()===${JSON.stringify('Nv. '+level)};
+    const play=["#entryResume","#entryPlay"].map(sel=>document.querySelector(sel)).find(b=>b&&!b.disabled&&!b.hidden&&b.getClientRects().length);
+    if(!play)return false;
+    play.click();return true;
+  })()`),'El botón de entrar no estuvo disponible');
+  assert.equal(entered,true);
+  await until(()=>ev(`(()=>{
+   const entry=document.querySelector("#newenEntry"),skip=document.querySelector("#cineSkip");
+   if(skip&&!skip.disabled&&!skip.hidden&&skip.getClientRects().length)skip.click();
+   return entry?.hidden && document.querySelector("#hudLevel")?.textContent.trim()===${JSON.stringify('Nv. '+level)};
+  })()`),'El HUD no mostró el nivel '+level,120000);
+  phase('hud-verified',{pass,level});
 }
 async function main() {
   assert.ok(marker && ['clasica','dos5'].includes(lane) && /^emulator-\d+$/.test(serial),
@@ -109,7 +122,7 @@ async function main() {
   const regular=JSON.stringify({seed:123456,level:19,xp:35,loot:{fixture:{id:'fixture',name:'Objeto QA',kind:'material'}},wins:{fixture:2},story:2});
   const fixture=lane==='clasica'?{[CLASSIC]:rawClassic,newen_characters_v1:JSON.stringify({version:1,active:'qa',entries:[{id:'qa'}]}),newen_character_v1_qa:rawClassic}:{[KEY]:regular};
   const origin=await withWebView(async ev=>{
-    if(lane==='dos5') await until(()=>ev('!!document.querySelector("#entryPlay")'),'La beta anterior no abrió el selector');
+    if(lane==='dos5')await until(()=>ev('!!window.NewenWorldTour && !!document.querySelector("#entryPlay")'),'La beta anterior no abrió el selector',120000);
     assert.ok(await ev(`(()=>{for(const [k,v] of Object.entries(${JSON.stringify(fixture)}))localStorage.setItem(k,v);return true})()`));
     for(const [k,v] of Object.entries(fixture)) assert.equal(await ev('localStorage.getItem('+JSON.stringify(k)+')'),v,'El perfil sintético no quedó escrito');
     return ev('location.origin');
@@ -122,7 +135,8 @@ async function main() {
   await withWebView(async ev=>{
     assert.equal(await ev('location.origin'),origin,'La versión anterior cambió de origen al reiniciar');
     for(const [k,v] of Object.entries(fixture)) assert.equal(await ev('localStorage.getItem('+JSON.stringify(k)+')'),v,'El WebView anterior no guardó el perfil de prueba');
-    if(lane==='dos5') await enter(ev,19);
+    phase('baseline-storage-verified',{origin});
+    if(lane==='dos5') await enter(ev,19,'baseline-reopen');
   },previousPath,'baseline-reopen');
   console.log(JSON.stringify({lane,phase:'baseline-persisted',origin}));
   device('shell','am','force-stop',APP);
@@ -132,14 +146,17 @@ async function main() {
     assert.equal(await ev('location.origin'),origin,'Cambió el origen de partidas');
     assert.equal(await ev('document.querySelector("meta[name=newen-build]")?.content'),marker,'Candidata incorrecta');
     for(const [k,v] of Object.entries(fixture)) assert.equal(await ev('localStorage.getItem('+JSON.stringify(k)+')'),v,'La actualización alteró el dato anterior');
+    phase('candidate-storage-verified',{origin});
     if (lane==='clasica'){
-      assert.equal(await ev(`(()=>{const s=document.querySelector("#classicHero");const o=[...s.options].find(x=>x.value==="qa");if(!o)return false;s.value=o.value;s.dispatchEvent(new Event("change"));document.querySelector("#classicRecoveryPlay").click();return true})()`),true);
+      await until(()=>ev('!!window.NewenWorldTour && Array.from(document.querySelector("#classicHero")?.options||[]).some(o=>o.value==="qa") && !!document.querySelector("#classicRecoveryPlay")'),'No se inicializó la opción del personaje clásico',120000);
+      phase('classic-recovery-controls-ready');
+      assert.equal(await ev(`(()=>{const s=document.querySelector("#classicHero");s.value="qa";s.dispatchEvent(new Event("change"));const start=document.querySelector("#classicRecoveryPlay");if(!start||start.disabled)return false;start.click();return true})()`),true,'El perfil QA no se pudo seleccionar');
       await until(()=>ev('document.querySelector("#newenClassicRecovery summary")?.textContent.includes("Perfil inventado QA")'),'No se recuperó el personaje clásico');
-      await enter(ev,27);
+      await enter(ev,27,'candidate-reopen');
       assert.match(await ev('document.querySelector("#shopBalance").textContent'),/364 monedas/);
       assert.equal(await ev('localStorage.getItem("newen_survival_v7")'),rawClassic,'Se sobrescribió el original clásico');
     } else {
-      await enter(ev,19);
+      await enter(ev,19,'candidate-reopen');
       const progress=JSON.parse(await ev('localStorage.getItem('+JSON.stringify(KEY)+')'));
       assert.equal(progress.xp,35);
       assert.equal(progress.loot.fixture.name,'Objeto QA');
