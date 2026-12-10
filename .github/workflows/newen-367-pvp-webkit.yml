@@ -8,7 +8,7 @@ permissions:
 jobs:
   verify:
     if: github.repository == 'zulguin/newenaraucania'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
       DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
@@ -49,10 +49,11 @@ jobs:
           const assert=require('node:assert/strict');
           async function boot(context,url){
            const p=await context.newPage();
+           p.on('requestfailed',e=>{if(/peerjs|peerjs-server|peerjs\.com/.test(e.url()))console.warn('PVP_NETWORK',new URL(e.url()).host,e.failure()?.errorText);});
            await p.goto(url,{waitUntil:'domcontentloaded',timeout:80000});
            await p.locator('#entryPlay').click({timeout:25000});
            const skip=p.locator('#cineSkip');
-           if (await skip.isVisible()) await skip.click();
+           await skip.click({timeout:5000}).catch(()=>{});
            await p.locator('#newenEntry').waitFor({state:'hidden',timeout:35000});
            return p;
           }
