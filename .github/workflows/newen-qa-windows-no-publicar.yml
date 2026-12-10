@@ -72,7 +72,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'No se generó Setup.exe' }
           $installers = @(Get-ChildItem dist -Filter '*.exe' -File)
           if ($installers.Count -ne 1 -or $installers[0].Length -lt 75MB -or $installers[0].Length -gt 275MB) { throw 'Setup.exe incompleto o fuera de presupuesto' }
-          node -e 'const a=require("@electron/asar"),c=require("node:crypto"),p="dist/win-unpacked/resources/app.asar"; if(c.createHash("sha256").update(a.extractFile(p,"web/modo-25d/index.html")).digest("hex")!==process.env.SOURCE_SHA)process.exit(1);'
+          node -e 'const a=require("@electron/asar"),c=require("node:crypto"),p="dist/win-unpacked/resources/app.asar"; if(c.createHash("sha256").update(a.extractFile(p,require("node:path").join("web","modo-25d","index.html"))).digest("hex")!==process.env.SOURCE_SHA)process.exit(1);'
           if ($LASTEXITCODE -ne 0) { throw 'El juego empaquetado Windows no coincide byte por byte' }
           Get-FileHash -LiteralPath $installers[0].FullName -Algorithm SHA256
       - name: Instalar encima de la beta Windows y comprobar el guardado
