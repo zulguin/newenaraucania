@@ -72,7 +72,9 @@ async function eventually(fn){for(let i=0;i<100;i++){try{const r=await fn();if(r
         if(called&&guardsHit){
          console.log(JSON.stringify({dungeon:key,invocations:live.calls,allies:live.soldiers}));
          if(process.env.SHOTS){
-           await e('NewenWorldTour.tick(1/60,true);true');
+           const visible=live.actors.find(o=>o.summoned&&o.active);
+           if(visible)await k('testShowEnemy('+JSON.stringify(visible.id)+')');
+           await e('for(let i=0;i<7;i++)NewenWorldTour.tick(1/60,false);NewenWorldTour.tick(1/60,true);true');
            const frame=await call('Page.captureScreenshot',{format:'jpeg',quality:88,fromSurface:true});
            fs.writeFileSync(path.join(process.env.SHOTS,key+'.jpg'),Buffer.from(frame.result.data,'base64'));
          }
