@@ -3,7 +3,7 @@
   "version": "317.18.364",
   "androidRun": 48563331088,
   "windowsRun": 48555834912,
-  "state": "Windows verificado. Ambas migraciones Android en una prueba con WebView reciente.",
+  "state": "Windows verificado para .364. El intento Android anterior caducó antes de la sobreinstalación; se preparó la comprobación con procesos separados y plazos acotados.",
   "published": false,
   "windows": {
     "installedOver": "317.18.360",
@@ -54,7 +54,11 @@
         "317.18.360"
       ],
       "reason": "WebView API 35, espera al destino real de la beta, red deshabilitada en dispositivo desechable y verificación explícita por fases.",
-      "state": "en curso al comprobar"
+      "state": "cancelado al agotar el plazo del job",
+      "result": {
+        "clasica": "Instalación base y WebView 124 confirmados; no se registró escritura de partida ni instalación candidata. El emulador informó fallo al cancelar.",
+        "dos5": "No se ejecutó; estaba en serie detrás de la clásica."
+      }
     }
   ],
   "remaining": [
@@ -374,10 +378,20 @@
     }
   },
   "ultimaObservacionAndroid": {
-    "horaUTC": "2026-12-10T14:34:25.924Z",
+    "horaUTC": "2026-12-10T15:04:14.039Z",
+    "run": 48563331088,
     "job": 149211265809,
-    "estado": "in_progress",
-    "etapa": "in_progress",
+    "estado": "cancelled",
     "guardadosConfirmados": 0
+  },
+  "androidRetry": {
+    "commit": "59be8dad1dd647fe3344d03eb9f0b22678ac60df",
+    "run": 48575541362,
+    "estado": "in_progress",
+    "cambios": [
+      "clásica y beta son trabajos independientes",
+      "CDP y ADB con límites por operación, plazo real por fase y bitácora",
+      "12 minutos por diagnóstico de línea, sin adjuntar APK"
+    ]
   }
 }
