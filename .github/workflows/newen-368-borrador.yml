@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: newen-368-borrador
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   draft:
     if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/respaldo/newen-2p5d-2026-12-10'
@@ -437,3 +437,5 @@ jobs:
           sha256sum Newen_Survival_317.18.368_Web.zip > Newen_Survival_317.18.368_Web.zip.sha256
           gh release upload v317.18.368 --clobber Newen_Survival_317.18.368_Web.zip Newen_Survival_317.18.368_Web.zip.sha256 empaquetado-web.json --repo "$GITHUB_REPOSITORY"
           gh release view v317.18.368 --repo "$GITHUB_REPOSITORY" --json isDraft,assets,url | tee -a "$GITHUB_STEP_SUMMARY"
+
+# Los ensambladores emiten UTF-8/LF en ambas plataformas.
