@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-    timeout-minutes: 25
+    timeout-minutes: 29
     env:
       DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
       ARCHIVE: respaldo/2026-12-10
@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           tag=v317.18.368
           pkg=Newen_Survival_317.18.368_Web.zip
-          for attempt in $(seq 1 55); do
+          for attempt in $(seq 1 70); do
             ready="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets --jq '.isDraft and ([.assets[].name]|index("Newen_Survival_317.18.368_Web.zip.sha256")!=null)' 2>/dev/null || true)"
             if [ "$ready" = true ]; then break; fi
             sleep 18
