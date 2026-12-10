@@ -15,12 +15,17 @@ jobs:
   android:
     if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/respaldo/newen-2p5d-2026-12-10'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [clasica, dos5]
     env:
       ARCHIVE: respaldo/2026-12-10
       SOURCE_SHA: ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456
       MARKER: prueba-privada-pachamama-sobre-317.18.362
       BUILD_VERSION: 317.18.364
+      QA_LANE: ${{ matrix.lane }}
       BRAND_TOOLS_REF: 45ed4b0163aa8709b885a7bbf78ce09f69f3ee83
       DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
       OFFICIAL_CERT: b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
@@ -99,7 +104,8 @@ jobs:
             echo "QA_ACCEL=off" >> "$GITHUB_ENV"
             echo 'El runner no ofrece KVM; la prueba usará emulación por software.'
           fi
-      - name: Verificar APK y sobreinstalar en dos emuladores desechables
+      - name: Verificar APK y sobreinstalar en ${{ matrix.lane }}
+        timeout-minutes: 19
         shell: bash
         run: |
           set -euo pipefail
@@ -118,8 +124,8 @@ jobs:
           "$adb" start-server
           pid=""
           trap 'if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi' EXIT
-          failures=0
-          for lane in clasica dos5; do
+          lane="$QA_LANE"
+          {
             old=qa/descargas/old355.apk; [[ "$lane" != dos5 ]] || old=qa/descargas/old360.apk
             name="qa_newen_$lane"
             echo no | "$avdmanager" create avd -n "$name" -k "system-images;android-35;google_apis;x86_64" -d pixel -p "$ANDROID_AVD_HOME/$name.avd"
@@ -134,30 +140,30 @@ jobs:
                 echo "El emulador se cerró sin ofrecer dispositivo."
                 exit 1
               fi
-              if "$adb" -s emulator-5554 get-state 2>/dev/null | grep -qx device; then break; fi
+              if timeout 6s "$adb" -s emulator-5554 get-state 2>/dev/null | grep -qx device; then break; fi
               sleep 3
             done
-            if ! "$adb" -s emulator-5554 get-state 2>/dev/null | grep -qx device; then
+            if ! timeout 6s "$adb" -s emulator-5554 get-state 2>/dev/null | grep -qx device; then
               "$adb" devices -l
               tail -100 "qa/$lane-emulator.log"
               exit 1
             fi
             for i in $(seq 1 180); do
-              [[ "$("$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" != 1 ]] || break
+              [[ "$(timeout 6s "$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" != 1 ]] || break
               sleep 3
             done
-            if [[ "$("$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then
+            if [[ "$(timeout 6s "$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then
               tail -65 "qa/$lane-emulator.log"
               exit 1
             fi
             "$adb" -s emulator-5554 shell svc wifi disable
             "$adb" -s emulator-5554 shell svc data disable
-            if ! node "$ARCHIVE/control/preparacion-nativa/probar_actualizacion_emulador.cjs" "$adb" "$bt/aapt2" "$bt/apksigner" emulator-5554 "$old" "$candidate" "$lane" "$MARKER"; then
-              failures=$((failures + 1))
+            rc=0
+            timeout --kill-after=10s 12m node "$ARCHIVE/control/preparacion-nativa/probar_actualizacion_emulador.cjs" "$adb" "$bt/aapt2" "$bt/apksigner" emulator-5554 "$old" "$candidate" "$lane" "$MARKER" || rc=$?
+            if [[ "$rc" != 0 ]]; then
+              echo "::error::La línea $lane no se verificó (código $rc)."
+              tail -80 "qa/$lane-emulator.log"
+              exit "$rc"
             fi
-            "$adb" -s emulator-5554 emu kill
-            wait "$pid" || true
-            pid=""
-          done
-          test "$failures" -eq 0
-          echo 'Comprobación firmada de las dos actualizaciones de Android terminada. No se adjuntó ni publicó ningún APK.' >> "$GITHUB_STEP_SUMMARY"
+          }
+          echo "Sobreinstalación y partida verificadas: $lane. No se publicó ningún APK." >> "$GITHUB_STEP_SUMMARY"
