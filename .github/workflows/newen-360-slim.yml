@@ -16,6 +16,8 @@ jobs:
       contents: write
     outputs:
       id: ${{ steps.draft.outputs.id }}
+      web_ready: ${{ steps.draft.outputs.web_ready }}
+      android_ready: ${{ steps.draft.outputs.android_ready }}
     steps:
       - id: draft
         env:
@@ -29,7 +31,15 @@ jobs:
           fi
           [[ "$id" =~ ^[0-9]+$ ]]
           echo "id=$id" >> "$GITHUB_OUTPUT"
+          assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets")"
+          for platform in web android; do
+            if [ "$platform" = web ]; then expected=Newen_Survival_317.18.360_Web.zip; else expected=Newen-Araucania-317.18.360-beta-debug.apk; fi
+            if jq -e --arg n "$expected" 'any(.[]; .state=="uploaded" and .name==$n) and any(.[]; .state=="uploaded" and .name==($n+".sha256"))' <<< "$assets" > /dev/null; then
+              echo "${platform}_ready=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
   web:
+    if: needs.prepare.outputs.web_ready != 'true'
     needs: [prepare]
     env:
       DRAFT_ID: ${{ needs.prepare.outputs.id }}
@@ -51,6 +61,7 @@ jobs:
           sha256sum Newen_Survival_317.18.360_Web.zip > Newen_Survival_317.18.360_Web.zip.sha256
           bash tools/newen360/draft.sh Newen_Survival_317.18.360_Web.zip Newen_Survival_317.18.360_Web.zip.sha256 web-size.json
   android:
+    if: needs.prepare.outputs.android_ready != 'true'
     needs: [prepare]
     permissions:
       contents: write
@@ -214,6 +225,7 @@ jobs:
           (cd project/dist; sha256sum ./*.exe > windows-installer.sha256)
           bash tools/newen360/draft.sh "${installer[@]}" "${companions[@]}" project/dist/windows-installer.sha256 project/dist/native-windows-package.json
   activate:
+    if: always() && !cancelled() && needs.prepare.result == 'success' && needs.windows.result == 'success' && (needs.web.result == 'success' || needs.web.result == 'skipped') && (needs.android.result == 'success' || needs.android.result == 'skipped')
     needs: [prepare, web, android, windows]
     runs-on: ubuntu-latest
     permissions:

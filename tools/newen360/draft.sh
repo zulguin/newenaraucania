@@ -3,7 +3,7 @@ repo="$GITHUB_REPOSITORY"
 test "$repo" = zulguin/newenaraucania
 id="${DRAFT_ID:?}"
 [[ "$id" =~ ^[0-9]+$ ]]
-r="/repos/$repo/releases/$id"
+r="repos/$repo/releases/$id"
 for file; do
   test "$(gh api "$r" --jq .draft)" = true
   name="$(basename "$file")"
