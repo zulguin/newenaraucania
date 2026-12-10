@@ -92,6 +92,7 @@ async function until(fn,message,attempts=90,gap=200){
    const canvas=await k('testFluidezAndroid()');assert.equal(canvas.antialias,variant==='base');
    assert.ok(a.length>15,'Muestra insuficiente');a.sort((x,y)=>x-y);
    out.push({hero,canvas,hit:initial-f.life,screenSide,frames:{samples:a.length,p50Ms:a[Math.floor(a.length*.5)],p95Ms:a[Math.floor(a.length*.95)],long34:a.filter(x=>x>34).length},fx,enemyFx:m});
+   console.log('cuadros medidos',JSON.stringify(out.at(-1)));
    // Separate clean trial: start within the cone, then leave it with a real touch gesture.
    let dodged=false;const attempts=[];
    for(const sign of [1,-1]){
@@ -117,6 +118,6 @@ async function until(fn,message,attempts=90,gap=200){
   assert.deepEqual(jsErrors,[]);
   fs.writeFileSync('out-vitral/informe-'+variant+'.json',JSON.stringify({platform:'WebView instalado en emulador, no dispositivo físico',android:adb('shell','getprop','ro.build.version.release'),ua,out},null,2));
   console.log(fs.readFileSync('out-vitral/informe-'+variant+'.json','utf8'));
- } finally {ws.close();adb('forward','--remove','tcp:'+port);}
+ } finally {ws.close();try{adb('forward','--remove','tcp:'+port)}catch(e){console.warn('No se pudo cerrar el túnel del emulador:',e.message);}}
 })().catch(e=>{console.error(e);process.exitCode=1});
 

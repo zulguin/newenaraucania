@@ -4,7 +4,7 @@ on:
   push:
     branches: [respaldo/newen-2p5d-2026-12-10]
     paths:
-      - .github/workflows/android-fluidez-qa.yml
+      - .github/workflows/android-fluidez.yml
       - respaldo/2026-12-10/control/android-fluidez/**
 permissions:
   contents: read
@@ -12,6 +12,10 @@ jobs:
   prueba:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, opt]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,15 +37,14 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash respaldo/2026-12-10/control/android-fluidez/comparar.sh
+          script: bash respaldo/2026-12-10/control/android-fluidez/comparar.sh ${{ matrix.variant }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: informe-fluidez-android
+          name: informe-fluidez-android-${{ matrix.variant }}
           if-no-files-found: ignore
           path: |
-            out-vitral/informe-base.json
-            out-vitral/informe-opt.json
+            out-vitral/informe-${{ matrix.variant }}.json
             out-vitral/candidate-sha.txt
             out-vitral/candidate-opt-sha.txt
 
