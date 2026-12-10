@@ -1,0 +1,37 @@
+[
+  {
+    "layout": 0,
+    "blocked": 1,
+    "hpBefore": 100,
+    "hpAfterFlank": 90,
+    "collision": true,
+    "lane": null
+  },
+  {
+    "layout": 1,
+    "blocked": 1,
+    "hpBefore": 100,
+    "hpAfterFlank": 90,
+    "collision": true,
+    "lane": {
+      "origin": [
+        46.86864,
+        55.331868131868134
+      ],
+      "destination": [
+        46.86864,
+        64.66813186813187
+      ],
+      "noDamage": true,
+      "cooldown": true
+    }
+  },
+  {
+    "layout": 2,
+    "blocked": 1,
+    "hpBefore": 100,
+    "hpAfterFlank": 90,
+    "collision": true,
+    "lane": null
+  }
+]
