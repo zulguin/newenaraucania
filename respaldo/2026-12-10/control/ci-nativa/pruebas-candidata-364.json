@@ -317,6 +317,52 @@
         }
       ],
       "hallazgo": "Camino al submundo y Soldados élites aparecen con todos sus enemigos activos a la vez. Derrotarlos no completa la cadena (queda en el paso 1) ni ejecuta el retorno automático prometido. La salida manual sí funciona. Aljibe y Ciudadela tienen sus jefes y salida manual; no se comprobó el reconocimiento del encargo de La Marca ni el botín clásico de victoria."
+    },
+    "correccionExperimentalOleadas": {
+      "estado": "Prototipo verificado en Chromium y respaldado. No integrado a .364 ni distribuido.",
+      "baseSHA": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
+      "prototipoSHA": "cda4720647daf57554f58d91930953fb070f6bdfb2a910618742df4dde01ac97",
+      "fuente": "respaldo/2026-12-10/control/paridad-campana/oleadas/",
+      "casos": [
+        {
+          "mazmorra": "Camino al submundo",
+          "dificultad": "Normal",
+          "enemigosPorOleada": [
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "mazmorra": "Soldados élites",
+          "dificultad": "Infierno",
+          "enemigosPorOleada": [
+            3,
+            3,
+            3
+          ]
+        }
+      ],
+      "comprobado": [
+        "Oleadas sucesivas sin poder atacar las siguientes antes de tiempo",
+        "Retorno automático al portal de origen",
+        "Contador de victoria persistente tras recarga",
+        "Salida voluntaria no suma victoria",
+        "Entrada directa al mapa bloqueada"
+      ],
+      "pendiente": [
+        "Cotejar todos los niveles de acceso y las demás dificultades",
+        "Validar derrota, cruce de facciones y botín clásico con sus tres variantes",
+        "Confirmar que el diario de campaña y los reconocimientos de La Marca se completan en el juego",
+        "Regresiones y APK de una candidata nueva"
+      ]
     }
+  },
+  "ultimaObservacionAndroid": {
+    "horaUTC": "2026-12-10T14:34:25.924Z",
+    "job": 149211265809,
+    "estado": "in_progress",
+    "etapa": "in_progress",
+    "guardadosConfirmados": 0
   }
 }
