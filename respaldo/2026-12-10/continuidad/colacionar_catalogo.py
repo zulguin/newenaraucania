@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 
 def bundle(snap):
-    if snap.get('schema')!=1: raise ValueError('Esquema de catálogo no soportado')
-    groups={k:set() for k in ('mapas','personajes','monturas','nodos','jefes','misiones','tramos','mitos')}
+    if snap.get('schema') not in (1,2): raise ValueError('Esquema de catálogo no soportado')
+    groups={k:set() for k in ('mapas','personajes','monturas','nodos','jefes','misiones','tramos','mitos','eventos','recompensas','mascotas','skins','variantes_mochila','portales')}
     def put(group, key):
         if key in groups[group]: raise ValueError(f'ID repetido en {group}: {key}')
         groups[group].add(key)
@@ -26,14 +26,31 @@ def bundle(snap):
     for group,key in [('personajes','classes'),('monturas','mounts')]:
         for x in snap[key]:put(group,x['id'])
     for x in snap.get('mythHomes',[]):put('mitos',(x['zone'],x['boss']))
-    return groups,steps
+    capacities={}
+    if snap["schema"]==2:
+        for e in snap["events"]:
+            put("eventos",(e["id"],e["kind"]))
+            for r in e["rewards"]:
+                put("recompensas",(e["id"],r["id"],r["kind"]))
+        for x in snap["pets"]: put("mascotas",x["id"])
+        for x in snap["skins"]: put("skins",(x["id"],x["slot"],x.get("reward") or ""))
+        for x in snap["portals"]: put("portales",(x["map"],x["id"],x["target"]))
+        for x in snap["bags"]["tiers"]:
+            put("variantes_mochila",x["id"])
+            capacities[x["id"]]=x["slots"]
+        capacities["$ranuras"]=snap["bags"]["slots"]
+        capacities["$capacidad_base"]=snap["bags"]["baseCapacity"]
+    return groups,steps,capacities
 
 def compare(reference,candidate):
-    a,s=bundle(reference);b,t=bundle(candidate)
+    a,s,p=bundle(reference);b,t,q=bundle(candidate)
     lost={k:sorted(a[k]-b[k]) for k in a if a[k]-b[k]}
     added={k:sorted(b[k]-a[k]) for k in a if b[k]-a[k]}
     truncated=[dict(zona=k[0],mision=k[1],antes=s[k],despues=t[k]) for k in sorted(s.keys()&t) if t[k]<s[k]]
-    return dict(compatible=not(lost or truncated),perdido=lost,agregado=added,misiones_acortadas=truncated)
+    bag_reductions=[dict(id=k,antes=p[k],despues=q[k]) for k in sorted(p.keys()&q) if q[k]<p[k]]
+    downgrade=candidate["schema"]<reference["schema"]
+    return dict(compatible=not(lost or truncated or bag_reductions or downgrade),perdido=lost,
+                agregado=added,misiones_acortadas=truncated,mochilas_reducidas=bag_reductions,esquema_anterior=downgrade)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)

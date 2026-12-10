@@ -1,0 +1,56 @@
+{
+  "compatible": false,
+  "perdido": {
+    "jefes": [
+      [
+        "subsoil-0",
+        "best-chalo"
+      ]
+    ],
+    "eventos": [
+      [
+        "evento:cordillera-quetz",
+        "ritual"
+      ]
+    ],
+    "recompensas": [
+      [
+        "evento:cordillera-quetz",
+        "quetz300",
+        "montura"
+      ],
+      [
+        "mazmorra:castillo",
+        "n267RoyalHorse",
+        "montura"
+      ]
+    ],
+    "mascotas": [
+      "n314_crow"
+    ],
+    "skins": [
+      [
+        "aura/ember",
+        "aura",
+        ""
+      ]
+    ],
+    "portales": [
+      [
+        "america",
+        "portal2",
+        "selva"
+      ]
+    ]
+  },
+  "agregado": {},
+  "misiones_acortadas": [],
+  "mochilas_reducidas": [
+    {
+      "id": "camping",
+      "antes": 30,
+      "despues": 15
+    }
+  ],
+  "esquema_anterior": false
+}

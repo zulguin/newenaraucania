@@ -12,8 +12,31 @@ async function start(){
  const needle='};var xi="arena-practica-local"';
  const str=source.toString('utf8');
  assert.equal(str.split(needle).length,2,'Cambió el ancla de la candidata 2.5D; revisar el inventario');
+ const bagNeedle='bagSnapshot:c,equipBag:Q';
+ assert.equal(str.split(bagNeedle).length,2,'Cambió la mochila; revisar extracción');
  const shim=`};
- window.__newenCatalogueAudit=()=>({
+ window.__newenCatalogueAudit=()=>{
+  const reward=(x)=>({id:x.id,name:x.name??x.id,kind:x.kind??x.slot??"recompensa"});
+  const events=[
+   ...Object.entries(hw).map(([id,x])=>({id:"encuentro:"+id,kind:x.mode,rewards:(x.loot??[]).map(reward)})),
+   ...Object.entries(im).map(([id,x])=>({id:"evento:"+id,kind:x.mode,rewards:(x.loot??[]).map(reward)})),
+   ...yn.map(x=>({id:"santuario:"+x.chain,kind:"santuario",rewards:x.loot?[{id:"sello:"+x.loot,name:x.loot,kind:"sello"}]:[]})),
+   ...Object.values(Ni).map(x=>({id:"mar:"+x.id,kind:"marino",rewards:[
+    {id:x.mountId,name:x.mount,kind:"montura"},
+    ...(x.petId?[{id:x.petId,name:"Espíritu del Elemental del Mar",kind:"mascota"}]:[])
+   ]})),
+   ...Object.entries(Xp).map(([id,name])=>({id:"duelo:"+id,kind:"duelo europeo",rewards:[{id,name,kind:"mascota"}]})),
+   {id:"mazmorra:piratas",kind:"mazmorra",rewards:Object.values(De).map(reward)},
+   {id:"mazmorra:castillo",kind:"mazmorra",rewards:[{id:"n267RoyalHorse",name:"Corcel de la Corona",kind:"montura"},
+     ...Object.values(BIOBIO_GEAR).filter(x=>x.castle).map(reward)]},
+   {id:"incursion:biobio",kind:"incursión",rewards:[
+     {id:"biobio-puma",name:"Puma del Vado",kind:"montura"},{id:"biobio-corcel",name:"Corcel de la Ribera",kind:"montura"},
+     ...Object.values(BIOBIO_GEAR).filter(x=>!x.castle).map(reward)]}
+  ];
+  return {
+  catalogueCoverage:{standardStore:true,lakeRewards:"extraídos del constructor de botín literal",historicalParity:false},
+  events, skins:Wc.filter(x=>!["base","none","off","default","gear"].includes(x.id)).map(x=>({id:x.k+"/"+x.id,name:x.name,slot:x.k,reward:x.lock??null})),
+  bags:dA.catalogueBagSpec(), portals:Object.entries(vI).flatMap(([map,portals])=>Object.entries(portals).map(([id,target])=>({map,id,target}))),
   gameMarker:document.querySelector('meta[name=newen-build]')?.content,
   maps:[...Gi].map(([id,m])=>({
    id,title:m.title??m.label??id,kind:m.mode??null,
@@ -24,8 +47,9 @@ async function start(){
   classes:Sa().map(([id,name])=>({id,name})),
   mounts:window.NewenWorldTour.mountRoster().map(([id,name,category])=>({id,name,category})),
   mythHomes:Object.entries(Cs).map(([zone,row])=>({zone,boss:row.boss})).filter(x=>x.boss)
- });var xi="arena-practica-local"`;
- const audit=str.replace(needle,shim);
+ };};var xi="arena-practica-local"`;
+ const expandedBag='catalogueBagSpec:()=>({slots:E.length,baseCapacity:M()-E.reduce((w,K)=>w+g(K),0),tiers:Object.entries(o).map(([id,[name,slots]])=>({id,name,slots}))}),'+bagNeedle;
+ const audit=str.replace(bagNeedle,expandedBag).replace(needle,shim);
  const srv=http.createServer((req,res)=>{if(req.url!=='/'){res.writeHead(404).end();return;} res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(audit);});
  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'newen-inventory-'));
@@ -44,7 +68,13 @@ async function start(){
   await c('Network.enable');await c('Network.setBlockedURLs',{urls:['https://*']});
   await c('Page.navigate',{url:'http://127.0.0.1:'+srv.address().port+'/'});
   const data=await until(async()=>(await c('Runtime.evaluate',{expression:'window.__newenCatalogueAudit?.()',returnByValue:true})).result?.value,'No cargó el inventario Newen');
-  for(const [name,rows] of Object.entries({maps:data.maps,classes:data.classes,mounts:data.mounts})){
+  // The lagoon rewards are generated on victory, rather than stored in a lookup table.
+  const lake=[...str.matchAll(/Yi\("(pet-(?:cipactli|pincoya))","([^"]+)","mascota"\)/g)]
+   .map(([,id,name])=>({id,name:name.replace(/\\x([A-Fa-f0-9]{2})/g,(_,h)=>String.fromCodePoint(parseInt(h,16))),kind:"mascota"}));
+  assert.equal(lake.length,new Set(lake.map(x=>x.id)).size,"Mascotas de laguna duplicadas");
+  if(lake.length>0)data.events.push({id:"secreto:guardianes-laguna",kind:"encuentro",rewards:lake});
+  data.pets=[...new Map(data.events.flatMap(x=>x.rewards).filter(x=>x.kind==="mascota").map(x=>[x.id,x])).values()].sort((a,b)=>a.id.localeCompare(b.id));
+  for(const [name,rows] of Object.entries({maps:data.maps,classes:data.classes,mounts:data.mounts,events:data.events,skins:data.skins,pets:data.pets,bagTiers:data.bags.tiers})){
    assert.ok(rows.length>0,name);assert.equal(new Set(rows.map(x=>x.id)).size,rows.length,name+' IDs duplicados');
   }
   for(const m of data.maps){
@@ -53,8 +83,8 @@ async function start(){
    const nodes=new Set(m.anchors.map(x=>x.id));
    for(const edge of m.routes)assert.ok(nodes.has(edge.from)&&nodes.has(edge.to),'Ruta rota en '+m.id+' '+JSON.stringify(edge));
   }
-  const counts={maps:data.maps.length,classes:data.classes.length,mounts:data.mounts.length,missions:data.maps.reduce((a,m)=>a+m.missions.length,0),routeSegments:data.maps.reduce((a,m)=>a+m.routes.length,0),anchors:data.maps.reduce((a,m)=>a+m.anchors.length,0)};
-  console.log(JSON.stringify({schema:1,gameSHA256:sha(source),scope:'catálogo declarado, no prueba de jugabilidad ni paridad con el clásico',counts,...data},null,2));
+  const counts={events:data.events.length,skins:data.skins.length,pets:data.pets.length,bagTiers:data.bags.tiers.length,bagSlots:data.bags.slots,portals:data.portals.length,rewardLinks:data.events.reduce((n,e)=>n+e.rewards.length,0),maps:data.maps.length,classes:data.classes.length,mounts:data.mounts.length,missions:data.maps.reduce((a,m)=>a+m.missions.length,0),routeSegments:data.maps.reduce((a,m)=>a+m.routes.length,0),anchors:data.maps.reduce((a,m)=>a+m.anchors.length,0)};
+  console.log(JSON.stringify({schema:2,gameSHA256:sha(source),scope:'catálogo declarado, no prueba de jugabilidad ni paridad con el clásico',counts,...data},null,2));
  }finally{
   ws?.close();srv.close();browser.kill();if(browser.exitCode===null&&browser.signalCode===null)await once(browser,'exit').catch(()=>{});
   fs.rmSync(profile,{recursive:true,force:true,maxRetries:4});

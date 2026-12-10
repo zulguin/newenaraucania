@@ -16,6 +16,19 @@ Actualizado: 10 de diciembre de 2026. Este documento vive junto al código. Los 
 | Arenas y servidor | Separar arena con bots, multijugador real, clasificación, lista de amigos, intercambio y party. Los ensayos locales no prueban ranking verificable ni control de la Vigilia del Biobío por servidor. Mantener el botín único de jefe fuera del comercio. |
 | Identidad y materiales | N dorada de Newen, pantallas de carga/entrada/salida/victoria/derrota, banda sonora, arte original, fuentes y licencia de recursos externos. Mantener backups independientes de los perfiles de jugador. |
 
+## Colecciones, eventos y recompensas
+
+Esta ampliación registra **12 mascotas**, **10 apariencias cosméticas**, **29 definiciones de eventos**, **49 enlaces declarados entre mapas** y **108 vínculos evento–recompensa**. Son definiciones detectadas de la candidata, no una certificación de todos los eventos ni de que cada mascota se pueda invocar.
+
+**Mascotas declaradas:** Baba Yagá, Black Shuck, Draug, Kraken, Leshy, Melusina, Cuervo de Maite, Conejo Lunar, Espíritu del Elemental del Mar, Cría de Cipactli, Espíritu de Pincoya, Escila.
+
+**Mochilas:** Morral de cuero +6, Bolsa de viajero +10, Mochila de explorador +14, Mochila del guardián +18, Mochila ancestral +24, Mochila Camping +30. Capacidad base 24 y seis ranuras para mochilas. Preservar botín pendiente por desborde, equipar/quitar y premios de Chalo.
+
+**Skins y piezas:** Vestimenta ancestral, Atuendo de la Marea Hueca, Sable del Último Fondeo, Garfio de Amarra Negra, Espalda ancestral, Capa de viaje, Aro de Agua, Aro de Lava, Aro de Viento, Luz de Küyen. No confundir apariencias de menú con el conjunto de atlas, skins equipables de botín ni las capas de cada clase. Las recompensas equipables identificadas de Biobío, piratas y Castillo se registran por separado.
+
+**Secretos y contenido dinámico:** Chalo, Conejo, Quetzalcóatl, Küyen/Maite, Cipactli/Pincoya, los jefes de subterráneo y las oleadas de ambos bandos se conservan tanto por su ID cuando está identificado como por su recorrido y premio. Los comportamientos de equipar, seguir, invocar y combatir de cada mascota, las misiones variables del clásico y la paridad de Guardianes del Bosque/Onimai siguen siendo pruebas aparte. No se guarda ningún dato de partidas reales.
+
+El comparador bloquea también la pérdida de un jefe o mascota, una skin, un portal, una recompensa de su evento o una reducción de capacidad de mochilas/ranuras. Los cambios de balance o sustituciones intencionales requieren una nota de decisión y su prueba de migración, no saltarse el control.
 ## Mapa por mapa (catálogo de la candidata)
 
 | ID estable | Nombre visible | Cadenas | Tramos |
