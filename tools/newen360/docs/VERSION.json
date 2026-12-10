@@ -1,0 +1,18 @@
+{
+  "version": "317.18.360",
+  "marker": "combate-prueba-317.18.360",
+  "game_bytes": 97621287,
+  "game_sha256": "1c5eb5069d07c1b41f36f894c1aee7ba05f7203782d82bdeb9378f0bf6a79b12",
+  "original_sha256": "7be3c1811cb8a2f0da19d53ec55818818b981ef05f3df2a7f2fda50641e806a3",
+  "delta_bytes": 35648,
+  "modified_modules": [
+    "boss-motion.js",
+    "hd-layers.js",
+    "hd-motion-mesh.js",
+    "hd-newen-rig.js",
+    "hero-hd.js",
+    "hero-powers.js",
+    "power-render.js",
+    "world.js"
+  ]
+}
