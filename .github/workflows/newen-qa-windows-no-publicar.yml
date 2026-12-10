@@ -18,9 +18,9 @@ jobs:
     timeout-minutes: 45
     env:
       ARCHIVE: respaldo/2026-12-10
-      SOURCE_SHA: a5a682795972f6ae6493bc7529ec3dca258c879ca4a58731c1a5218ea33a62b8
+      SOURCE_SHA: ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456
       MARKER: prueba-privada-pachamama-sobre-317.18.362
-      BUILD_VERSION: 317.18.363
+      BUILD_VERSION: 317.18.364
       BRAND_TOOLS_REF: 45ed4b0163aa8709b885a7bbf78ce09f69f3ee83
       DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
       NEWEN_PYTHON: python
@@ -51,11 +51,11 @@ jobs:
           curl -fLsS --retry 3 "$DOWNLOAD/v317.18.360/Newen-Araucania-317.18.360-Setup.exe" -o qa/descargas/old360.exe
           curl -fLsS --retry 3 "$DOWNLOAD/v316.0.0/Newen_Araucania_V316_Beta_Proyecto.zip" -o qa/descargas/native.zip
           echo '759b102c589e109d404cda19fc161e6079084adb3b53c484d04bfbf2472ff1ec  qa/descargas/old360.exe' | sha256sum -c
-          bash "$ARCHIVE/control/ci-nativa/reconstruir_candidata.sh" qa/descargas/base359.zip qa/descargas/old355.apk qa/index.html
+          bash "$ARCHIVE/control/ci-nativa/reconstruir_candidata_topo.sh" qa/descargas/base359.zip qa/descargas/old355.apk qa/index.html
           for f in newen361/stage-fixed.py newen361/apply-brand.py newen361/newen-icon.png.b64 newen_windows_updater.cjs; do
             curl -fLsS --retry 3 "https://raw.githubusercontent.com/zulguin/newenaraucania/$BRAND_TOOLS_REF/tools/$f" -o "qa/herramientas/${f##*/}"
           done
-          sed -i 's/^VERSION = "317\.18\.361"$/VERSION = "317.18.363"/' qa/herramientas/stage-fixed.py
+          sed -i 's/^VERSION = "317\.18\.361"$/VERSION = "317.18.364"/' qa/herramientas/stage-fixed.py
           python --version
           python -m pip install --disable-pip-version-check Pillow
           python qa/herramientas/stage-fixed.py --base qa/descargas/native.zip --updater qa/herramientas/newen_windows_updater.cjs --project qa/proyecto --payload qa/index.html --sha256 "$SOURCE_SHA" --marker "$MARKER" --manifest qa/stage.json
