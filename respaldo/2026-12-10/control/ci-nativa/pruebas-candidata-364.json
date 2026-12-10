@@ -378,11 +378,12 @@
     },
     "oleadasConAliados": {
       "estado": "Prototipo de navegador, no integrado en la APK .364 ni publicado.",
-      "sha256": "2f919048122f9154817ba644e1c5492ce474cacf5845fb2104ea6621a83f3c5c",
+      "sha256": "06279e3a3fd0c2e18656a37739a031cf106e3063f1e1730eced49c157a70bb28",
       "fuente": "respaldo/2026-12-10/control/paridad-campana/oleadas-aliados",
       "probado": [
         "Una convocatoria de refuerzos y ataques reales de soldados en cada mazmorra",
-        "Tres oleadas, retorno y 10 piezas guardadas tras recarga sin botín extra de refuerzos"
+        "Tres oleadas, retorno y 10 piezas guardadas tras recarga sin botín extra de refuerzos",
+        "Refuerzos aparecen al lado de cada jefe; capturas en ambas mazmorras con guerrera y soldado ya existentes."
       ],
       "pendiente": "No se forzó cada patrón de todos los jefes, ni se instaló en Android."
     }
