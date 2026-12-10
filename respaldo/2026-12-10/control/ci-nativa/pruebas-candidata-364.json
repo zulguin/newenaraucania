@@ -356,6 +356,21 @@
         "Confirmar que el diario de campaña y los reconocimientos de La Marca se completan en el juego",
         "Regresiones y APK de una candidata nueva"
       ]
+    },
+    "oleadasConBotin": {
+      "estado": "Prototipo no publicado, separado de la APK .364; solo prueba local",
+      "sha256": "f523cf315414d33889abf02cf1094aebbc5a0dea784aa2e83b59d76d9731183b",
+      "fuente": "respaldo/2026-12-10/control/paridad-campana/oleadas-botin",
+      "comprobado": [
+        "Camino al submundo en Normal y Soldados élites en Infierno completan tres oleadas y retornan a su portal",
+        "Cada jefe y minijefe entrega un resultado al azar de armadura, espalda o arma mítica; cinco por mazmorra y diez conservados tras recarga",
+        "Salida manual no suma victorias; Rosa del Alba y Castillo siguen pasando"
+      ],
+      "pendiente": [
+        "Ver la pieza equipada y cotejar sus estadísticas con la clásica",
+        "Cruce de facciones, demás dificultades y validación de la derrota",
+        "Aljibe/Ciudadela, resto de campaña, Android de una revisión futura"
+      ]
     }
   },
   "ultimaObservacionAndroid": {
