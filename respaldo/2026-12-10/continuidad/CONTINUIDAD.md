@@ -8,7 +8,7 @@ Actualizado: 10 de diciembre de 2026. Este documento vive junto al código. Los 
 
 | Contenido | Prueba actual o condición pendiente |
 |---|---|
-| Mapas y rutas | El catálogo privado enumera 24 mapas, 142 cadenas de misión y 438 tramos internos; no certifica los siete mundos europeos del clásico ni los pasos completos. Probar cada camino, puerta, requisito y salida, incluidos ríos, canales y entradas ocultas. |
+| Mapas y rutas | El catálogo privado enumera 24 mapas, 142 cadenas de misión y 442 tramos internos; no certifica los siete mundos europeos del clásico ni los pasos completos. Probar cada camino, puerta, requisito y salida, incluidos ríos, canales y entradas ocultas. |
 | Personajes, equipo y monturas | 22 personajes y 36 monturas en el catálogo. Conservar origen, clase, poderes, poses, armas y capas de piel, armadura, espalda y alas; guardar también la forma de desbloquear cada recompensa. El Puma y el Corcel del Biobío son distintos del Corcel del Castillo. |
 | Jefes secretos y eventos | Mantener rastreo separado de Chalo y Mochila Camping, Conejo Lunar, Maite/Küyen, Cérbero, Quetzalcóatl y su montura secreta, Cipactli/Pincoya, guardianes del bosque y Onimai. Estos dos últimos aún requieren identificar el encuentro exacto. No reponer un jefe con otro homónimo. |
 | Mazmorras probadas en candidata | Rosa del Alba, Pachamama/Inti, Umbral del Biobío en ambas rutas, Castillo en Normal/Difícil/Infierno. El evento secreto de Quetzalcóatl es independiente de Pachamama. Preservar también piratas, Caicai, Ten-Ten, Castillo, pruebas de retorno y cada botín. Consultar las pruebas individuales. |
@@ -18,9 +18,9 @@ Actualizado: 10 de diciembre de 2026. Este documento vive junto al código. Los 
 
 ## Colecciones, eventos y recompensas
 
-Esta ampliación registra **12 mascotas**, **10 apariencias cosméticas**, **29 definiciones de eventos**, **49 enlaces declarados entre mapas** y **108 vínculos evento–recompensa**. Son definiciones detectadas de la candidata, no una certificación de todos los eventos ni de que cada mascota se pueda invocar.
+Esta ampliación registra **13 mascotas**, **10 apariencias cosméticas**, **33 definiciones de eventos**, **49 enlaces declarados entre mapas** y **122 vínculos evento–recompensa**. Son definiciones detectadas de la candidata, no una certificación de todos los eventos ni de que cada mascota se pueda invocar.
 
-**Mascotas declaradas:** Baba Yagá, Black Shuck, Draug, Kraken, Leshy, Melusina, Cuervo de Maite, Conejo Lunar, Espíritu del Elemental del Mar, Cría de Cipactli, Espíritu de Pincoya, Escila.
+**Mascotas declaradas:** Cérbero, Baba Yagá, Black Shuck, Draug, Kraken, Leshy, Melusina, Cuervo de Maite, Conejo Lunar, Espíritu del Elemental del Mar, Cría de Cipactli, Espíritu de Pincoya, Escila.
 
 **Mochilas:** Morral de cuero +6, Bolsa de viajero +10, Mochila de explorador +14, Mochila del guardián +18, Mochila ancestral +24, Mochila Camping +30. Capacidad base 24 y seis ranuras para mochilas. Preservar botín pendiente por desborde, equipar/quitar y premios de Chalo.
 
@@ -33,7 +33,7 @@ El comparador bloquea también la pérdida de un jefe o mascota, una skin, un po
 
 - **No se eliminó contenido del juego.** La prueba de pérdidas modifica un manifiesto ficticio, nunca el juego ni las partidas de jugadores.
 - **Clásico comprobado:** el Jinete oculto de Cérbero en cuatro etapas entrega, en ese orden: mascota Cérbero de tres estrellas, montura Cérbero, Alas de Lava y Aro de Lava. Cada etapa da además su Látigo de Lava (I, II, III o Mítico). La mascota, la montura y el jefe son tres cosas distintas. La [auditoría](verificacion-cerbero.json) conserva las huellas de los 11 archivos fuente/arte de la APK oficial .355. Los niveles clásicos 50/85/105/120 no se deben copiar a ciegas sobre un nuevo juego con tope 100: hay que comprobar que las cuatro etapas sean alcanzables sin quitar los premios.
-- **Candidata comprobada:** aparecen la montura Cérbero y seis subsuelos. No se encontró el Jinete ni la mascota en el catálogo jugable. Mantener la ruta marcada como pendiente de restauración y probar regalo, repetición, inventario/guardado y regreso antes de aprobar la publicación completa.
+- **Candidata comprobada en navegador:** restauradas las cuatro apariciones, los cuatro premios y Látigos de Lava, la mascota de tres estrellas y la recuperación parcial de recompensas del clásico. El cotejo con semilla 424242 no perdió entradas del catálogo. [Código y pruebas](../codigo/recuperacion-cerbero/LEEME.md). Sigue pendiente verificar esta misma candidata en Android/PC y cotejar todos los demás jefes subterráneos.
 - **Jefes del subsuelo:** conservar su recorrido por tramo y el borrador editable de la .355. La lista clásica distingue al Rey Topo del Abismo, Titán de Roca, Señor de la Lava y Rey de Cristal Abisal, además del Jinete. La portada de un subsuelo o un sprite decorativo no demuestra que su ruta, misión y botín estén activos. Validar por encuentro y por salida.
 
 ## Mapa por mapa (catálogo de la candidata)
@@ -68,7 +68,7 @@ El comparador bloquea también la pérdida de un jefe o mascota, una skin, un po
 ## Procedimiento de cambio
 
 1. Antes de editar o cambiar motor, leer [este inventario histórico](../INVENTARIO_NEWEN.md), [control de salida](../CONTROL_DE_SALIDA.md), y los últimos commits en el respaldo y el repo principal. Registrar alcance, motivo, SHA, entradas/salidas, y fuente del arte y del audio.
-2. [Reconstruir la candidata](../control/ci-nativa/reconstruir_candidata.sh) con dos referencias oficiales verificadas. Generar el catálogo nuevo con `node inventariar_newen.cjs HTML CHROMIUM > catalogo-nuevo.json`. Compararlo con `python colacionar_catalogo.py catalogo-base.json catalogo-nuevo.json`. Si marca pérdidas, restaurar el material o anotar y aprobar explícitamente la sustitución y su migración antes de cambiar la base. No sobrescribir la base sin explicar el cambio.
+2. [Reconstruir la candidata con Cérbero](../control/ci-nativa/reconstruir_candidata_cerbero.sh) con dos referencias oficiales verificadas. Generar el catálogo nuevo con `node inventariar_newen.cjs HTML CHROMIUM > catalogo-nuevo.json`. Compararlo con `python colacionar_catalogo.py catalogo-base.json catalogo-nuevo.json`. Si marca pérdidas, restaurar el material o anotar y aprobar explícitamente la sustitución y su migración antes de cambiar la base. No sobrescribir la base sin explicar el cambio.
 3. Pasar pruebas de rutas, combate, botín, menús, audio, guardados y servidor según lo que se modifica. Apuntar **probado**, **presente sin probar**, **clásico recuperable** o **pendiente**. El comparador detecta IDs y pasos perdidos; no detecta por sí solo comportamientos rotos, rutas entre mundos, pérdidas de materiales no catalogados, ni alteraciones de guardado.
 4. Publicar los paquetes sincronizados únicamente después de instalar sobre la anterior sin perder el guardado de prueba, verificar la firma Android y el ícono original, y cotejar Windows, web/iPhone e itch.io. Guardar huellas, fecha, resultados y enlace de salida. Registrar también los hallazgos negativos.
 

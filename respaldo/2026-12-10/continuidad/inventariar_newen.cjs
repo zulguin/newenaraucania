@@ -18,6 +18,7 @@ async function start(){
  window.__newenCatalogueAudit=()=>{
   const reward=(x)=>({id:x.id,name:x.name??x.id,kind:x.kind??x.slot??"recompensa"});
   const events=[
+   ...(typeof cerbStages!=="undefined"?cerbStages.map(x=>({id:x.event,kind:"jefe oculto",rewards:x.prizes.map(reward)})):[]),
    ...Object.entries(hw).map(([id,x])=>({id:"encuentro:"+id,kind:x.mode,rewards:(x.loot??[]).map(reward)})),
    ...Object.entries(im).map(([id,x])=>({id:"evento:"+id,kind:x.mode,rewards:(x.loot??[]).map(reward)})),
    ...yn.map(x=>({id:"santuario:"+x.chain,kind:"santuario",rewards:x.loot?[{id:"sello:"+x.loot,name:x.loot,kind:"sello"}]:[]})),
@@ -34,7 +35,7 @@ async function start(){
      ...Object.values(BIOBIO_GEAR).filter(x=>!x.castle).map(reward)]}
   ];
   return {
-  catalogueCoverage:{standardStore:true,lakeRewards:"extraídos del constructor de botín literal",historicalParity:false},
+  catalogueCoverage:{fixedFixtureSeed:424242,standardStore:true,lakeRewards:"extraídos del constructor de botín literal",historicalParity:false},
   events, skins:Wc.filter(x=>!["base","none","off","default","gear"].includes(x.id)).map(x=>({id:x.k+"/"+x.id,name:x.name,slot:x.k,reward:x.lock??null})),
   bags:dA.catalogueBagSpec(), portals:Object.entries(vI).flatMap(([map,portals])=>Object.entries(portals).map(([id,target])=>({map,id,target}))),
   gameMarker:document.querySelector('meta[name=newen-build]')?.content,
@@ -49,7 +50,9 @@ async function start(){
   mythHomes:Object.entries(Cs).map(([zone,row])=>({zone,boss:row.boss})).filter(x=>x.boss)
  };};var xi="arena-practica-local"`;
  const expandedBag='catalogueBagSpec:()=>({slots:E.length,baseCapacity:M()-E.reduce((w,K)=>w+g(K),0),tiers:Object.entries(o).map(([id,[name,slots]])=>({id,name,slots}))}),'+bagNeedle;
- const audit=str.replace(bagNeedle,expandedBag).replace(needle,shim);
+ const seedNeedle='var dA=om($i),ws=';
+ assert.equal(str.split(seedNeedle).length,2,'Cambió el punto de semilla de mapas');
+ const audit=str.replace(seedNeedle,'var dA=om($i,{random:()=>.424242}),ws=').replace(bagNeedle,expandedBag).replace(needle,shim);
  const srv=http.createServer((req,res)=>{if(req.url!=='/'){res.writeHead(404).end();return;} res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(audit);});
  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'newen-inventory-'));
