@@ -1,0 +1,32 @@
+[
+  {
+    "id": "arena-latigo-verde",
+    "weapon": "Látigo de Lava II",
+    "base": "cerbero-latigo-2",
+    "hero": "spanish_h",
+    "price": 500,
+    "equipped": "cerbero-latigo-2",
+    "stable": true,
+    "balance": 0
+  },
+  {
+    "id": "arena-castillo-violeta",
+    "weapon": "Alabarda del Bastión",
+    "base": "castillo-normal-0-arma",
+    "hero": "spanish_h",
+    "price": 500,
+    "equipped": "castillo-normal-0-arma",
+    "stable": true,
+    "balance": 0
+  },
+  {
+    "id": "arena-subsuelo-azul",
+    "weapon": "Arma de Rey de Cristal Abisal",
+    "base": "topo-3-jefe-arma",
+    "hero": "m_h",
+    "price": 500,
+    "equipped": "topo-3-jefe-arma",
+    "stable": true,
+    "balance": 0
+  }
+]
