@@ -101,5 +101,30 @@
         "evidencia": "Después de validar las anteriores"
       }
     ]
+  },
+  "auditoriaCampana": {
+    "estado": "en curso, no aumenta el porcentaje",
+    "comparacion": "APK .355 clásica frente al HTML .364 de la matriz",
+    "mareas": {
+      "clasico": [
+        "newen319_ecosistemas.js",
+        "newen320_mareas.js"
+      ],
+      "candidata": {
+        "clave": "newen.marine-events.v1",
+        "jefes": [
+          "n320_cecaelia",
+          "n320_elemental"
+        ],
+        "monturas": [
+          "n320_sharkmount",
+          "n320_elementmount"
+        ],
+        "mascota": "n320_pet",
+        "encargos": "Definidos en la candidata; falta probar acceso, conteo de caza, invocación, premios, repetición y guardado en artefacto jugable."
+      }
+    },
+    "guardianes": "El nombre singular es un título de clase en .355; en .364 aparece también como jefe del Biobío. No confirma que sea la mazmorra solicitada.",
+    "onimai": "No coincide de forma literal en .355 ni .364; identificar título alternativo y origen antes de tocar contenido."
   }
 }
