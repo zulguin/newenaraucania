@@ -116,9 +116,11 @@ jobs:
           mkdir stage
           cp "$candidate" stage/Newen-Araucania-317.18.367-beta-debug.apk
           (cd stage && sha256sum Newen-Araucania-317.18.367-beta-debug.apk > Newen-Araucania-317.18.367-beta-debug.apk.sha256)
-          gh release upload v317.18.367 stage/* --repo "$GITHUB_REPOSITORY"
+          gh release upload v317.18.367 --clobber stage/* --repo "$GITHUB_REPOSITORY"
   android-saves:
     needs: [android-build]
+    permissions:
+      contents: write
     if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/respaldo/newen-2p5d-2026-12-10'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -329,7 +331,7 @@ jobs:
           for file in "${installers[0]}.blockmap" latest.yml; do
             if [ -s "$file" ]; then extra+=("$file"); fi
           done
-          gh release upload v317.18.367 "${installers[0]}" "${extra[@]}" windows-installer.sha256 --repo "$GITHUB_REPOSITORY"
+          gh release upload v317.18.367 --clobber "${installers[0]}" "${extra[@]}" windows-installer.sha256 --repo "$GITHUB_REPOSITORY"
   web:
     needs: [draft, android-saves, windows]
     permissions:
@@ -424,5 +426,5 @@ jobs:
               assert len([f for f in manifest if f.filename.startswith('newen-media/')])==406
           PY
           sha256sum Newen_Survival_317.18.367_Web.zip > Newen_Survival_317.18.367_Web.zip.sha256
-          gh release upload v317.18.367 Newen_Survival_317.18.367_Web.zip Newen_Survival_317.18.367_Web.zip.sha256 empaquetado-web.json --repo "$GITHUB_REPOSITORY"
+          gh release upload v317.18.367 --clobber Newen_Survival_317.18.367_Web.zip Newen_Survival_317.18.367_Web.zip.sha256 empaquetado-web.json --repo "$GITHUB_REPOSITORY"
           gh release view v317.18.367 --repo "$GITHUB_REPOSITORY" --json isDraft,assets,url | tee -a "$GITHUB_STEP_SUMMARY"
