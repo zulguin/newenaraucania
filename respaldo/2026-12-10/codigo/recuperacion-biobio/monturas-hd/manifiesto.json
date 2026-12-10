@@ -1,0 +1,14 @@
+{
+  "version": "317.18.362-prepublicacion-biobio",
+  "marker": "prueba-privada-pachamama-sobre-317.18.362",
+  "game_sha256": "66a3fd0e34eeec7fd4e3024c5557d114d4bcec2689a87794f6d7a8190a2cf82d",
+  "game_bytes": 102757344,
+  "hosted_sha256": "e9831a4e4e2a1c2d3fbcd859d346f7a487e9d402c7235435cae71c12b233a6d1",
+  "hosted_gzip_bytes": 3363072,
+  "external_refs": 341,
+  "media_files": 336,
+  "music_files": 1,
+  "public_release": false,
+  "zip_bytes": 74881656,
+  "zip_sha256": "3bc36e95cac7f4dc3dadad44c13033c31dd97df5ad3d668e423114cee418c639"
+}
