@@ -1,0 +1,66 @@
+[
+  {
+    "size": 1,
+    "layout": 0,
+    "theme": "osario",
+    "name": "Osario de los Caídos"
+  },
+  {
+    "size": 1,
+    "layout": 1,
+    "theme": "cueva",
+    "name": "Cueva del Espejo"
+  },
+  {
+    "size": 1,
+    "layout": 2,
+    "theme": "volcan",
+    "name": "Foso del Volcán"
+  },
+  {
+    "size": 3,
+    "layout": 0,
+    "theme": "muelle",
+    "name": "Muelle de la Guardia"
+  },
+  {
+    "size": 3,
+    "layout": 1,
+    "theme": "mar",
+    "name": "Ruinas Bajo el Mar"
+  },
+  {
+    "size": 3,
+    "layout": 2,
+    "theme": "forja",
+    "name": "Forja de la Cumbre"
+  },
+  {
+    "size": 5,
+    "layout": 0,
+    "theme": "bastion",
+    "name": "Bastión de los Estandartes"
+  },
+  {
+    "size": 5,
+    "layout": 1,
+    "theme": "hielo",
+    "name": "Anillo de Hielo"
+  },
+  {
+    "size": 5,
+    "layout": 2,
+    "theme": "magia",
+    "name": "Santuario de los Rayos",
+    "lightning": {
+      "warning": 1.2999999999999998,
+      "hitBothTeams": true,
+      "outsideSafe": true,
+      "evade": true,
+      "spots": [
+        3,
+        2
+      ]
+    }
+  }
+]

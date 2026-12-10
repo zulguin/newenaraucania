@@ -1,0 +1,110 @@
+[
+  {
+    "size": 1,
+    "layout": 0,
+    "map": "Osario de los Caídos",
+    "mode": "ENTRADA · 1 CONTRA 1 · MAPA 1/3",
+    "mechanism": "Letrero de piedra",
+    "type": "push",
+    "actors": 2,
+    "affected": 1,
+    "outcome": "draw",
+    "exit": "Regreso desde Osario de los Caídos"
+  },
+  {
+    "size": 1,
+    "layout": 1,
+    "map": "Cueva del Espejo",
+    "mode": "ENTRADA · 1 CONTRA 1 · MAPA 2/3",
+    "mechanism": "Campana del espejo",
+    "type": "slow",
+    "actors": 2,
+    "affected": 1,
+    "outcome": "draw",
+    "exit": "Regreso desde Cueva del Espejo"
+  },
+  {
+    "size": 1,
+    "layout": 2,
+    "map": "Foso del Volcán",
+    "mode": "ENTRADA · 1 CONTRA 1 · MAPA 3/3",
+    "mechanism": "Brasero de suelo",
+    "type": "hit",
+    "actors": 2,
+    "affected": 1,
+    "outcome": "draw",
+    "exit": "Regreso desde Foso del Volcán"
+  },
+  {
+    "size": 3,
+    "layout": 0,
+    "map": "Muelle de la Guardia",
+    "mode": "ENTRADA · 3 CONTRA 3 · MAPA 1/3",
+    "mechanism": "Catapulta del patio",
+    "type": "push",
+    "actors": 6,
+    "affected": 3,
+    "outcome": "draw",
+    "exit": "Regreso desde Muelle de la Guardia"
+  },
+  {
+    "size": 3,
+    "layout": 1,
+    "map": "Ruinas Bajo el Mar",
+    "mode": "ENTRADA · 3 CONTRA 3 · MAPA 2/3",
+    "mechanism": "Cristal resonante",
+    "type": "slow",
+    "actors": 6,
+    "affected": 3,
+    "outcome": "draw",
+    "exit": "Regreso desde Ruinas Bajo el Mar"
+  },
+  {
+    "size": 3,
+    "layout": 2,
+    "map": "Forja de la Cumbre",
+    "mode": "ENTRADA · 3 CONTRA 3 · MAPA 3/3",
+    "mechanism": "Válvula de la forja",
+    "type": "hit",
+    "actors": 6,
+    "affected": 3,
+    "outcome": "draw",
+    "exit": "Regreso desde Forja de la Cumbre"
+  },
+  {
+    "size": 5,
+    "layout": 0,
+    "map": "Bastión de los Estandartes",
+    "mode": "ENTRADA · 5 CONTRA 5 · MAPA 1/3",
+    "mechanism": "Torno corsario",
+    "type": "push",
+    "actors": 10,
+    "affected": 5,
+    "outcome": "draw",
+    "exit": "Regreso desde Bastión de los Estandartes"
+  },
+  {
+    "size": 5,
+    "layout": 1,
+    "map": "Anillo de Hielo",
+    "mode": "ENTRADA · 5 CONTRA 5 · MAPA 2/3",
+    "mechanism": "Trampa de escarcha",
+    "type": "slow",
+    "actors": 10,
+    "affected": 5,
+    "outcome": "draw",
+    "exit": "Regreso desde Anillo de Hielo"
+  },
+  {
+    "size": 5,
+    "layout": 2,
+    "map": "Santuario de los Rayos",
+    "mode": "ENTRADA · 5 CONTRA 5 · MAPA 3/3",
+    "mechanism": "Cadena arcana",
+    "type": "hit",
+    "actors": 10,
+    "affected": 4,
+    "outcome": "draw",
+    "exit": "Regreso desde Santuario de los Rayos"
+  }
+]
