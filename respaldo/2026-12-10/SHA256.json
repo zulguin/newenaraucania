@@ -21,13 +21,13 @@
   },
   {
     "file": "previa/paridad-preview.json",
-    "sha256": "f4281fcb54d3cdeb44d0d9dedf91731934a6c4bb528554ec7d9c18676fb9ca92",
-    "bytes": 564
+    "sha256": "a01c89a000bd8a8e9a34cf54bc5e3a4063080c613c5afe4012467667f3402f18",
+    "bytes": 591
   },
   {
     "file": "previa/paridad-preview.zst",
-    "sha256": "c1b0ff76f5081a7c2678a1475677f2b55dfcb27ff8b949c25180629260927860",
-    "bytes": 385433
+    "sha256": "0418ed24897445a253e03855f049eaa258c7bf07473da9135ec61c9ffa6c24ff",
+    "bytes": 385665
   },
   {
     "file": "control/qa-regiones-2.5d.json",
@@ -308,5 +308,35 @@
     "file": "clasico/assets/newen300_quetzalcoatl_world3.js",
     "sha256": "fad5d437a9100510cca1b00264afd90055e6032a3c777665c7964fe88732261d",
     "bytes": 21182
+  },
+  {
+    "file": "codigo/walk/patch.py",
+    "sha256": "9d2a2454f20255ea8a5a8e36790f18e230d09335a51640be5efd8ec61e16e4ca",
+    "bytes": 3277
+  },
+  {
+    "file": "codigo/walk/verify.py",
+    "sha256": "b7a8df24d6c7f36c02c3d8b3a1acbc91c1e87839580ea0b0c4e8f4c1895c3ef3",
+    "bytes": 2309
+  },
+  {
+    "file": "codigo/walk/verify_game.cjs",
+    "sha256": "ca1d0b42d6d4fb74fdfe2f27ded0043361cd7412e9d87e164708ac42be063e8a",
+    "bytes": 3233
+  },
+  {
+    "file": "control/caminata.json",
+    "sha256": "dfd8d9309d55e8e6c09190628130cb4613f569ea99b3f8402c35d6b8918f1ef5",
+    "bytes": 22179
+  },
+  {
+    "file": "control/qa-peerjs-local.json",
+    "sha256": "1d2e40ac99f04d5b99114baa9e0b398d3716a3e29ed098ba7e8751615ba1e241",
+    "bytes": 551
+  },
+  {
+    "file": "README.md",
+    "sha256": "08abb6c224004299045b81122474a8afb4b3c41efbdd9288b155b152b6bc0cfa",
+    "bytes": 2360
   }
 ]
