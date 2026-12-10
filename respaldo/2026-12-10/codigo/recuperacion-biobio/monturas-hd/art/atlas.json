@@ -14,7 +14,7 @@
   },
   "puma": {
     "asset": "puma.webp",
-    "sha256": "8dc9f7cd8881ca3e429425821149b822eb369e28b6162b3659c03be55a832a55",
+    "sha256": "6650e318f7b8c3095b8c4d89a5326c361c9f4722f5a8885125655469f09a0bdd",
     "width": 650,
     "height": 399,
     "foot": 391,
@@ -23,6 +23,6 @@
       0.253
     ],
     "facing": "right",
-    "source": "Original HD-2D art generated for Newen"
+    "source": "Arte HD-2D de Newen revisado: frontal y cuatro protectores de patas"
   }
 }
