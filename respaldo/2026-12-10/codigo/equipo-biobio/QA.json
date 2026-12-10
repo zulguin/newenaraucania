@@ -1,0 +1,115 @@
+{
+  "sha": "72c385dd43e3a83512c1713542836faa430ccd7693099a40be3d1684d64d9c7e",
+  "originarios": [
+    {
+      "id": "umbral-mitico-originarios-0",
+      "hero": "m_h",
+      "slot": "weapon",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-originarios-1",
+      "hero": "m_h",
+      "slot": "armor",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-originarios-2",
+      "hero": "m_h",
+      "slot": "back",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-originarios-3",
+      "hero": "m_h",
+      "slot": "weapon",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-originarios-4",
+      "hero": "m_h",
+      "slot": "armor",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-originarios-5",
+      "hero": "m_h",
+      "slot": "back",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-originarios-6",
+      "hero": "m_h",
+      "slot": "weapon",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-originarios-7",
+      "hero": "m_h",
+      "slot": "armor",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-originarios-8",
+      "hero": "m_h",
+      "slot": "back",
+      "rendered": true
+    }
+  ],
+  "colonos": [
+    {
+      "id": "umbral-mitico-colonos-0",
+      "hero": "spanish_h",
+      "slot": "weapon",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-colonos-1",
+      "hero": "spanish_h",
+      "slot": "armor",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-colonos-2",
+      "hero": "spanish_h",
+      "slot": "back",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-colonos-3",
+      "hero": "french_f",
+      "slot": "weapon",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-colonos-4",
+      "hero": "spanish_h",
+      "slot": "armor",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-colonos-5",
+      "hero": "spanish_h",
+      "slot": "back",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-colonos-6",
+      "hero": "spanish_h",
+      "slot": "weapon",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-colonos-7",
+      "hero": "spanish_h",
+      "slot": "armor",
+      "rendered": true
+    },
+    {
+      "id": "umbral-mitico-colonos-8",
+      "hero": "spanish_h",
+      "slot": "back",
+      "rendered": true
+    }
+  ]
+}
