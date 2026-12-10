@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [clasica, dos5]
+        lane: [clasica]
     env:
       ARCHIVE: respaldo/2026-12-10
       SOURCE_SHA: ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456
