@@ -20,7 +20,7 @@ async function until(fn,message,attempts=90,gap=200){
   ws.onmessage=({data})=>{const m=JSON.parse(data);if(m.id)pending.get(m.id)?.(m);else if(m.method==='Runtime.exceptionThrown')jsErrors.push(m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text)};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});
   const rpc=(method,params={})=>new Promise((resolve,reject)=>{
-   const n=++id,timer=setTimeout(()=>{pending.delete(n);reject(Error(method+' sin respuesta'))},20000);
+   const n=++id,timer=setTimeout(()=>{pending.delete(n);reject(Error(method+' sin respuesta'))},65000);
    pending.set(n,m=>{clearTimeout(timer);pending.delete(n);m.error?reject(Error(m.error.message)):resolve(m.result)});
    ws.send(JSON.stringify({id:n,method,params}));
   });
@@ -33,9 +33,12 @@ async function until(fn,message,attempts=90,gap=200){
   const ua=await e('navigator.userAgent');
   assert.match(ua,/Android/);assert.match(ua,/; wv\)/);
   const url='https://localhost/modo-25d/index.html?test';
-  await rpc('Page.navigate',{url});await until(()=>e('location.search==="?test"&&!!window.NewenWorldTour'),'El modo de pruebas no cargó',110,300);
+  console.log('WebView PID',pid,'URL',tab.url);
+  if(!tab.url.endsWith('?test'))await until(()=>e('location.search==="?test"'),'No redirigió al arranque QA',80,250);
+  await until(()=>e('location.search==="?test"&&!!window.NewenWorldTour'),'El modo de pruebas no cargó',110,300);
   assert.equal(await e('document.querySelector("meta[name=newen-build]").content'),'newen-prueba-fx-claros');
   const k=q=>e('NewenWorldTour.'+q), boss=()=>k('testVitralAndroid()');
+  console.log('Motor listo',ua);
   await k('testLegacyProfile(100,0,"",0,0)');
   await e('document.getElementById("entryPlay").click()');
   await wait(700);await e('document.getElementById("cineSkip")?.click()');
@@ -65,11 +68,12 @@ async function until(fn,message,attempts=90,gap=200){
    await touch('touchStart',b.x,b.y);
    await touch('touchMove',b.x+dx*38,b.y+dz*38);
    await until(()=>e('document.querySelector("#joystick > div").style.transform.length>0'), 'No llegó el gesto al joystick',20,50);
-   try {await tick(n);return await boss();}
+   try {for(let j=0;j<n;j+=5)await tick(Math.min(5,n-j));return await boss();}
    finally {await touch('touchEnd');}
   };
   const out=[];
   for(const [hero,side] of [['b_f',2.3],['english_f',-2.3]]){
+   console.log(hero,'entra en la pelea');
    await position(hero,side);await start();
    const first=await until(async()=>{const b=await boss();return b?.inside&&b.shape==='fan'?b:null},'No abrió el aviso de barrido');
    const initial=first.life;
@@ -78,7 +82,8 @@ async function until(fn,message,attempts=90,gap=200){
    assert.match(await e('document.getElementById("bossTell").textContent'),/Esquiva a un lado/);
    await tap('power2');
    await until(async()=>{const b=await boss();return b.life<initial},'El botón táctil no dañó al jefe');
-   await wait(3800);
+   console.log(hero,'giro, aviso y ataque táctil verificados');
+   await wait(4800);
    const f=await boss(),fx=(await k('testSkillFx()'))?.claridad,m=(await k('testEnemyFx()'))?.claridad;
    const a=await e('intervals.slice(4).filter(n=>Number.isFinite(n)&&n>0)');
    assert.ok(a.length>15,'Muestra insuficiente');a.sort((x,y)=>x-y);
@@ -86,6 +91,7 @@ async function until(fn,message,attempts=90,gap=200){
    // Separate clean trial: start within the cone, then leave it with a real touch gesture.
    let dodged=false;const attempts=[];
    for(const sign of [1,-1]){
+    console.log(hero,'inicia esquiva por',sign);
     await position(hero,side);
     await tick(3);
     const warning=await boss();

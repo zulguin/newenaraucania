@@ -33,7 +33,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: adb shell input keyevent 82 && adb shell cmd connectivity airplane-mode enable && adb install out-vitral/test.apk && node respaldo/2026-12-10/control/android-vitral/probar.cjs
+          script: adb shell input keyevent 82 && adb shell cmd connectivity airplane-mode enable && adb shell wm size 720x1280 && adb install --no-incremental out-vitral/test.apk && node respaldo/2026-12-10/control/android-vitral/probar.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

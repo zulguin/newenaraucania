@@ -32,9 +32,11 @@ s=s.replace(k,'''testVitralAndroid:()=>{
  return {life:foe.hp,hp:fA,shape:p?.shape,inside:p?!!p.impacts(W):false,clock:foe.clock,windup:p?.windup,perp:[-dz/n,dx/n],x:W.x,z:W.z};
 },'''+k)
 out=t/'assets/public/modo-25d/index.html';out.parent.mkdir(parents=True);out.write_bytes(s.encode())
+root=out.parent.parent/"index.html"
+root.write_text('<!doctype html><meta charset="utf-8"><script>location.replace("./modo-25d/index.html?test")</script>',encoding="utf-8")
 PY
 cp "$target/base.apk" "$target/raw.apk"
-(cd "$target"; zip -q -d raw.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/MANIFEST.MF' || [ "$?" = 12 ]; zip -q -X raw.apk assets/public/modo-25d/index.html)
+(cd "$target"; zip -q -d raw.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/MANIFEST.MF' || [ "$?" = 12 ]; zip -q -X raw.apk assets/public/index.html assets/public/modo-25d/index.html)
 btools="$ANDROID_HOME/build-tools/35.0.0"
 "$btools/zipalign" -f 4 "$target/raw.apk" "$target/aligned.apk"
 keytool -genkeypair -alias vitral-qa -keyalg RSA -keysize 2048 -validity 14 -storepass ephemeral-only -keypass ephemeral-only -dname 'CN=Newen Vitral QA, O=Ephemeral Test' -keystore "$target/qa.p12"
