@@ -62,16 +62,11 @@ jobs:
           npx cap sync android
           python ../herramientas/apply-brand.py . android
           python ../herramientas/prepare_v317.py --android "v$BUILD_VERSION"
-      - name: Preparar entorno Android de pruebas
+      - name: Preparar herramientas de compilación
         shell: bash
         run: |
           set -euo pipefail
-          SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$SDK" "build-tools;36.0.0" "platforms;android-36" "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64"
-          echo "KERNEL==\"kvm\", GROUP=\"kvm\", MODE=\"0666\", OPTIONS+=\"static_node=kvm\"" | sudo tee /etc/udev/rules.d/99-qa-kvm.rules >/dev/null
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -r /dev/kvm && test -w /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36" "platform-tools"
       - name: Firmar de manera efímera y cotejar el certificado oficial
         env:
           OFFICIAL_BUILD_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
@@ -90,6 +85,18 @@ jobs:
           cd qa/proyecto/android
           chmod +x gradlew
           ./gradlew :app:assembleDebug --no-daemon --no-parallel --max-workers=2
+      - name: Preparar emulador Android de pruebas
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-30;google_apis;x86_64"
+          if [ -c /dev/kvm ]; then
+            sudo chmod a+rw /dev/kvm
+            echo "QA_ACCEL=auto" >> "$GITHUB_ENV"
+          else
+            echo "QA_ACCEL=off" >> "$GITHUB_ENV"
+            echo 'El runner no ofrece KVM; la prueba usará emulación por software.'
+          fi
       - name: Verificar APK y sobreinstalar en dos emuladores desechables
         shell: bash
         run: |
@@ -105,14 +112,18 @@ jobs:
           for lane in clasica dos5; do
             old=qa/descargas/old355.apk; [[ "$lane" != dos5 ]] || old=qa/descargas/old360.apk
             name="qa_newen_$lane"
-            echo no | "$avdmanager" create avd -n "$name" -k "system-images;android-34;google_apis;x86_64" -d pixel
-            "$emulator" -avd "$name" -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"qa/$lane-emulator.log" 2>&1 &
+            echo no | "$avdmanager" create avd -n "$name" -k "system-images;android-30;google_apis;x86_64" -d pixel
+            "$emulator" -avd "$name" -port 5554 -accel "$QA_ACCEL" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"qa/$lane-emulator.log" 2>&1 &
             pid=$!
-            timeout 260 "$adb" -s emulator-5554 wait-for-device
-            for i in $(seq 1 95); do
+            timeout 480 "$adb" -s emulator-5554 wait-for-device
+            for i in $(seq 1 180); do
               [[ "$("$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" != 1 ]] || break
               sleep 3
             done
+            if [[ "$("$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then
+              tail -65 "qa/$lane-emulator.log"
+              exit 1
+            fi
             node "$ARCHIVE/control/preparacion-nativa/probar_actualizacion_emulador.cjs" "$adb" "$bt/aapt2" "$bt/apksigner" emulator-5554 "$old" "$candidate" "$lane" "$MARKER"
             "$adb" -s emulator-5554 emu kill
             wait "$pid" || true
