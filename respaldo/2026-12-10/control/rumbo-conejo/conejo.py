@@ -8,7 +8,7 @@ p.add_argument('input',type=Path)
 p.add_argument('output',type=Path)
 a=p.parse_args()
 if a.input.resolve()==a.output.resolve(): p.error('refusing to overwrite input')
-s=a.input.read_text()
+s=a.input.read_text(encoding='utf-8')
 def one(old,new):
     global s
     n=s.count(old)
@@ -81,4 +81,4 @@ one('return M?(ve.reset(i),Ke=', '''return M?(i.rabbit&&rabbitScale(i),ve.reset(
 one('if(e.action==="ritual"){let s=nl(i.chain)', '''if(e.action==="ritual"){if(i.rabbit){rabbitScale(i);const boss=Jt.find(h=>h.quest===i);if(boss)boss.hp=i.health}let s=nl(i.chain)''')
 one('let o=t.quest&&t.form==="serpiente"?i.damage+5:i.damage;', '''let o=t.quest?.rabbit?(t.quest.rabbitDamage||i.damage):t.quest&&t.form==="serpiente"?i.damage+5:i.damage;''')
 one('testPlace:(t,A)=>', '''testRabbit:()=>{const boss=Jt.find(x=>x.quest?.rabbit);return boss&&{hp:boss.hp,max:boss.quest.health,level:boss.quest.rabbitLevel,damage:boss.quest.rabbitDamage,stage:Ke,claimed:ve.claimed(boss.quest),armed:ve.armed(boss.quest),map:JA}},testPlace:(t,A)=>''')
-a.output.write_text(s)
+a.output.write_bytes(s.encode('utf-8'))
