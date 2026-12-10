@@ -1,4 +1,4 @@
-{"dungeon":"dungeon-submundo","invocations":1,"allies":[{"name":"Guardia de la galería","hp":8,"hits":0},{"name":"Soldado de la expedición","hp":7,"hits":1}]}
+{"dungeon":"dungeon-submundo","invocations":1,"allies":[{"name":"Guardia de la galería","hp":7,"hits":1},{"name":"Soldado de la expedición","hp":7,"hits":1}]}
 {"dungeon":"dungeon-submundo","stage":1,"enemies":3,"stats":[12,3,3]}
 {"dungeon":"dungeon-submundo","stage":2,"enemies":3,"stats":[9,7,10]}
 {"dungeon":"dungeon-submundo","stage":3,"enemies":2,"stats":[15,12]}
