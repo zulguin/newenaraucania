@@ -49,11 +49,16 @@ jobs:
           const assert=require('node:assert/strict');
           async function boot(context,url){
            const p=await context.newPage();
-           p.on('requestfailed',e=>{if(/peerjs|peerjs-server|peerjs\.com/.test(e.url()))console.warn('PVP_NETWORK',new URL(e.url()).host,e.failure()?.errorText);});
-           await p.goto(url,{waitUntil:'domcontentloaded',timeout:80000});
-           await p.locator('#entryPlay').click({timeout:25000});
-           const skip=p.locator('#cineSkip');
-           await skip.click({timeout:5000}).catch(()=>{});
+           p.on('pageerror',e=>console.warn('GAME_JS',e.message));
+           p.on('requestfailed',e=>{ if(/peerjs/.test(e.url()))console.warn('PVP_NETWORK',new URL(e.url()).hostname,e.failure()?.errorText); });
+           await p.goto(url,{waitUntil:'load',timeout:100000});
+           await p.waitForFunction(()=>!!window.NewenWorldTour&&!!window.NewenArenaTeams,{},{timeout:30000});
+           await p.evaluate(()=>{ if(!document.querySelector('#newenEntry').hidden)document.querySelector('#entryPlay').click(); });
+           for(let i=0;i<10;i++){
+            if(await p.evaluate(()=>document.querySelector('#newenEntry').hidden))break;
+            await p.evaluate(()=>{ const e=document.querySelector('#cineSkip');if(e&&e.getClientRects().length)e.click(); });
+            await p.waitForTimeout(300);
+           }
            await p.locator('#newenEntry').waitFor({state:'hidden',timeout:35000});
            return p;
           }
@@ -77,7 +82,7 @@ jobs:
             }
             await p.locator('#practiceSize').selectOption('1');
             await p.locator('#teamHost').click();
-            await p.locator('#teamCode').waitFor({state:'visible',timeout:12000});
+            await p.locator('#teamCode').waitFor({state:'visible',timeout:14000}).catch(async e=>{ console.warn('HOST_SIGNAL',await p.locator('#teamOnlineStatus').textContent());throw e; });
             const code=(await p.locator('#teamCode').textContent()).trim();assert.match(code,/^[A-Z2-9]{6}$/);
             await g.locator('#teamInvite').fill(code);
             await g.locator('#teamJoin').click();
