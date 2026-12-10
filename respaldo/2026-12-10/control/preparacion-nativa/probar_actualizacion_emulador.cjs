@@ -120,7 +120,7 @@ async function main() {
     newen243Bags:[{type:'backpack',bagTier:'camping',origin:'qa',slots:30}]},
     inv:{madera:42,piedra:7,maqui:4},quests:{fixture:true}});
   const regular=JSON.stringify({seed:123456,level:19,xp:35,loot:{fixture:{id:'fixture',name:'Objeto QA',kind:'material'}},wins:{fixture:2},story:2});
-  const fixture=lane==='clasica'?{[CLASSIC]:rawClassic,newen_characters_v1:JSON.stringify({version:1,active:'qa',entries:[{id:'qa'}]}),newen_character_v1_qa:rawClassic}:{[KEY]:regular};
+  const fixture=lane==='clasica'?{[CLASSIC]:rawClassic,newen_characters_v1:JSON.stringify({version:1,active:'h_qa',entries:[{id:'h_qa'}]}),newen_character_v1_h_qa:rawClassic}:{[KEY]:regular};
   const origin=await withWebView(async ev=>{
     if(lane==='dos5')await until(()=>ev('!!window.NewenWorldTour && !!document.querySelector("#entryPlay")'),'La beta anterior no abrió el selector',120000);
     assert.ok(await ev(`(()=>{for(const [k,v] of Object.entries(${JSON.stringify(fixture)}))localStorage.setItem(k,v);return true})()`));
@@ -148,9 +148,9 @@ async function main() {
     for(const [k,v] of Object.entries(fixture)) assert.equal(await ev('localStorage.getItem('+JSON.stringify(k)+')'),v,'La actualización alteró el dato anterior');
     phase('candidate-storage-verified',{origin});
     if (lane==='clasica'){
-      await until(()=>ev('!!window.NewenWorldTour && Array.from(document.querySelector("#classicHero")?.options||[]).some(o=>o.value==="qa") && !!document.querySelector("#classicRecoveryPlay")'),'No se inicializó la opción del personaje clásico',120000);
+      await until(()=>ev('!!window.NewenWorldTour && Array.from(document.querySelector("#classicHero")?.options||[]).some(o=>o.value==="h_qa") && !!document.querySelector("#classicRecoveryPlay")'),'No se inicializó la opción del personaje clásico',120000);
       phase('classic-recovery-controls-ready');
-      assert.equal(await ev(`(()=>{const s=document.querySelector("#classicHero");s.value="qa";s.dispatchEvent(new Event("change"));const start=document.querySelector("#classicRecoveryPlay");if(!start||start.disabled)return false;start.click();return true})()`),true,'El perfil QA no se pudo seleccionar');
+      assert.equal(await ev(`(()=>{const s=document.querySelector("#classicHero");s.value="h_qa";s.dispatchEvent(new Event("change"));const start=document.querySelector("#classicRecoveryPlay");if(!start||start.disabled)return false;start.click();return true})()`),true,'El perfil QA no se pudo seleccionar');
       await until(()=>ev('document.querySelector("#newenClassicRecovery summary")?.textContent.includes("Perfil inventado QA")'),'No se recuperó el personaje clásico');
       await enter(ev,27,'candidate-reopen');
       assert.match(await ev('document.querySelector("#shopBalance").textContent'),/364 monedas/);
