@@ -186,7 +186,12 @@
           "Nivel fijado a 100, traslado por nodo y vencimiento simulado del enfriamiento del segundo Elemental.",
           "No se probaron tercer triunfo y títulos de repetición, equipamiento de los sets ni Android.",
           "El aro está en el inventario con nombre e ID, pero el registro de botín no lleva rango ni nivel: el cálculo interno se descarta al otorgarlo."
-        ]
+        ],
+        "correccionAro": {
+          "estado": "Candidata posterior aislada en navegador; no integrada en .364 ni publicada.",
+          "sha256": "a1a2ea0d5b217d56bacaed22057d4ee60a447b73559f2a90c5594d3dbdc566c6",
+          "resultado": "Tras la segunda victoria, el mismo Aro del Elemental persiste con rango 2 y nivel 6 sin copia adicional. Escamas y tridentes de los tres rangos persistieron. Quedan títulos avanzados y Android."
+        }
       }
     },
     "guardianes": "El nombre singular es un título de clase en .355; en .364 aparece también como jefe del Biobío. No confirma que sea la mazmorra solicitada.",
