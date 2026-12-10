@@ -129,8 +129,44 @@ jobs:
           if jq -e .isDraft release-state.json >/dev/null; then
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
           fi
+  activar-359:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publicar los paquetes livianos ya verificados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v317.18.359
+          gh api repos/"$GITHUB_REPOSITORY"/releases/475982123 > newen-release.json
+          python3 - <<'PY2'
+          import json
+          from pathlib import Path
+          release=json.loads(Path('newen-release.json').read_text())
+          assert release['id']==475982123 and release['tag_name']=='v317.18.359'
+          assets={x['name']:x for x in release['assets'] if x['state']=='uploaded'}
+          expected={
+              'Newen-Araucania-317.18.359-beta-debug.apk': 78646156,
+              'Newen-Araucania-317.18.359-Setup.exe': 183900482,
+              'Newen_Survival_317.18.359_Web.zip': 71422417,
+          }
+          for name,size in expected.items():
+              assert assets[name]['size']==size, name
+          for name in ('Newen-Araucania-317.18.359-beta-debug.apk.sha256','Newen_Survival_317.18.359_Web.zip.sha256','windows-installer.sha256','latest.yml'):
+              assert assets[name]['size']>0
+          PY2
+          if jq -e .draft newen-release.json >/dev/null; then
+            # The reproducible preparation delta is not a player download.
+            asset=$(jq -r '.assets[]|select(.name=="index.zst.00")|.id' newen-release.json)
+            if [[ "$asset" =~ ^[0-9]+$ ]]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset"
+            fi
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/475982123" -F draft=false -F prerelease=true -f make_latest=false --jq '{html_url,draft,prerelease}'
+          fi
   build:
-    needs: [publicar-patch-25d,activar-356]
+    needs: [publicar-patch-25d,activar-356,activar-359]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -444,6 +480,31 @@ jobs:
             unzip -oq "$tmp/$native" -d _site/modo-25d
             echo 'df9d92a3ca2eeaf1566c9b7548a9d7b0947f74b68b699fa6deae50316bd587c5  _site/modo-25d/index.html' | sha256sum -c -
           fi
+          newer=Newen_Survival_317.18.359_Web.zip
+          if gh release view v317.18.359 --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft == false' | grep -qx true; then
+            gh release download v317.18.359 --repo "$GITHUB_REPOSITORY" --pattern "$newer" --pattern "$newer.sha256" --dir "$tmp"
+            (cd "$tmp" && sha256sum -c "$newer.sha256")
+            mkdir "$tmp/newer"
+            unzip -q "$tmp/$newer" -d "$tmp/newer"
+            echo '3ce98cce7875f6c9acb413f05fc6260a2a297ef24749d22593bade9107c17c79  '"$tmp/newer/index.html" | sha256sum -c -
+            test "$(find "$tmp/newer/newen-media" -type f | wc -l)" -eq 328
+            cp -a "$tmp/newer/." _site/modo-25d/
+            python3 - <<'PY2'
+          from pathlib import Path
+          page=Path('_site/index.html')
+          text=page.read_text()
+          anchor='<section id="descargas"'
+          base='https://github.com/zulguin/newenaraucania/releases/download/v317.18.359/'
+          links=(
+            '<div id="newen-downloads-light" style="padding:1rem" aria-label="Descargas de Newen Survival 317.18.359">'
+            '<a class="btn primary" href="'+base+'Newen-Araucania-317.18.359-beta-debug.apk">Android · APK 78,6 MB</a> '
+            '<a class="btn" href="'+base+'Newen-Araucania-317.18.359-Setup.exe">Windows · 183,9 MB</a> '
+            '<a class="btn" href="modo-25d/">Jugar en web / iPhone</a></div>')
+          assert anchor in text and 'newen-downloads-light' not in text
+          start=text.index('>',text.index(anchor))+1
+          page.write_text(text[:start]+links+text[start:])
+          PY2
+          fi
           for dir in jugar juego; do
             mkdir -p "_site/$dir"
             cat > "_site/$dir/index.html" <<'HTML'
@@ -464,4 +525,77 @@ jobs:
       - name: Publicar web oficial
         id: deployment
         uses: actions/deploy-pages@v4
+  actualizar-itch-359:
+    needs: [activar-359]
+    if: github.event_name == 'push' && github.event.head_commit.message == 'Publicar Newen 317.18.359 liviano'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirmar credencial de itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo '::error::Falta el secreto BUTLER_API_KEY. Guárdalo en Settings > Secrets and variables > Actions del repositorio (no lo publiques en código ni chat).'
+            exit 1
+          fi
 
+      - name: Descargar el ZIP completo desde GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: v317.18.359
+        run: |
+          set -euo pipefail
+          test "$RELEASE_TAG" = v317.18.359
+          mkdir -p release
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Newen_Survival_317.18.359_Web.zip' --pattern 'Newen_Survival_317.18.359_Web.zip.sha256' --dir release
+          (cd release && sha256sum -c Newen_Survival_317.18.359_Web.zip.sha256)
+
+      - name: Validar ZIP antes de publicar
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import PurePosixPath
+          from stat import S_ISLNK
+          f='release/Newen_Survival_317.18.359_Web.zip'
+          with ZipFile(f) as z:
+              entries=[i for i in z.infolist() if not i.is_dir()]
+              names=[i.filename for i in entries]
+              import hashlib
+              assert hashlib.sha256(z.read('index.html')).hexdigest() == '3ce98cce7875f6c9acb413f05fc6260a2a297ef24749d22593bade9107c17c79'
+              assert len([n for n in names if n.startswith('newen-media/')]) == 328
+              assert 'index.html' in names, 'Falta index.html en la raíz del ZIP'
+              assert len(entries)<=1000, 'Supera 1000 archivos, límite HTML5 de itch.io'
+              assert sum(i.file_size for i in entries)<=500_000_000, 'Supera límite HTML5 de 500MB descomprimidos'
+              assert max(i.file_size for i in entries)<=200_000_000, 'Un archivo supera 200MB'
+              assert len(names)==len(set(names)), 'Hay nombres duplicados'
+              for i in entries:
+                  p=PurePosixPath(i.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and '\\' not in i.filename, 'Ruta ZIP insegura'
+                  assert not S_ISLNK(i.external_attr >> 16), 'No se permiten enlaces simbólicos'
+              assert z.testzip() is None, 'ZIP corrupto'
+          print(f'Juego HTML5 verificado: {len(entries)} archivos')
+          PY
+
+      - name: Extraer juego HTML5
+        run: |
+          mkdir -p site
+          unzip -q release/Newen_Survival_317.18.359_Web.zip -d site
+          test -f site/index.html
+
+      - name: Instalar Butler oficial de itch.io
+        run: |
+          curl -fL --retry 3 https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o butler.zip
+          mkdir -p butler-bin
+          unzip -q butler.zip -d butler-bin
+          chmod +x butler-bin/butler
+          ./butler-bin/butler version
+
+      - name: Publicar versión web en itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_PROJECT: zulguin/newen-survival-chile
+          RELEASE_TAG: v317.18.359
+        run: |
+          set -euo pipefail
+          ./butler-bin/butler push site "$ITCH_PROJECT:html5" --userversion "${RELEASE_TAG#v}"
+          echo 'La versión está subida. En Edit game de itch.io, marcar el canal como HTML5 / Playable in browser y guardar si es la primera publicación de ese canal.'
