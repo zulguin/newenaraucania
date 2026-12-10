@@ -1,0 +1,153 @@
+name: Newen .369 Android · APK firmada y sobreinstalación
+on:
+  push:
+    branches: [respaldo/newen-2p5d-2026-12-10]
+    paths:
+      - .github/workflows/newen-369-android-borrador.yml
+      - respaldo/2026-12-10/control/android-369/**
+permissions:
+  contents: read
+concurrency:
+  group: newen-369-android-draft
+  cancel-in-progress: true
+env:
+  ARCHIVE: respaldo/2026-12-10/control
+  SOURCE_SHA: 08025437d934ad47b77e81da3867a17908a8f918cccbc480ef06507aac1115e8
+  MARKER: newen-android-fluidez-317.18.369
+  BUILD_VERSION: 317.18.369
+  TAG: v317.18.369-android-test
+  OLD_APK: https://github.com/zulguin/newenaraucania/releases/download/v317.18.368/Newen-Araucania-317.18.368-beta-debug.apk
+  CERT: b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
+jobs:
+  apk:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/respaldo/newen-2p5d-2026-12-10'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preparar la fuente y el proyecto nativo original
+        run: |
+          set -euo pipefail
+          mkdir -p qa/descargas qa/herramientas
+          curl -fsSL --retry 3 "$OLD_APK" -o qa/descargas/base.apk
+          curl -fsSL --retry 3 'https://github.com/zulguin/newenaraucania/releases/download/v316.0.0/Newen_Araucania_V316_Beta_Proyecto.zip' -o qa/descargas/native.zip
+          for f in newen361/prepare_fixed_android.py newen361/apply-brand.py newen361/newen-icon.png.b64 prepare_v317.py; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/zulguin/newenaraucania/45ed4b0163aa8709b885a7bbf78ce09f69f3ee83/tools/$f" -o "qa/herramientas/${f##*/}"
+          done
+          python3 -m pip install --break-system-packages Pillow==13.0.0
+          python3 "$ARCHIVE/android-369/reconstruir.py" qa/descargas/base.apk qa/index.html
+          python3 qa/herramientas/prepare_fixed_android.py --base qa/descargas/native.zip --output qa/proyecto --payload qa/index.html --sha256 "$SOURCE_SHA" --marker "$MARKER" --version "$BUILD_VERSION"
+          cd qa/proyecto
+          npm install --no-audit --no-fund --ignore-scripts --save-exact @capacitor/cli@8.6.3 @capacitor/core@8.6.3 @capacitor/android@8.6.3
+          npx cap add android
+          npx cap sync android
+          python3 ../herramientas/apply-brand.py . android
+          python3 ../herramientas/prepare_v317.py --android "v$BUILD_VERSION"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36"
+      - name: Compilar y firmar con el mismo certificado que .368
+        env:
+          OFFICIAL_BUILD_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$OFFICIAL_BUILD_KEY" || { echo 'No está habilitada la firma oficial para el runner.'; exit 1; }
+          install -d -m 700 "$HOME/.android"
+          key="$HOME/.android/debug.keystore"
+          test ! -e "$key"
+          trap 'rm -f -- "$key"' EXIT
+          umask 077
+          printf '%s' "$OFFICIAL_BUILD_KEY" | base64 -d > "$key"
+          unset OFFICIAL_BUILD_KEY
+          test "$(keytool -exportcert -keystore "$key" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)" = "$CERT"
+          cd qa/proyecto/android
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --no-parallel --max-workers=2
+      - name: Verificar paquete, certificado, ícono y HTML exacto
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          candidate=qa/proyecto/android/app/build/outputs/apk/debug/app-debug.apk
+          python3 "$ARCHIVE/preparacion-nativa/verificar_apk_nativa.py" "$candidate" "$bt" "$BUILD_VERSION" "$SOURCE_SHA" --staged-res qa/proyecto/android/app/src/main/res
+          mkdir -p stage
+          name="Newen-Araucania-$BUILD_VERSION-beta-debug.apk"
+          cp "$candidate" "stage/$name"
+          (cd stage && sha256sum "$name" > "$name.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newen-369-android-firmada
+          path: stage/*
+          retention-days: 7
+  guardado:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-369-android-firmada
+          path: stage
+      - name: Preparar prueba de sobreinstalación sin desinstalar
+        run: |
+          set -euo pipefail
+          mkdir qa
+          curl -fsSL --retry 3 "$OLD_APK" -o qa/base.apk
+          echo 'ac9a55811030b728b5b3cc86b1f03cab9df49379bf6c16fb043c76185b93f6e3  qa/base.apk' | sha256sum -c
+          (cd stage && sha256sum -c -- *.sha256)
+          sed "s/'317\.18\.360'/'317.18.368'/g" "$ARCHIVE/preparacion-nativa/probar_actualizacion_emulador.cjs" > qa/upgrade.cjs
+          grep -Fq "'317.18.355':'317.18.368'" qa/upgrade.cjs
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          sudo chmod a+rw /dev/kvm
+      - name: Sobreinstalar sobre .368 y comprobar la partida
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu lavapipe -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          script: bash respaldo/2026-12-10/control/android-369/probar-sobreinstalacion.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newen-369-android-guardado
+          path: qa/sobreinstalacion.log
+          if-no-files-found: ignore
+  borrador:
+    needs: guardado
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-369-android-firmada
+          path: stage
+      - name: Subir la APK verificada a un borrador en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd stage && sha256sum -c -- *.sha256)
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "Newen Survival .369 · Prueba de fluidez Android" --notes "Solo Android. Conserva la firma y se verificó una sobreinstalación en emulador sobre .368 con partida de prueba. Falta medir fluidez en un teléfono real. No desinstalar .368. No modifica los instaladores públicos ni las versiones web o Windows."
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
+          gh release upload "$TAG" stage/* --repo "$GITHUB_REPOSITORY"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,assets --jq '{url,isDraft,assets:[.assets[].name]}'
