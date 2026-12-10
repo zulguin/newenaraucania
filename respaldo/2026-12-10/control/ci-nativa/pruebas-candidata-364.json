@@ -133,7 +133,7 @@
         "newen320_mareas.js"
       ],
       "candidata": {
-        "clave": "newen.marine-events.v1",
+        "clave": "newen-25d-marine-events-20261208-v1",
         "jefes": [
           "n320_cecaelia",
           "n320_elemental"
@@ -143,7 +143,31 @@
           "n320_elementmount"
         ],
         "mascota": "n320_pet",
-        "encargos": "Definidos en la candidata; falta probar acceso, conteo de caza, invocación, premios, repetición y guardado en artefacto jugable."
+        "encargos": "Ambas cadenas validadas con sus tres encargos, ritual y recompensa inicial."
+      },
+      "pruebaJugable": {
+        "passed": true,
+        "guion": "control/paridad-europa/probar_mareas.cjs",
+        "artefacto": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
+        "encargosEntregados": 6,
+        "invocacionesDerrotadas": [
+          "Cecaelia",
+          "Elemental del Mar"
+        ],
+        "botinPersistente": [
+          "n320_sharkmount",
+          "n320_elementmount",
+          "n320_pet"
+        ],
+        "verificadoTambien": [
+          "Elemental bloqueado antes de vencer a Cecaelia",
+          "No se repite inmediatamente Cecaelia",
+          "Victorias y botín sobreviven reinicio"
+        ],
+        "limites": [
+          "Nivel fijado a 100 y colocación por nodo en Chromium de prueba",
+          "No valida repeticiones de rango ni el instalador Android"
+        ]
       }
     },
     "guardianes": "El nombre singular es un título de clase en .355; en .364 aparece también como jefe del Biobío. No confirma que sea la mazmorra solicitada.",
