@@ -1,0 +1,104 @@
+name: Newen .367 · Verificar PvP por Internet y WebKit
+on:
+  push:
+    branches: ['respaldo/newen-2p5d-2026-12-10']
+    paths: ['.github/workflows/newen-367-pvp-webkit.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'zulguin/newenaraucania'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
+      ARCHIVE: respaldo/2026-12-10
+      SOURCE_SHA: 9dbc91e6bc04687a385bf03de856a2e20784803e3be1576db4aab009ddbe6847
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconstruir la beta aprobada
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v zstd || sudo apt-get install -y zstd
+          mkdir -p qa/descargas
+          curl -fLsS --retry 3 "$DOWNLOAD/v317.18.359/Newen_Survival_317.18.359_Web.zip" -o qa/descargas/base359.zip
+          curl -fLsS --retry 3 "$DOWNLOAD/v317.18.355/Newen-Araucania-317.18.355-beta-debug.apk" -o qa/descargas/old355.apk
+
+
+
+          bash "$ARCHIVE/control/ci-nativa/reconstruir_candidata_topo.sh" qa/descargas/base359.zip qa/descargas/old355.apk qa/base364.html
+          python "$ARCHIVE/control/iconos-menu/ensamblar_iconos.py" qa/base364.html qa/descargas/old355.apk qa/index.html
+          echo "$SOURCE_SHA  qa/index.html" | sha256sum -c
+      - name: Instalar navegadores y probar dos clientes por el servicio real
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund playwright@1.51.1
+          npx playwright install --with-deps chromium webkit
+          cat > pvp.cjs <<'JAVASCRIPT'
+          const {chromium,webkit,devices}=require('playwright');
+          const http=require('node:http');
+          const fs=require('node:fs');
+          const assert=require('node:assert/strict');
+          async function boot(context,url){
+           const p=await context.newPage();
+           await p.goto(url,{waitUntil:'domcontentloaded',timeout:80000});
+           await p.locator('#entryPlay').click({timeout:25000});
+           const skip=p.locator('#cineSkip');
+           if (await skip.isVisible()) await skip.click();
+           await p.locator('#newenEntry').waitFor({state:'hidden',timeout:35000});
+           return p;
+          }
+          (async()=>{
+           const server=http.createServer((req,res)=>{
+            if(req.url!=='/?test'){res.writeHead(404).end();return;}
+            res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':fs.statSync('qa/index.html').size});
+            fs.createReadStream('qa/index.html').pipe(res);
+           });
+           await new Promise(r=>server.listen(0,'127.0.0.1',r));
+           const url='http://127.0.0.1:'+server.address().port+'/?test';
+           const ch=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+           const wk=await webkit.launch();
+           try{
+            const c1=await ch.newContext({viewport:{width:1000,height:700}}),c2=await ch.newContext({viewport:{width:1080,height:720}});
+            const p=await boot(c1,url),g=await boot(c2,url);
+            for (const x of [p,g]){
+             await x.locator('#menu').click();
+             await x.locator('#practiceMenu').click();
+             await x.locator('#practiceSetup').waitFor({state:'visible'});
+            }
+            await p.locator('#practiceSize').selectOption('1');
+            await p.locator('#teamHost').click();
+            await p.locator('#teamCode').waitFor({state:'visible',timeout:12000});
+            const code=(await p.locator('#teamCode').textContent()).trim();assert.match(code,/^[A-Z2-9]{6}$/);
+            await g.locator('#teamInvite').fill(code);
+            await g.locator('#teamJoin').click();
+            await Promise.all([
+             p.waitForFunction(()=>window.NewenArenaRooms?.state?.state==='playing'&&!window.NewenArenaTeams.active()?.guest,{},{timeout:20000}),
+             g.waitForFunction(()=>window.NewenArenaRooms?.state?.state==='playing'&&window.NewenArenaTeams.active()?.guest&&!window.NewenArenaTeams.active()?.waiting,{},{timeout:20000})
+            ]);
+            const a=await p.evaluate(()=>NewenArenaTeams.active()), b=await g.evaluate(()=>NewenArenaTeams.active());
+            assert.equal(a.roundId,b.roundId);assert.notEqual(a.localSeat,b.localSeat);
+            const before=await p.evaluate(()=>NewenArenaTeams.snapshot());
+            assert.equal(before.actors.length,2);assert.ok(before.actors.every(actor=>actor.remote));
+            await g.keyboard.down('w');await g.waitForTimeout(550);await g.keyboard.up('w');
+            await p.waitForFunction(({id,before})=>{const a=NewenArenaTeams.snapshot()?.actors.find(a=>a.id===id);return a && Math.hypot(a.x-before.x,a.z-before.z)>.07;},{id:b.localSeat,before:before.actors.find(x=>x.id===b.localSeat)},{timeout:8500});
+            console.log('PVP_ONLINE_EVIDENCE both browsers in one room and remote input on host');
+            const device=devices['iPhone 13 landscape']??{...devices['iPhone 13'],viewport:{width:844,height:390}};
+            const wc=await wk.newContext(device);
+            const wp=await boot(wc,url);
+            await wp.locator('#menu').click();
+            await wp.locator('#practiceMenu').click();
+            await wp.locator('#practiceSetup').waitFor({state:'visible'});
+            console.log('WEBKIT_EVIDENCE iPhone landscape emulation boot and menu; not an actual iPhone');
+           }finally{await wk.close();await ch.close();server.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JAVASCRIPT
+          node pvp.cjs | tee -a "$GITHUB_STEP_SUMMARY"
