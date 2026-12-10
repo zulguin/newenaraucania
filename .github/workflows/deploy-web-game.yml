@@ -24,6 +24,10 @@ on:
     types: [published, edited]
   workflow_dispatch:
     inputs:
+      publish_itch_368:
+        description: Publicar el ZIP .368 verificado en itch.io
+        type: boolean
+        default: false
       publish_itch_367:
         description: Publicar la beta .367 de itch.io desde la release verificada
         type: boolean
@@ -529,6 +533,18 @@ jobs:
               cp -a "$tmp/beta367/." _site/modo-25d/
               active=v317.18.367
             fi
+            if gh release view v317.18.368 --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft == false' | grep -qx true; then
+              package=Newen_Survival_317.18.368_Web.zip
+              gh release download v317.18.368 --repo "$GITHUB_REPOSITORY" --pattern "$package" --pattern "$package.sha256" --dir "$tmp"
+              (cd "$tmp" && sha256sum -c "$package.sha256")
+              mkdir "$tmp/beta368"
+              unzip -q "$tmp/$package" -d "$tmp/beta368"
+              echo 'a9dceb56a4ece18c669c0fe72a012edc4663507821e512db15d68b2195af24be  '"$tmp/beta368/index.html" | sha256sum -c -
+              test "$(find "$tmp/beta368/newen-media" -type f | wc -l)" -eq 406
+              rm -rf _site/modo-25d/newen-media
+              cp -a "$tmp/beta368/." _site/modo-25d/
+              active=v317.18.368
+            fi
             RELEASE_TAG="$active" python3 - <<'PY2'
           from pathlib import Path
           import os
@@ -672,4 +688,36 @@ jobs:
           unzip -q butler.zip -d butler-bin
           chmod +x butler-bin/butler
           ./butler-bin/butler push site zulguin/newen-survival-chile:html5 --userversion 317.18.367
+          ./butler-bin/butler status zulguin/newen-survival-chile
+
+  actualizar-itch-368:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_itch_368
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar el ZIP público de la beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v317.18.368
+          pkg=Newen_Survival_317.18.368_Web.zip
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx false
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$pkg" --pattern "$pkg.sha256"
+          sha256sum -c "$pkg.sha256"
+          mkdir -p site
+          unzip -q "$pkg" -d site
+          echo 'a9dceb56a4ece18c669c0fe72a012edc4663507821e512db15d68b2195af24be  site/index.html' | sha256sum -c -
+          test "$(find site/newen-media -type f | wc -l)" -eq 406
+      - name: Actualizar el juego HTML5 existente en itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$BUTLER_API_KEY"
+          curl -fLsS --retry 3 https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o butler.zip
+          unzip -q butler.zip -d butler-bin
+          chmod +x butler-bin/butler
+          ./butler-bin/butler push site zulguin/newen-survival-chile:html5 --userversion 317.18.368
           ./butler-bin/butler status zulguin/newen-survival-chile
