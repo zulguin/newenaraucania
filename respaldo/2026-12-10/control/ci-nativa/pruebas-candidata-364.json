@@ -375,6 +375,16 @@
         "Cruce de facciones, demás dificultades y validación de la derrota",
         "Aljibe/Ciudadela, resto de campaña, Android de una revisión futura"
       ]
+    },
+    "oleadasConAliados": {
+      "estado": "Prototipo de navegador, no integrado en la APK .364 ni publicado.",
+      "sha256": "2f919048122f9154817ba644e1c5492ce474cacf5845fb2104ea6621a83f3c5c",
+      "fuente": "respaldo/2026-12-10/control/paridad-campana/oleadas-aliados",
+      "probado": [
+        "Una convocatoria de refuerzos y ataques reales de soldados en cada mazmorra",
+        "Tres oleadas, retorno y 10 piezas guardadas tras recarga sin botín extra de refuerzos"
+      ],
+      "pendiente": "No se forzó cada patrón de todos los jefes, ni se instaló en Android."
     }
   },
   "ultimaObservacionAndroid": {
