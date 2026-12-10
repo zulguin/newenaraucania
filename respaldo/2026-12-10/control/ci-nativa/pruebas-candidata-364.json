@@ -1,8 +1,43 @@
 {
   "candidateSHA": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
   "version": "317.18.364",
-  "androidRun": 48555828459,
+  "androidRun": 48558591137,
   "windowsRun": 48555834912,
-  "state": "pruebas en progreso al anotar",
-  "published": false
+  "state": "Windows verificado. Android pendiente en dos bases.",
+  "published": false,
+  "windows": {
+    "installedOver": "317.18.360",
+    "startedInstalledBinary": true,
+    "retainedProgress": true
+  },
+  "androidAttempts": [
+    {
+      "run": 48555828459,
+      "bytes": 88976345,
+      "originalSigningCertificate": true,
+      "originalIcon": true,
+      "exactGamePayload": true,
+      "installedCandidate": false,
+      "reason": "El emulador no encontraba el dispositivo virtual."
+    },
+    {
+      "run": 48557051529,
+      "installedBaseline": "317.18.355",
+      "installedCandidate": false,
+      "reason": "El guardado sintético de la base no sobrevivió al cierre; no llegó a probarse el parche."
+    },
+    {
+      "run": 48558591137,
+      "bases": [
+        "317.18.355",
+        "317.18.360"
+      ],
+      "reason": "Validación de persistencia previa y de actualización, por separado."
+    }
+  ],
+  "remaining": [
+    "Sobreinstalación y guardado Android en ambas bases",
+    "Paridad de campaña clásica, por misiones y mazmorras jugables",
+    "Multijugador real y paridad de distribución"
+  ]
 }
