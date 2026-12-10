@@ -88,13 +88,20 @@ async function main() {
   const origin=await withWebView(async ev=>{
     if(lane==='dos5') await until(()=>ev('!!document.querySelector("#entryPlay")'),'La beta anterior no abrió el selector');
     assert.ok(await ev(`(()=>{for(const [k,v] of Object.entries(${JSON.stringify(fixture)}))localStorage.setItem(k,v);return true})()`));
+    for(const [k,v] of Object.entries(fixture)) assert.equal(await ev('localStorage.getItem('+JSON.stringify(k)+')'),v,'El perfil sintético no quedó escrito');
     return ev('location.origin');
   });
+  console.log(JSON.stringify({lane,phase:'fixture-written',origin}));
+  // Background the Activity and let WebView finish asynchronous localStorage writes.
+  device('shell','input','keyevent','KEYCODE_HOME');
+  await sleep(12000);
   device('shell','am','force-stop',APP);
   await withWebView(async ev=>{
+    assert.equal(await ev('location.origin'),origin,'La versión anterior cambió de origen al reiniciar');
     for(const [k,v] of Object.entries(fixture)) assert.equal(await ev('localStorage.getItem('+JSON.stringify(k)+')'),v,'El WebView anterior no guardó el perfil de prueba');
     if(lane==='dos5') await enter(ev,19);
   });
+  console.log(JSON.stringify({lane,phase:'baseline-persisted',origin}));
   device('shell','am','force-stop',APP);
   assert.match(device('install','-r',candidate),/Success/);
   await withWebView(async ev=>{
