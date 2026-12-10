@@ -501,6 +501,17 @@ jobs:
               cp -a "$tmp/combat/." _site/modo-25d/
               active=v317.18.360
             fi
+            if gh release view v317.18.361 --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft == false' | grep -qx true; then
+              package=Newen_Survival_317.18.361_Web.zip
+              gh release download v317.18.361 --repo "$GITHUB_REPOSITORY" --pattern "$package" --pattern "$package.sha256" --dir "$tmp"
+              (cd "$tmp" && sha256sum -c "$package.sha256")
+              mkdir "$tmp/brand"
+              unzip -q "$tmp/$package" -d "$tmp/brand"
+              echo '3a443d2e94b4c6e7c83f2d0ecb41605f8214d3c77f4b602843e8105e90d77f7c  '"$tmp/brand/index.html" | sha256sum -c -
+              test "$(find "$tmp/brand/newen-media" -type f | wc -l)" -eq 328
+              cp -a "$tmp/brand/." _site/modo-25d/
+              active=v317.18.361
+            fi
             RELEASE_TAG="$active" python3 - <<'PY2'
           from pathlib import Path
           import os
