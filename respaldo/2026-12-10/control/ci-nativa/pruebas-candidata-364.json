@@ -3,7 +3,7 @@
   "version": "317.18.364",
   "androidRun": 48563331088,
   "windowsRun": 48555834912,
-  "state": "5/9 para .364. Windows y Android desde .360 verificados. En clásica, la APK sobreinstaló y conservó los datos de origen, pero el perfil del test usaba un ID inválido, por lo que no se contó como jugable.",
+  "state": "6/9 para .364: Android .355 y .360 y Windows .360 preservaron perfil sintético tras sobreinstalar. Los cambios de cámara/HUD posteriores requieren otra APK.",
   "published": false,
   "windows": {
     "installedOver": "317.18.360",
@@ -68,9 +68,9 @@
   ],
   "matrizSalida": {
     "criterio": "Cada comprobación cuenta una vez; el porcentaje no estima esfuerzo ni fecha.",
-    "listos": 5,
+    "listos": 6,
     "total": 9,
-    "porcentaje": 56,
+    "porcentaje": 67,
     "pasos": [
       {
         "id": "compilacion-android",
@@ -99,8 +99,8 @@
       {
         "id": "android-clasico",
         "paso": "Android: actualiza sobre .355 y conserva la partida",
-        "verificado": false,
-        "evidencia": "48563331088"
+        "verificado": true,
+        "evidencia": "48588175000 / 149300379362: .355→.364 firmada, archivo original y monedas intactos, nivel 27."
       },
       {
         "id": "android-beta",
@@ -516,8 +516,15 @@
   "androidClassicIdRetry": {
     "commit": "68ec1c88ca2c842d2be72fbb311fc5d967936f67",
     "run": 48588175000,
-    "status": "in_progress",
-    "cambio": "Solo línea clásica; sustituir qa por h_qa, sin tocar los datos ni la APK .364."
+    "status": "passed",
+    "cambio": "Solo línea clásica; sustituir qa por h_qa, sin tocar los datos ni la APK .364.",
+    "result": {
+      "run": 48588175000,
+      "job": 149300379362,
+      "officialSignature": true,
+      "originalRecordsIntact": true,
+      "level": 27
+    }
   },
   "candidataIntegrada": {
     "versionDePrueba": "317.18.365",
@@ -527,7 +534,19 @@
     "workflowAndroid": {
       "run": 48588512445,
       "commit": "ee3af4202a1748d7822dab6844318973b92dfe27",
-      "estado": "Iniciado, no confirma instalación"
+      "estado": "passed: ambas migraciones con firma oficial, guardado original y HUD verificado",
+      "resultados": {
+        "clasica": {
+          "job": 149301583551,
+          "level": 27,
+          "originalRecordsIntact": true
+        },
+        "dos5": {
+          "job": 149301582596,
+          "level": 19,
+          "originalRecordsIntact": true
+        }
+      }
     },
     "navegador": "Una única candidata pasó relieve/dirección, Corcel, oleadas aliadas, tres rangos de Tritón con aro nivel 6, Rosa y Castillo.",
     "evidencia": "respaldo/2026-12-10/control/integrada-25d/pruebas-navegador.log",
