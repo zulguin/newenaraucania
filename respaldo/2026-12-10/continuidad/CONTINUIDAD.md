@@ -18,7 +18,7 @@ Actualizado: 10 de diciembre de 2026. Este documento vive junto al código. Los 
 
 ## Colecciones, eventos y recompensas
 
-Esta ampliación registra **13 mascotas**, **10 apariencias cosméticas**, **33 definiciones de eventos**, **49 enlaces declarados entre mapas** y **122 vínculos evento–recompensa**. Son definiciones detectadas de la candidata, no una certificación de todos los eventos ni de que cada mascota se pueda invocar.
+Esta ampliación registra **13 mascotas**, **10 apariencias cosméticas**, **39 definiciones de eventos**, **49 enlaces declarados entre mapas** y **140 vínculos evento–recompensa**. Son definiciones detectadas de la candidata, no una certificación de todos los eventos ni de que cada mascota se pueda invocar.
 
 **Mascotas declaradas:** Cérbero, Baba Yagá, Black Shuck, Draug, Kraken, Leshy, Melusina, Cuervo de Maite, Conejo Lunar, Espíritu del Elemental del Mar, Cría de Cipactli, Espíritu de Pincoya, Escila.
 
@@ -35,6 +35,10 @@ El comparador bloquea también la pérdida de un jefe o mascota, una skin, un po
 - **Clásico comprobado:** el Jinete oculto de Cérbero en cuatro etapas entrega, en ese orden: mascota Cérbero de tres estrellas, montura Cérbero, Alas de Lava y Aro de Lava. Cada etapa da además su Látigo de Lava (I, II, III o Mítico). La mascota, la montura y el jefe son tres cosas distintas. La [auditoría](verificacion-cerbero.json) conserva las huellas de los 11 archivos fuente/arte de la APK oficial .355. Los niveles clásicos 50/85/105/120 no se deben copiar a ciegas sobre un nuevo juego con tope 100: hay que comprobar que las cuatro etapas sean alcanzables sin quitar los premios.
 - **Candidata comprobada en navegador:** restauradas las cuatro apariciones, los cuatro premios y Látigos de Lava, la mascota de tres estrellas y la recuperación parcial de recompensas del clásico. El cotejo con semilla 424242 no perdió entradas del catálogo. [Código y pruebas](../codigo/recuperacion-cerbero/LEEME.md). Sigue pendiente verificar esta misma candidata en Android/PC y cotejar todos los demás jefes subterráneos.
 - **Jefes del subsuelo:** conservar su recorrido por tramo y el borrador editable de la .355. La lista clásica distingue al Rey Topo del Abismo, Titán de Roca, Señor de la Lava y Rey de Cristal Abisal, además del Jinete. La portada de un subsuelo o un sprite decorativo no demuestra que su ruta, misión y botín estén activos. Validar por encuentro y por salida.
+
+## Hombres topo y cámaras de los seis subsuelos
+
+Probados los seis jefes, sus avisos y la salida de vuelta. Vuelven el Explorador, el Guardián y el Chamán; probadas sus interacciones, la minería, el intercambio y la curación en Galerías de la Raíz. Los demás encuentros menores y el sistema histórico de gemas/prestigio no se dan por verificados. [Código y pruebas de subsuelo](../codigo/recuperacion-subsuelo/LEEME.md).
 
 ## Mapa por mapa (catálogo de la candidata)
 
@@ -68,7 +72,7 @@ El comparador bloquea también la pérdida de un jefe o mascota, una skin, un po
 ## Procedimiento de cambio
 
 1. Antes de editar o cambiar motor, leer [este inventario histórico](../INVENTARIO_NEWEN.md), [control de salida](../CONTROL_DE_SALIDA.md), y los últimos commits en el respaldo y el repo principal. Registrar alcance, motivo, SHA, entradas/salidas, y fuente del arte y del audio.
-2. [Reconstruir la candidata con Cérbero](../control/ci-nativa/reconstruir_candidata_cerbero.sh) con dos referencias oficiales verificadas. Generar el catálogo nuevo con `node inventariar_newen.cjs HTML CHROMIUM > catalogo-nuevo.json`. Compararlo con `python colacionar_catalogo.py catalogo-base.json catalogo-nuevo.json`. Si marca pérdidas, restaurar el material o anotar y aprobar explícitamente la sustitución y su migración antes de cambiar la base. No sobrescribir la base sin explicar el cambio.
+2. [Reconstruir la candidata con Cérbero y submundos](../control/ci-nativa/reconstruir_candidata_topo.sh) con dos referencias oficiales verificadas. Generar el catálogo nuevo con `node inventariar_newen.cjs HTML CHROMIUM > catalogo-nuevo.json`. Compararlo con `python colacionar_catalogo.py catalogo-base.json catalogo-nuevo.json`. Si marca pérdidas, restaurar el material o anotar y aprobar explícitamente la sustitución y su migración antes de cambiar la base. No sobrescribir la base sin explicar el cambio.
 3. Pasar pruebas de rutas, combate, botín, menús, audio, guardados y servidor según lo que se modifica. Apuntar **probado**, **presente sin probar**, **clásico recuperable** o **pendiente**. El comparador detecta IDs y pasos perdidos; no detecta por sí solo comportamientos rotos, rutas entre mundos, pérdidas de materiales no catalogados, ni alteraciones de guardado.
 4. Publicar los paquetes sincronizados únicamente después de instalar sobre la anterior sin perder el guardado de prueba, verificar la firma Android y el ícono original, y cotejar Windows, web/iPhone e itch.io. Guardar huellas, fecha, resultados y enlace de salida. Registrar también los hallazgos negativos.
 

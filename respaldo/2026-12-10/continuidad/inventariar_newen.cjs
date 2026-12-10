@@ -18,6 +18,12 @@ async function start(){
  window.__newenCatalogueAudit=()=>{
   const reward=(x)=>({id:x.id,name:x.name??x.id,kind:x.kind??x.slot??"recompensa"});
   const events=[
+   ...(typeof topoZones==="undefined"?[]:topoZones.map((_,i)=>{const m=topoSpec("subsoil-"+i,"jefe");
+    return {id:"subsuelo:"+m.key,kind:"jefe de cámara",rewards:[
+     ...Object.values(BIOBIO_GEAR).filter(x=>x.topo&&x.id.startsWith(m.key+"-")).map(reward),
+     {id:m.key+"-reliquia",name:"Reliquia de "+m.label,kind:"material"}
+    ]};
+   })),
    ...(typeof cerbStages!=="undefined"?cerbStages.map(x=>({id:x.event,kind:"jefe oculto",rewards:x.prizes.map(reward)})):[]),
    ...Object.entries(hw).map(([id,x])=>({id:"encuentro:"+id,kind:x.mode,rewards:(x.loot??[]).map(reward)})),
    ...Object.entries(im).map(([id,x])=>({id:"evento:"+id,kind:x.mode,rewards:(x.loot??[]).map(reward)})),
@@ -32,7 +38,7 @@ async function start(){
      ...Object.values(BIOBIO_GEAR).filter(x=>x.castle).map(reward)]},
    {id:"incursion:biobio",kind:"incursión",rewards:[
      {id:"biobio-puma",name:"Puma del Vado",kind:"montura"},{id:"biobio-corcel",name:"Corcel de la Ribera",kind:"montura"},
-     ...Object.values(BIOBIO_GEAR).filter(x=>!x.castle).map(reward)]}
+     ...Object.values(BIOBIO_GEAR).filter(x=>!x.castle&&!x.cerbero&&!x.topo).map(reward)]}
   ];
   return {
   catalogueCoverage:{fixedFixtureSeed:424242,standardStore:true,lakeRewards:"extraídos del constructor de botín literal",historicalParity:false},
