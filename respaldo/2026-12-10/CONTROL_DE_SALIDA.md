@@ -6,3 +6,5 @@
 - **Jugabilidad:** pruebas con partidas separadas y batallas reales entre dos dispositivos; cada tamaño de arena, relleno de plazas con bots y reconexión; ranking no contaminado por entrenamientos ni supuestos éxitos.
 - **Guardados y paquete:** mismo identificador de app y firma para actualizaciones, migración comprobada antes de recomendar reemplazar el clásico, un solo juego instalado y una sola versión activa por canal. Informar aumento real del instalador y justificar cada archivo agregado.
 - **Respaldo GitHub:** antes de cambios de motor o compilación, guardar por separado la revisión, fuentes editables, cambios, pruebas, medios con sus licencias y huellas de los paquetes. Nunca subir guardados de jugadores, claves de firma ni credenciales. No confundir respaldo con lanzamiento.
+
+- **Pérdidas de catálogo:** extraer el manifiesto actualizado y pasar el [comparador de continuidad](continuidad/CONTINUIDAD.md). Si falta un mapa, jefe, personaje, montura, tramo o paso de misión, bloquear salida hasta restaurarlo o aprobar y documentar su sustitución y migración. Los guardados y los comportamientos se prueban aparte.

@@ -2,6 +2,8 @@
 
 Esta rama no cambia la beta ni se despliega. Conserva las referencias del clásico, los módulos editables auditados y una previa privada 2.5D reproducible en forma de delta compacto. No contiene otro juego instalado, guardados de jugadores, claves de firma ni datos de cuentas.
 
+**Para retomar desde otro chat: empezar por [Continuidad y catálogo verificable](continuidad/CONTINUIDAD.md).** Consultar la marca de versión y el estado por plataforma antes de dar algo por terminado.
+
 1. [Inventario y faltantes](INVENTARIO_NEWEN.md): mapas, jefes, Victoria, Chalo, eventos, monturas, misiones y portales. Si el contenido no se identificó o probó, el inventario lo dice.
 2. [Control de salida](CONTROL_DE_SALIDA.md): N dorada original y pantallas de carga correctas son requisitos, no cambios opcionales.
 3. [Recuperación del clásico](RECUPERAR_CLASICO.md): artefactos históricos separados y fuentes recuperables.
