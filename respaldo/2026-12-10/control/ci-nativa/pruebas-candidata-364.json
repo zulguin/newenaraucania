@@ -171,6 +171,152 @@
       }
     },
     "guardianes": "El nombre singular es un título de clase en .355; en .364 aparece también como jefe del Biobío. No confirma que sea la mazmorra solicitada.",
-    "onimai": "No coincide de forma literal en .355 ni .364; identificar título alternativo y origen antes de tocar contenido."
+    "onimai": "No coincide de forma literal en .355 ni .364; identificar título alternativo y origen antes de tocar contenido.",
+    "regresion364": {
+      "sha256": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
+      "entorno": "Chromium con nivel y posición controlados. Sin probar Android ni navegación completa.",
+      "rosa": {
+        "passed": true,
+        "level9Denied": true,
+        "otherFactionDenied": true,
+        "helpAccepted": true,
+        "originalAtlasUsed": true,
+        "playerSkillHit": true,
+        "bosses": 5,
+        "purifyAt": 0.05,
+        "weapons": 4,
+        "title": true,
+        "exactReturn": true,
+        "separateUnderworld": true,
+        "androidInstalled": false
+      },
+      "castillo": {
+        "passed": true,
+        "levelGates": [
+          59,
+          60,
+          79,
+          80,
+          99,
+          100
+        ],
+        "bothDifficulties": [
+          "normal",
+          "infierno"
+        ],
+        "bossesPerClear": 9,
+        "lootPerClear": 18,
+        "showedClassicArt": true,
+        "normalHp": 13,
+        "infiernoHp": 29,
+        "infiernoMount": true,
+        "blessingDuration": true,
+        "secondClaimNoExtension": true,
+        "returnedToPorton": true,
+        "androidInstalled": false
+      },
+      "combate": [
+        {
+          "dungeon": "dungeon-submundo",
+          "activeAtStart": [
+            "best-infernal_warrior",
+            "best-crimson_maiden",
+            "best-infernal_maiden",
+            "best-abyss_knight",
+            "best-infernal_lord"
+          ],
+          "afterCombat": "dungeon-submundo",
+          "automaticReturn": false,
+          "stepBefore": 1,
+          "stepAfter": 1,
+          "kills": [
+            "infernal_warrior",
+            "crimson_maiden",
+            "infernal_maiden",
+            "abyss_knight",
+            "infernal_lord"
+          ],
+          "remaining": [],
+          "lootAdded": [
+            "backpack:guardian:1",
+            "backpack:guardian:2",
+            "backpack:ancestral:3",
+            "backpack:guardian:4"
+          ],
+          "manualExit": true,
+          "endedIn": "subsoil-0"
+        },
+        {
+          "dungeon": "dungeon-elite",
+          "activeAtStart": [
+            "best-purple_elite",
+            "best-elite_maiden",
+            "best-dark_warrior",
+            "best-purple_dragon",
+            "best-abyss_king"
+          ],
+          "afterCombat": "dungeon-elite",
+          "automaticReturn": false,
+          "stepBefore": 1,
+          "stepAfter": 1,
+          "kills": [
+            "purple_elite",
+            "elite_maiden",
+            "dark_warrior",
+            "purple_dragon",
+            "abyss_king"
+          ],
+          "remaining": [],
+          "lootAdded": [
+            "backpack:guardian:5",
+            "backpack:guardian:6",
+            "backpack:guardian:7"
+          ],
+          "manualExit": true,
+          "endedIn": "subsoil-3"
+        },
+        {
+          "dungeon": "marcha-aljibe",
+          "activeAtStart": [
+            "best-guard",
+            "best-samira"
+          ],
+          "afterCombat": "marcha-aljibe",
+          "automaticReturn": false,
+          "stepBefore": 3,
+          "stepAfter": 3,
+          "kills": [
+            "guard",
+            "samira"
+          ],
+          "remaining": [],
+          "lootAdded": [
+            "backpack:guardian:8"
+          ],
+          "manualExit": true,
+          "endedIn": "marcha"
+        },
+        {
+          "dungeon": "marcha-ciudadela",
+          "activeAtStart": [
+            "best-scout",
+            "best-idris"
+          ],
+          "afterCombat": "marcha-ciudadela",
+          "automaticReturn": false,
+          "stepBefore": 3,
+          "stepAfter": 3,
+          "kills": [
+            "scout",
+            "idris"
+          ],
+          "remaining": [],
+          "lootAdded": [],
+          "manualExit": true,
+          "endedIn": "marcha"
+        }
+      ],
+      "hallazgo": "Camino al submundo y Soldados élites aparecen con todos sus enemigos activos a la vez. Derrotarlos no completa la cadena (queda en el paso 1) ni ejecuta el retorno automático prometido. La salida manual sí funciona. Aljibe y Ciudadela tienen sus jefes y salida manual; no se comprobó el reconocimiento del encargo de La Marca ni el botín clásico de victoria."
+    }
   }
 }
