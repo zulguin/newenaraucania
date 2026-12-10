@@ -39,5 +39,67 @@
     "Sobreinstalación y guardado Android en ambas bases",
     "Paridad de campaña clásica, por misiones y mazmorras jugables",
     "Multijugador real y paridad de distribución"
-  ]
+  ],
+  "matrizSalida": {
+    "criterio": "Cada comprobación cuenta una vez; el porcentaje no estima esfuerzo ni fecha.",
+    "listos": 4,
+    "total": 9,
+    "porcentaje": 44,
+    "pasos": [
+      {
+        "id": "compilacion-android",
+        "paso": "APK reproducida y compilada",
+        "verificado": true,
+        "evidencia": "48558591137"
+      },
+      {
+        "id": "identidad-android",
+        "paso": "Firma, ícono y contenido de la APK verificados",
+        "verificado": true,
+        "evidencia": "48555828459"
+      },
+      {
+        "id": "actualizacion-windows",
+        "paso": "Windows: actualiza sobre .360 sin perder la partida",
+        "verificado": true,
+        "evidencia": "48555834912"
+      },
+      {
+        "id": "contenido-recuperado",
+        "paso": "Cérbero y seis submundos recuperados: pruebas en navegador",
+        "verificado": true,
+        "evidencia": "QA de contenido 2.5D"
+      },
+      {
+        "id": "android-clasico",
+        "paso": "Android: actualiza sobre .355 y conserva la partida",
+        "verificado": false,
+        "evidencia": "48558591137"
+      },
+      {
+        "id": "android-beta",
+        "paso": "Android: actualiza sobre .360 y conserva la partida",
+        "verificado": false,
+        "evidencia": "48558591137"
+      },
+      {
+        "id": "campana",
+        "paso": "Paridad de las misiones y mazmorras clásicas restantes",
+        "verificado": false,
+        "evidencia": "Por comprobar"
+      },
+      {
+        "id": "multijugador",
+        "paso": "Multijugador real con usuarios conectados",
+        "verificado": false,
+        "evidencia": "Por comprobar"
+      },
+      {
+        "id": "distribucion",
+        "paso": "Misma versión y última prueba de distribución en Android, Windows, web/iPhone e itch.io",
+        "verificado": false,
+        "evidencia": "Después de validar las anteriores"
+      }
+    ]
+  }
 }
