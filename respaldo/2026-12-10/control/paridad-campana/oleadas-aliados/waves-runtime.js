@@ -13,8 +13,8 @@ const wavePacks={
  crimson_maiden:["zorro","Sabueso carmesí","mordida",0xf08080]
 };
 const waveGuardSpecs=[
- {from:"topo_guardian",cols:4,rows:6,foot:148,pose:[0,1,2],name:"Guardia de la galería"},
- {from:"best_ladron",cols:8,rows:4,foot:145,pose:[0,1,2],name:"Soldado de la expedición"}
+ {from:"best_guerrera_mapuche",cols:8,rows:6,foot:145,pose:[0,1,2],name:"Guardia de la galería"},
+ {from:"best_indio",cols:8,rows:6,foot:145,pose:[0,1,2],name:"Soldado de la expedición"}
 ];
 function waveBuildAllies(textures){
  waveAllies=[];
@@ -24,7 +24,7 @@ function waveBuildAllies(textures){
   const tex=src.clone();tex.generateMipmaps=false;tex.minFilter=et;tex.needsUpdate=true;
   const sp=new Vt(new wt({map:tex,transparent:true,alphaTest:.12,toneMapped:false,color:0xe2ffef}));
   sp.center.set(.5,Math.max(.025,1-spec.foot/(src.image.height/spec.rows)));
-  const h=idx===0?2.35:2.85;sp.scale.set(h*(src.image.width/spec.cols)/(src.image.height/spec.rows),h,1);
+  const h=idx===0?2.65:2.85;sp.scale.set(h*(src.image.width/spec.cols)/(src.image.height/spec.rows),h,1);
   sp.position.set(anchor.x+idx*2.7-1.35,yA(anchor.x,anchor.z),anchor.z+1.5);
   ht.add(sp);sp.userData.disposable=tex;
   const tag=Pg(idx===0?"Guardia aliado":"Soldado aliado",0x93ebce,2.65);ht.add(tag);
@@ -47,8 +47,10 @@ function wavePackTick(r){
   }
   if(pA<boss.waveCallAt)continue;
   boss.waveCalled=true;
-  for(const minion of summons.filter(o=>o.n.waveSummoner===boss.n.id)){
+  for(const [j,minion] of summons.filter(o=>o.n.waveSummoner===boss.n.id).entries()){
    minion.waveAppeared=true;
+   const x=boss.sp.position.x+(j===0?-2.6:2.7),z=boss.sp.position.z+1.25;
+   minion.spawnX=x;minion.spawnZ=z;minion.sp.position.set(x,yA(x,z),z);
    minion.sp.material.color.setHex(minion.n.waveHue);
    minion.eligible=true;
    No(minion.sp.position.x,minion.sp.position.z,minion.n.waveHue,1.8);
