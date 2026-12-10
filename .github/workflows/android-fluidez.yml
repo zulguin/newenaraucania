@@ -27,16 +27,18 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
           bash respaldo/2026-12-10/control/android-fluidez/armar.sh
       - name: Habilitar aceleración del emulador
-        run: sudo chmod 666 /dev/kvm
+        run: |
+          sudo chmod 666 /dev/kvm
+          adb start-server
       - name: Abrir el WebView y probar gestos táctiles
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu lavapipe -feature -Vulkan -memory 4096 -cores 2 -no-snapshot -noaudio -no-boot-anim
           script: bash respaldo/2026-12-10/control/android-fluidez/comparar.sh ${{ matrix.variant }}
       - uses: actions/upload-artifact@v4
         if: always()
