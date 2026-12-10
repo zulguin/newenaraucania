@@ -518,5 +518,19 @@
     "run": 48588175000,
     "status": "in_progress",
     "cambio": "Solo línea clásica; sustituir qa por h_qa, sin tocar los datos ni la APK .364."
+  },
+  "candidataIntegrada": {
+    "versionDePrueba": "317.18.365",
+    "sha256": "5cd2d191946b089090a86e433259d44ce22c49e13f0b5a6bdbdd98f18ed4c3e8",
+    "base": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
+    "publicada": false,
+    "workflowAndroid": {
+      "run": 48588512445,
+      "commit": "ee3af4202a1748d7822dab6844318973b92dfe27",
+      "estado": "Iniciado, no confirma instalación"
+    },
+    "navegador": "Una única candidata pasó relieve/dirección, Corcel, oleadas aliadas, tres rangos de Tritón con aro nivel 6, Rosa y Castillo.",
+    "evidencia": "respaldo/2026-12-10/control/integrada-25d/pruebas-navegador.log",
+    "limitacion": "No transferir confirmaciones nativas .364 a .365. Chile: loma y vistas localizadas; la casa con volumen solo en Villa de la Corona; no aplicado a cada aldea."
   }
 }
