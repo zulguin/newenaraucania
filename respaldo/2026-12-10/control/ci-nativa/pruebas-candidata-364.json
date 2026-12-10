@@ -551,5 +551,36 @@
     "navegador": "Una única candidata pasó relieve/dirección, Corcel, oleadas aliadas, tres rangos de Tritón con aro nivel 6, Rosa y Castillo.",
     "evidencia": "respaldo/2026-12-10/control/integrada-25d/pruebas-navegador.log",
     "limitacion": "No transferir confirmaciones nativas .364 a .365. Chile: loma y vistas localizadas; la casa con volumen solo en Villa de la Corona; no aplicado a cada aldea."
+  },
+  "candidataHudCamaras": {
+    "version": "317.18.366",
+    "sha256": "954a1677aa894f6768df523bb85657f9c5a07d1afe8fc1a9dad076c49da41528",
+    "publicada": false,
+    "android": {
+      "run": 48591634508,
+      "estado": "en prueba"
+    },
+    "windows": {
+      "run": 48591641321,
+      "estado": "en prueba"
+    },
+    "navegador": {
+      "resoluciones": [
+        "568×320",
+        "640×360",
+        "812×375"
+      ],
+      "toqueMinPx": 44,
+      "solapamientos": false,
+      "minimapaAbreMapa": true,
+      "planosDesactivables": true,
+      "preferenciaPersiste": true
+    },
+    "pendientes": [
+      "Verificación nativa de esta huella",
+      "Campaña: Aljibe y Ciudadela, cotejo de premios y contenido clásico",
+      "Multijugador real",
+      "Paridad de paquete web/iPhone/itch.io y revisión previa"
+    ]
   }
 }
