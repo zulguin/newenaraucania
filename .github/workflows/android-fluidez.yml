@@ -1,0 +1,47 @@
+name: Comparar fluidez Android de Newen (solo QA)
+run-name: Fluidez Android en la misma escena · antes y después
+on:
+  push:
+    branches: [respaldo/newen-2p5d-2026-12-10]
+    paths:
+      - .github/workflows/android-fluidez-qa.yml
+      - respaldo/2026-12-10/control/android-fluidez/**
+permissions:
+  contents: read
+jobs:
+  prueba:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preparar APK aislada y verificar fuente
+        run: |
+          python3 -m pip install --break-system-packages Pillow==13.0.0
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          bash respaldo/2026-12-10/control/android-fluidez/armar.sh
+      - name: Habilitar aceleración del emulador
+        run: sudo chmod 666 /dev/kvm
+      - name: Abrir el WebView y probar gestos táctiles
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash respaldo/2026-12-10/control/android-fluidez/comparar.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: informe-fluidez-android
+          if-no-files-found: ignore
+          path: |
+            out-vitral/informe-base.json
+            out-vitral/informe-opt.json
+            out-vitral/candidate-sha.txt
+            out-vitral/candidate-opt-sha.txt
+
