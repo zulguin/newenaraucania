@@ -446,6 +446,31 @@
     "commit": "532b3a6ee1b6d570acdb60d8f0042567045c46a1",
     "run": 48583741340,
     "estado": "en ejecución",
-    "cambio": "Mismo APK y renderizador. Espera a que arranque el juego y sus controles; registra por separado verificación de almacenamiento, selector clásico y HUD, con detalle del error."
+    "cambio": "Mismo APK y renderizador. Espera a que arranque el juego y sus controles; registra por separado verificación de almacenamiento, selector clásico y HUD, con detalle del error.",
+    "regresionSeparadaChromium": {
+      "archivo": "HTML exacto .364 (huella candidata)",
+      "resultado": {
+        "passed": true,
+        "classicLevels": [
+          "Nv. 27",
+          "Nv. 42"
+        ],
+        "restoredRegular": "Nv. 19",
+        "originalsByteExact": true,
+        "archiveByteExact": true,
+        "persistsOnReload": true,
+        "unknownClassBlocked": true,
+        "coins": 364,
+        "materials": {
+          "madera": 42,
+          "piedra": 7,
+          "maqui": 4
+        },
+        "campingEquipUnequip": true,
+        "chaloWins": 2,
+        "androidInstalled": false
+      },
+      "limite": "No verifica la sobreinstalación de APK ni WebView del teléfono."
+    }
   }
 }
