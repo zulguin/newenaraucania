@@ -1,3 +1,0 @@
-# Prueba privada de actualización
-
-La web .360 mantiene nivel, XP, botín, victorias y progreso narrativo al cargar la candidata, con la misma URL local. Cuando se simula un guardado clásico con la estructura de la .355, la candidata no toca el guardado antiguo, pero no lo carga y muestra nivel 1. La versión .355 guarda perfiles en `newen_characters_v1` y `newen_character_v1_{id}`, con espejo `newen_survival_v7`. Hace falta una migración que deje todos los originales intactos y valide continuidad por personaje; no subir con este resultado. La ejecución en Chromium no instala APK ni sustituye la prueba de una APK firmada sobre una instalación existente.

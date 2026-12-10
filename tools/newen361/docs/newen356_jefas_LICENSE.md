@@ -1,1 +1,0 @@
-Los fotogramas de la Guardiana de la Feria y la Hechicera del Mercado provienen de las dos láminas de diseño 2D aportadas por Erik para este piloto. No se redistribuye ningún modelo 3D provisional de las jefas.

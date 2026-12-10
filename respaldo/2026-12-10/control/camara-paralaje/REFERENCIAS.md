@@ -1,6 +1,0 @@
-# Planos breves en Newen 2.5D
-Base: candidata integrada .365. La prueba activa `?planos=1`; sin ese parámetro la cámara habitual queda intacta. También respeta la preferencia por movimiento reducido, no se activa en modo online ni sustituye la cinemática pirata.
-- Villa: pequeño desplazamiento lateral y descenso, aprovechando la diferencia de profundidad entre casas, primer plano y fondo. No se incorporó arte externo.
-- Jefe: alejamiento corto que abre el encuadre al entrar en combate. El jugador conserva control y la cámara vuelve al encuadre estándar.
-- Referencia: [desglose de Bridgebourn y Songs of Conquest por Pere Gamedev](https://www.tiktok.com/@peregamedev/video/7662044625221258529?_r=1&_t=ZS-9C7BT1VlYEE).
-- El [video de Azuy](https://www.tiktok.com/@azuy_4/video/7561556835145190664?_r=1&_t=ZS-9C7BYrjNJ16) muestra tres herramientas. [Interface In Game](https://interfaceingame.com/) sirve para comparar HUD y mapas, no copiar su arte. [jsfxr](https://sfxr.me/) para señales de interfaz y efectos cortos. [Mixamo](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) para preparar animaciones de humanoides y exportarlas a sprites, no para un corcel o dragón. No se importó ninguna dependencia ni se subió arte del juego a esas webs.

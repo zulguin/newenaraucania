@@ -1,5 +1,0 @@
-NEWEN SURVIVAL 317.18.361 · BETA
-Extrae el ZIP y abre index.html en un navegador con WebGL. No requiere conexión.
-Versión 2.5D de Newen Survival. Las mejoras no cambian el daño ni las reglas.
-Referencia de poses: Quaternius Universal Animation Library 2, licencia CC0 1.0.
-https://quaternius.com/packs/universalanimationlibrary2.html

@@ -1,9 +1,0 @@
-{"dungeon":"dungeon-submundo","invocations":1,"allies":[{"name":"Guardia de la galería","hp":7,"hits":1},{"name":"Soldado de la expedición","hp":7,"hits":1}]}
-{"dungeon":"dungeon-submundo","stage":1,"enemies":3,"stats":[12,3,3]}
-{"dungeon":"dungeon-submundo","stage":2,"enemies":3,"stats":[9,7,10]}
-{"dungeon":"dungeon-submundo","stage":3,"enemies":2,"stats":[15,12]}
-{"dungeon":"dungeon-elite","invocations":1,"allies":[{"name":"Guardia de la galería","hp":8,"hits":1},{"name":"Soldado de la expedición","hp":7,"hits":1}]}
-{"dungeon":"dungeon-elite","stage":1,"enemies":3,"stats":[42,13,13]}
-{"dungeon":"dungeon-elite","stage":2,"enemies":3,"stats":[38,38,38]}
-{"dungeon":"dungeon-elite","stage":3,"enemies":3,"stats":[67,42,13]}
-{"passed":true,"wonAndReturned":2,"classicDrops":10,"alliedCombatVerified":true,"dropsPersistAfterReload":true,"manualLeaveDidNotIncrement":true,"lanes":["submundo/Normal","elite/Infierno"],"limitations":["fixture coloca al jugador en portales","no valida equipamiento visual ni cruce de facciones","sin APK"]}

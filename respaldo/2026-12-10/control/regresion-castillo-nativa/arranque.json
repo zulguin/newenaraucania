@@ -1,9 +1,0 @@
-{
-  "entrypoints_passed": [
-    "Android (HTTP local)",
-    "Windows (archivo local)"
-  ],
-  "marker": "prueba-privada-pachamama-sobre-317.18.362",
-  "no_other_camera_button": true,
-  "native_install_tested": false
-}

@@ -1,8 +1,0 @@
-.teamOnlineBox{border:1px solid #745939;border-radius:.7rem;padding:.55rem .65rem;margin:.5rem 0;color:#ffeaca}
-.teamOnlineActions{display:flex;align-items:center;gap:.42rem;flex-wrap:wrap;margin:.25rem 0}
-.teamInviteLabel{display:flex!important;align-items:center;gap:.35rem;margin:0!important}
-#teamInvite{width:6.3rem;text-transform:uppercase;border-radius:.35rem;padding:.33rem;color:#fff0d6;background:#241d20}
-#teamCode{font-weight:900;letter-spacing:.14em;color:#ffe4a5}
-#teamOnlineStatus{font-size:.78rem;margin:.3rem 0;line-height:1.35}
-#teamOnlineBox button{padding:.3rem .48rem}
-.newenNetworkArena #practiceAgain{display:none!important}

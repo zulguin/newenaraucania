@@ -1,9 +1,0 @@
-NEWEN SURVIVAL 317.18.356 · PRUEBA PRIVADA
-Extrae y abre index.html con un navegador que tenga WebGL. No necesita internet.
-En el selector se mantiene la música original del inicio. Toca Entrar al mundo.
-La música del viaje cambia al llegar a otra zona. En Mapas → Música ambiental se puede
-regular o apagar sin quitar los sonidos de combate.
-Los quince temas ambientales son composiciones originales del proyecto. No reproducen
-cantos ceremoniales ni usan grabaciones de canciones.
-Ver con equipo solo cambia la vista previa. Abre Equipo → Skins dentro del mundo para equipar.
-Esto es una prueba web privada, no un instalador. No reemplaza la campaña clásica ni copia sus guardados.

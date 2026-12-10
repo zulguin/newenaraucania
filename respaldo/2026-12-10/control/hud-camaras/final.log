@@ -1,4 +1,0 @@
-{"width":640,"height":360,"minTouch":[46.078125,51],"mini":[96,58],"noOverlap":true}
-{"width":812,"height":375,"minTouch":[54,51],"mini":[121.796875,73.578125],"noOverlap":true}
-{"width":568,"height":320,"minTouch":[44,51],"mini":[96,58],"noOverlap":true}
-{"passed":true,"hudLayouts":3,"miniKeyboardOpensRoutes":true,"cameraDefault":true,"offPersisted":true,"androidNative":false}
