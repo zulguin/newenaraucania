@@ -1,0 +1,121 @@
+name: Newen · Validar actualización Android (sin publicar)
+on:
+  push:
+    branches: ['respaldo/newen-2p5d-2026-12-10']
+    paths: ['.github/workflows/newen-qa-no-publicar.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: newen-qa-sobreinstalacion-android
+  cancel-in-progress: false
+
+jobs:
+  android:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/respaldo/newen-2p5d-2026-12-10'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      ARCHIVE: respaldo/2026-12-10
+      SOURCE_SHA: a5a682795972f6ae6493bc7529ec3dca258c879ca4a58731c1a5218ea33a62b8
+      MARKER: prueba-privada-pachamama-sobre-317.18.362
+      BUILD_VERSION: 317.18.363
+      BRAND_TOOLS_REF: 45ed4b0163aa8709b885a7bbf78ce09f69f3ee83
+      DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
+      OFFICIAL_CERT: b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reconstruir el juego byte por byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v zstd || sudo apt-get install -y zstd
+          mkdir -p qa/descargas qa/herramientas
+          curl -fLsS --retry 3 "$DOWNLOAD/v317.18.359/Newen_Survival_317.18.359_Web.zip" -o qa/descargas/base359.zip
+          curl -fLsS --retry 3 "$DOWNLOAD/v317.18.355/Newen-Araucania-317.18.355-beta-debug.apk" -o qa/descargas/old355.apk
+          curl -fLsS --retry 3 "$DOWNLOAD/v317.18.360/Newen-Araucania-317.18.360-beta-debug.apk" -o qa/descargas/old360.apk
+          curl -fLsS --retry 3 "$DOWNLOAD/v316.0.0/Newen_Araucania_V316_Beta_Proyecto.zip" -o qa/descargas/native.zip
+          echo 'b7d09bce79a51fa396473b53761473479be2f43db7712665904f43e5025930cf  qa/descargas/old360.apk' | sha256sum -c
+          bash "$ARCHIVE/control/ci-nativa/reconstruir_candidata.sh" qa/descargas/base359.zip qa/descargas/old355.apk qa/index.html
+          for f in newen361/prepare_fixed_android.py newen361/apply-brand.py newen361/newen-icon.png.b64 prepare_v317.py; do
+            curl -fLsS --retry 3 "https://raw.githubusercontent.com/zulguin/newenaraucania/$BRAND_TOOLS_REF/tools/$f" -o "qa/herramientas/${f##*/}"
+          done
+          python -m pip install --disable-pip-version-check Pillow
+          python qa/herramientas/prepare_fixed_android.py --base qa/descargas/native.zip --output qa/proyecto --payload qa/index.html --sha256 "$SOURCE_SHA" --marker "$MARKER" --version "$BUILD_VERSION"
+          cd qa/proyecto
+          npm install --no-audit --no-fund --ignore-scripts --save-exact @capacitor/cli@8.6.3 @capacitor/core@8.6.3 @capacitor/android@8.6.3
+          npx cap add android
+          npx cap sync android
+          python ../herramientas/apply-brand.py . android
+          python ../herramientas/prepare_v317.py --android "v$BUILD_VERSION"
+      - name: Preparar entorno Android de pruebas
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$SDK" "build-tools;36.0.0" "platforms;android-36" "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64"
+          echo "KERNEL==\"kvm\", GROUP=\"kvm\", MODE=\"0666\", OPTIONS+=\"static_node=kvm\"" | sudo tee /etc/udev/rules.d/99-qa-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Firmar de manera efímera y cotejar el certificado oficial
+        env:
+          OFFICIAL_BUILD_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$OFFICIAL_BUILD_KEY" || { echo 'La firma oficial no está habilitada para esta rama.'; exit 1; }
+          install -d -m 700 "$HOME/.android"
+          key="$HOME/.android/debug.keystore"
+          test ! -e "$key"
+          trap 'rm -f -- "$key"' EXIT
+          umask 077
+          printf %s "$OFFICIAL_BUILD_KEY" | base64 -d > "$key"
+          unset OFFICIAL_BUILD_KEY
+          test "$(keytool -exportcert -keystore "$key" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)" = "$OFFICIAL_CERT"
+          cd qa/proyecto/android
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --no-parallel --max-workers=2
+      - name: Verificar APK y sobreinstalar en dos emuladores desechables
+        shell: bash
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          emulator="$ANDROID_HOME/emulator/emulator"
+          avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          candidate="$PWD/qa/proyecto/android/app/build/outputs/apk/debug/app-debug.apk"
+          python "$ARCHIVE/control/preparacion-nativa/verificar_apk_nativa.py" "$candidate" "$bt" "$BUILD_VERSION" "$SOURCE_SHA" --staged-res qa/proyecto/android/app/src/main/res
+          pid=""
+          trap 'if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi' EXIT
+          for lane in clasica dos5; do
+            old=qa/descargas/old355.apk; [[ "$lane" != dos5 ]] || old=qa/descargas/old360.apk
+            name="qa_newen_$lane"
+            echo no | "$avdmanager" create avd -n "$name" -k "system-images;android-34;google_apis;x86_64" -d pixel
+            "$emulator" -avd "$name" -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"qa/$lane-emulator.log" 2>&1 &
+            pid=$!
+            timeout 260 "$adb" -s emulator-5554 wait-for-device
+            for i in $(seq 1 95); do
+              [[ "$("$adb" -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" != 1 ]] || break
+              sleep 3
+            done
+            node "$ARCHIVE/control/preparacion-nativa/probar_actualizacion_emulador.cjs" "$adb" "$bt/aapt2" "$bt/apksigner" emulator-5554 "$old" "$candidate" "$lane" "$MARKER"
+            "$adb" -s emulator-5554 emu kill
+            wait "$pid" || true
+            pid=""
+          done
+          echo 'Comprobación firmada de las dos actualizaciones de Android terminada. No se adjuntó ni publicó ningún APK.' >> "$GITHUB_STEP_SUMMARY"
