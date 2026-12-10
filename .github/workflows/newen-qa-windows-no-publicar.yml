@@ -24,6 +24,7 @@ jobs:
       BRAND_TOOLS_REF: 45ed4b0163aa8709b885a7bbf78ce09f69f3ee83
       DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
       NEWEN_PYTHON: python
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
         with:
