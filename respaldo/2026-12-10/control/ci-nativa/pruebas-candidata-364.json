@@ -1,9 +1,9 @@
 {
   "candidateSHA": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
   "version": "317.18.364",
-  "androidRun": 48558591137,
+  "androidRun": 48563331088,
   "windowsRun": 48555834912,
-  "state": "Windows verificado. Android pendiente en dos bases.",
+  "state": "Windows verificado. Ambas migraciones Android en una prueba con WebView reciente.",
   "published": false,
   "windows": {
     "installedOver": "317.18.360",
@@ -32,7 +32,29 @@
         "317.18.355",
         "317.18.360"
       ],
-      "reason": "Validación de persistencia previa y de actualización, por separado."
+      "reason": "Validación de persistencia previa y de actualización, por separado.",
+      "result": {
+        "clasica": {
+          "persistedBaseline": true,
+          "installedOver": true,
+          "candidateLoadedAndSaveVerified": false,
+          "blockedAt": "El canal de diagnóstico agotó plazo antes de verificar el juego ya instalado."
+        },
+        "dos5": {
+          "installedBaseline": true,
+          "installedOver": false,
+          "blockedAt": "El diagnóstico no esperó a la ruta real /modo-25d/index.html y no observó el selector."
+        }
+      }
+    },
+    {
+      "run": 48563331088,
+      "bases": [
+        "317.18.355",
+        "317.18.360"
+      ],
+      "reason": "WebView API 35, espera al destino real de la beta, red deshabilitada en dispositivo desechable y verificación explícita por fases.",
+      "state": "en curso al comprobar"
     }
   ],
   "remaining": [
@@ -74,13 +96,13 @@
         "id": "android-clasico",
         "paso": "Android: actualiza sobre .355 y conserva la partida",
         "verificado": false,
-        "evidencia": "48558591137"
+        "evidencia": "48563331088"
       },
       {
         "id": "android-beta",
         "paso": "Android: actualiza sobre .360 y conserva la partida",
         "verificado": false,
-        "evidencia": "48558591137"
+        "evidencia": "48563331088"
       },
       {
         "id": "campana",
