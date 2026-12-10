@@ -11,7 +11,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function run(cmd,args,timeout=20000) {
   return execFileSync(cmd,args,{encoding:'utf8',timeout}).trim();
 }
-function device(...args) {return run(adb,['-s',serial,...args],180000);}
+function device(...args) {
+  const deadline=args[0]==='install'?150000:args[1]==='am'&&args[2]==='start'?25000:5000;
+  return run(adb,['-s',serial,...args],deadline);
+}
+function phase(name,details={}) {
+  console.log(JSON.stringify({lane,phase:name,...details}));
+}
 function identify(path) {
   const [header]=run(aapt,['dump','badging',path]).split('\n');
   const match=/^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'/.exec(header);
@@ -21,15 +27,23 @@ function identify(path) {
   assert.deepEqual(pins,[PIN],'No tiene la firma oficial de Newen');
   return {code:+match[2],name:match[3]};
 }
-async function until(fn, reason) {
-  for(let i=0;i<220;i++){let value;try{value=await fn();} catch{} if(value)return value;await sleep(300);}
-  throw Error(reason);
+async function until(fn, reason, budget=95000) {
+  const end=Date.now()+budget;
+  let last;
+  do {
+    try {const value=await fn(); if(value)return value;} catch(error){last=error;}
+    if(Date.now()<end)await sleep(300);
+  } while(Date.now()<end);
+  throw Error(reason+(last?' :: '+last.message:''));
 }
-async function withWebView(callback, expectedPath=null) {
-  device('shell','am','start','-W','-n',APP+'/.MainActivity');
+async function withWebView(callback, expectedPath=null, pass) {
+  phase('launch-webview',{pass,expectedPath});
+  device('shell','am','start','-n',APP+'/.MainActivity');
   const pid=await until(()=>device('shell','pidof',APP).split(/\s+/)[0],'Newen no inició');
+  phase('app-pid',{pass,pid});
   const socket='webview_devtools_remote_'+pid;
   await until(()=>device('shell','cat','/proc/net/unix').includes('@'+socket),'WebView de la APK de pruebas no ofrece DevTools');
+  phase('devtools-socket',{pass});
   const forwarded=device('forward','tcp:0','localabstract:'+socket);
   let ws;
   try {
@@ -37,15 +51,22 @@ async function withWebView(callback, expectedPath=null) {
       const list=await (await fetch('http://127.0.0.1:'+forwarded+'/json/list',{signal:AbortSignal.timeout(2000)})).json();
       return list.find(t=>t.type==='page' && /^https?:\/\/localhost(?:\/|:)/.test(t.url) && (!expectedPath || new URL(t.url).pathname===expectedPath));
     },'No se encontró la página local esperada: '+(expectedPath||'/'));
+    phase('devtools-tab',{pass,path:new URL(tab.url).pathname});
     ws=new WebSocket(tab.webSocketDebuggerUrl);
-    await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject});
+    await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('CDP: handshake sin respuesta')),8000);
+      ws.onopen=()=>{clearTimeout(timer);resolve();};
+      ws.onerror=()=>{clearTimeout(timer);reject(Error('CDP: conexión fallida'));};
+      ws.onclose=()=>{clearTimeout(timer);reject(Error('CDP: se cerró antes de responder'));};
+    });
+    phase('devtools-open',{pass});
     let id=0;
     const pending=new Map();
     ws.onmessage=({data})=>{const msg=JSON.parse(data);const finish=pending.get(msg.id);if(finish){pending.delete(msg.id);finish(msg);}};
     function send(method,params={}) {
       return new Promise((resolve,reject)=>{
         const key=++id;
-        const timer=setTimeout(()=>{pending.delete(key);reject(Error(method+': sin respuesta'));},20000);
+        const timer=setTimeout(()=>{pending.delete(key);reject(Error(method+': sin respuesta'));},4500);
         pending.set(key,msg=>{clearTimeout(timer);msg.error?reject(Error(msg.error.message)):resolve(msg.result);});
         ws.send(JSON.stringify({id:key,method,params}));
       });
@@ -56,10 +77,11 @@ async function withWebView(callback, expectedPath=null) {
       return r.result.value;
     };
     await until(()=>ev('document.readyState==="complete" && location.hostname==="localhost"'),'Newen no cargó en origen local');
+    phase('document-ready',{pass});
     return await callback(ev);
   } finally {
-    ws?.close();
-    device('forward','--remove','tcp:'+forwarded);
+    try {ws?.close();} catch{}
+    try {device('forward','--remove','tcp:'+forwarded);} catch(error){phase('forward-cleanup-failed',{pass,reason:error.message});}
   }
 }
 async function enter(ev,level) {
@@ -91,7 +113,7 @@ async function main() {
     assert.ok(await ev(`(()=>{for(const [k,v] of Object.entries(${JSON.stringify(fixture)}))localStorage.setItem(k,v);return true})()`));
     for(const [k,v] of Object.entries(fixture)) assert.equal(await ev('localStorage.getItem('+JSON.stringify(k)+')'),v,'El perfil sintético no quedó escrito');
     return ev('location.origin');
-  },previousPath);
+  },previousPath,'baseline-write');
   console.log(JSON.stringify({lane,phase:'fixture-written',origin}));
   // Background the Activity and let WebView finish asynchronous localStorage writes.
   device('shell','input','keyevent','KEYCODE_HOME');
@@ -101,7 +123,7 @@ async function main() {
     assert.equal(await ev('location.origin'),origin,'La versión anterior cambió de origen al reiniciar');
     for(const [k,v] of Object.entries(fixture)) assert.equal(await ev('localStorage.getItem('+JSON.stringify(k)+')'),v,'El WebView anterior no guardó el perfil de prueba');
     if(lane==='dos5') await enter(ev,19);
-  },previousPath);
+  },previousPath,'baseline-reopen');
   console.log(JSON.stringify({lane,phase:'baseline-persisted',origin}));
   device('shell','am','force-stop',APP);
   assert.match(device('install','-r',candidate),/Success/);
@@ -123,7 +145,7 @@ async function main() {
       assert.equal(progress.loot.fixture.name,'Objeto QA');
       assert.equal(progress.wins.fixture,2);
     }
-  });
+  },null,'candidate-reopen');
   console.log(JSON.stringify({passed:true,lane,old:old.name,next:next.name,installOver:true,officialSignature:true,originalRecordsIntact:true,origin},null,2));
 }
-main().catch(e=>{console.error(e.message);process.exitCode=1;});
+main().catch(e=>{console.error(JSON.stringify({lane,passed:false,error:e.message}));process.exit(1);});
