@@ -1,0 +1,9 @@
+# Recompensas de arena: candidato posterior a .370
+La .370 no cambia. Este prototipo guarda los premios de práctica en una clave nueva, separada de la partida de campaña.
+
+- CPU: +3 tickets por victoria; derrota, empate y salir no premian. Las victorias contra bots no alimentan la racha PvP.
+- PvP: regla preparada de +10 base; victorias 1–3 ×1, 4–5 ×2, 6–10 ×3, 11 en adelante ×8. Derrota o empate corta la racha. No se emiten tickets desde las salas P2P. Pendiente un servicio de partidas autenticadas: debe decidir el ganador, garantizar un único pago por partida/jugador, validar que los rivales sean humanos y no confiar en un dato generado por el navegador. Guardado local de CPU no se puede migrar como saldo verificado.
+- Tres monturas elegibles por separado a 3.000 tickets cada una: Puma Espectral, Dragón Espectral y Caballo Fantasma. Se usan fuera de arena. Arte adaptado de texturas existentes de Newen, con piezas originales, perfiles y reflejos inspirados en las referencias del usuario. No se incluyen las imágenes de las tarjetas, marcas de agua ni dibujos externos. La montura conserva el atlas y las poses base.
+- Tres tintes de mazmorra (Látigo de Lava, armas del Castillo y del Subsuelo), 500 tickets cada uno como precio provisional de prueba. Solo cambian color del arma compatible ya obtenida; no añaden equipo ni estadísticas. Los tintes de prueba se ven en campaña y aún no se replican online.
+- `node --test reglas.test.cjs`: rachas 3/4/6/10/11, sin duplicados, saldos y canje único.
+- `python parche.py index-370.html index-qa.html --qa`, luego `node probar.cjs .` con Playwright: el menú muestra premios, el resultado de CPU da 3, no se duplica; canjes, selección de monturas, texturas y recarga persistente. `SHOT=tienda.jpg` añade capturas montado sin distribuir el fixture. Omite `--qa` en el candidato real.

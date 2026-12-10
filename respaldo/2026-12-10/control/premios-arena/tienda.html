@@ -1,0 +1,17 @@
+<dialog id="arenaPrizePanel" aria-labelledby="arenaPrizeTitle">
+ <div class="arenaPrizeHead"><div><small>ARENAS · RECOMPENSAS</small><h2 id="arenaPrizeTitle">Premios de victoria</h2></div><strong id="arenaPrizeBalance">0 🎫</strong></div>
+ <p>Gana <b>3 tickets</b> por victoria contra bots. Los canjes de esta prueba se guardan en este dispositivo.</p>
+ <p class="arenaPrizeFuture">Próximamente: PvP verificado, 10 por victoria. Rachas: desde 4 ×2, desde 6 ×3 y desde 11 ×8. Los bots no cuentan para esa racha.</p>
+ <div id="arenaPrizeList"></div>
+ <p id="arenaPrizeNote" role="status"></p>
+ <form method="dialog"><button>Cerrar premios</button></form>
+</dialog>
+<style>
+#arenaPrizePanel{box-sizing:border-box;width:min(700px,96vw);max-height:90vh;overflow:auto;padding:16px;background:#111d24;color:#faf0d5;border:1px solid #a7d9d880;border-radius:13px;z-index:50}
+#arenaPrizePanel::backdrop{background:#0c1019bf} #arenaPrizePanel p{margin:9px 0;line-height:1.36}
+.arenaPrizeHead{display:flex;gap:14px;justify-content:space-between;align-items:center}.arenaPrizeHead h2{margin:3px 0}.arenaPrizeHead small{letter-spacing:.13em;color:#a8e1d5}
+#arenaPrizeBalance{background:#383042;padding:8px 12px;border-radius:14px;white-space:nowrap}
+.arenaPrizeFuture{font-size:.85em;color:#bed0da} #arenaPrizeList{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-top:12px}
+.arenaPrizeCard{min-width:0;display:flex;flex-direction:column;gap:5px;border:1px solid #d1e1ed43;border-top:2px solid var(--tinta);padding:8px;border-radius:8px;background:#24303a}
+.arenaPrizeCard small{flex:1;color:#cbd6dc} .arenaPrizeCard button[disabled]{opacity:.55} #arenaPrizeNote{min-height:1em} #arenaPrizePanel form{margin:0}
+</style>
