@@ -9,6 +9,8 @@ jobs:
   verify:
     if: github.repository == 'zulguin/newenaraucania'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     timeout-minutes: 18
     env:
       DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
@@ -22,20 +24,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reconstruir la beta aprobada
+      - name: Descargar el ZIP web exacto del borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          command -v zstd || sudo apt-get install -y zstd
-          mkdir -p qa/descargas
-          curl -fLsS --retry 3 "$DOWNLOAD/v317.18.359/Newen_Survival_317.18.359_Web.zip" -o qa/descargas/base359.zip
-          curl -fLsS --retry 3 "$DOWNLOAD/v317.18.355/Newen-Araucania-317.18.355-beta-debug.apk" -o qa/descargas/old355.apk
-
-
-
-          bash "$ARCHIVE/control/ci-nativa/reconstruir_candidata_topo.sh" qa/descargas/base359.zip qa/descargas/old355.apk qa/base364.html
-          python "$ARCHIVE/control/iconos-menu/ensamblar_iconos.py" qa/base364.html qa/descargas/old355.apk qa/index.html
-          echo "$SOURCE_SHA  qa/index.html" | sha256sum -c
+          tag=v317.18.367
+          pkg=Newen_Survival_317.18.367_Web.zip
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$pkg" --pattern "$pkg.sha256"
+          sha256sum -c "$pkg.sha256"
+          mkdir qa
+          unzip -q "$pkg" -d qa
+          echo 'b7160a0b7c011b678c977db0d03db128bbb76e687d886da41e85798b2214b38e  qa/index.html' | sha256sum -c -
       - name: Instalar navegadores y probar dos clientes por el servicio real
         shell: bash
         run: |
@@ -64,6 +66,8 @@ jobs:
           }
           (async()=>{
            const server=http.createServer((req,res)=>{
+            const asset=/^\/newen-media\/([a-f0-9]{64}\.(webp|mp3))$/.exec(req.url);
+            if(asset&&fs.existsSync('qa'+req.url)){res.writeHead(200,{'Content-Type':asset[2]==='webp'?'image/webp':'audio/mpeg'});fs.createReadStream('qa'+req.url).pipe(res);return;}
             if(req.url!=='/?test'){res.writeHead(404).end();return;}
             res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':fs.statSync('qa/index.html').size});
             fs.createReadStream('qa/index.html').pipe(res);
@@ -73,7 +77,7 @@ jobs:
            const ch=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
            const wk=await webkit.launch();
            try{
-            const c1=await ch.newContext({viewport:{width:1000,height:700}}),c2=await ch.newContext({viewport:{width:1080,height:720}});
+            const c1=await ch.newContext({viewport:{width:1000,height:700}}),c2=await ch.newContext({viewport:{width:812,height:375},hasTouch:true,isMobile:true});
             const p=await boot(c1,url),g=await boot(c2,url);
             for (const x of [p,g]){
              await x.locator('#menu').click();
@@ -94,10 +98,23 @@ jobs:
             assert.equal(a.roundId,b.roundId);assert.notEqual(a.localSeat,b.localSeat);
             const before=await p.evaluate(()=>NewenArenaTeams.snapshot());
             assert.equal(before.actors.length,2);assert.ok(before.actors.every(actor=>actor.remote));
-            await g.keyboard.down('w');await g.waitForTimeout(550);await g.keyboard.up('w');
-            await p.waitForFunction(({id,before})=>{const a=NewenArenaTeams.snapshot()?.actors.find(a=>a.id===id);return a && Math.hypot(a.x-before.x,a.z-before.z)>.07;},{id:b.localSeat,before:before.actors.find(x=>x.id===b.localSeat)},{timeout:8500});
-            console.log('PVP_ONLINE_EVIDENCE both browsers in one room and remote input on host');
-            const device=devices['iPhone 13 landscape']??{...devices['iPhone 13'],viewport:{width:844,height:390}};
+            console.log('PVP_CONNECTED two real clients, same round, two distinct seats and no bots');
+           const pad=await g.locator('#joystick').boundingBox();
+           assert.ok(pad&&pad.width>0,'El joystick del invitado no está visible');
+           const cd=await c2.newCDPSession(g),x=Math.round(pad.x+pad.width/2),z=Math.round(pad.y+pad.height/2);
+           await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:z,id:1}]});
+           for(let i=0;i<10;i++){
+            await cd.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+Math.round(pad.width*.30),y:z+(i%2),id:1}]});
+            await g.waitForTimeout(150);
+           }
+           await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+           const from=before.actors.find(x=>x.id===b.localSeat);
+           const after=await p.evaluate(()=>NewenArenaTeams.snapshot());
+           const seat=after?.actors.find(x=>x.id===b.localSeat);
+           console.log('PVP_MOTION',JSON.stringify({guestSeat:b.localSeat,from:[from.x,from.z],to:seat&&[seat.x,seat.z],hostTickAdvance:after?.at-before.at}));
+           assert.ok(seat && Math.hypot(seat.x-from.x,seat.z-from.z)>.07,'El movimiento del invitado no se refleja en el host');
+           console.log('PVP_ONLINE_EVIDENCE both browsers in one room and remote touch input on host');
+           const device=devices['iPhone 13 landscape']??{...devices['iPhone 13'],viewport:{width:844,height:390}};
             const wc=await wk.newContext(device);
             const wp=await boot(wc,url);
             await wp.locator('#menu').click();
