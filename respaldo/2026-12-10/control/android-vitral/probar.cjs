@@ -58,12 +58,15 @@ async function until(fn,message,attempts=90,gap=200){
    await k('testTopoVitals(100,0)');
   }
   const start=()=>e(`(()=>{window.runNewen=true;window.intervals=[];let p=performance.now();requestAnimationFrame(function frame(t){if(!window.runNewen)return;const dt=t-p;p=t;if(dt>0)window.intervals.push(dt);NewenWorldTour.tick(Math.max(0,Math.min(.045,dt/1000)),true);requestAnimationFrame(frame);});return true})()`);
-  const swipe=async (dx,dz,duration)=>{
+  const tick=(n)=>e(`(()=>{for(let i=0;i<${n};i++)NewenWorldTour.tick(1/60,i===${n}-1);return true})()`);
+  const swipe=async (dx,dz,n)=>{
    const b=await rectangle('joystick');assert.ok(b?.r>=20,JSON.stringify(b));
+   await e('window.qaJoy=[];for(const k of ["pointerdown","pointermove","pointerup"]){const o=document.getElementById("joystick");o.addEventListener(k,e=>window.qaJoy.push([k,e.pointerType,e.clientX,e.clientY]),{once:true});}true');
    await touch('touchStart',b.x,b.y);
-   await touch('touchMove',b.x+dx*26,b.y+dz*26);
-   await wait(duration);
-   await touch('touchEnd');
+   await touch('touchMove',b.x+dx*38,b.y+dz*38);
+   await until(()=>e('document.querySelector("#joystick > div").style.transform.length>0'), 'No llegó el gesto al joystick',20,50);
+   try {await tick(n);return await boss();}
+   finally {await touch('touchEnd');}
   };
   const out=[];
   for(const [hero,side] of [['b_f',2.3],['english_f',-2.3]]){
@@ -81,18 +84,24 @@ async function until(fn,message,attempts=90,gap=200){
    assert.ok(a.length>15,'Muestra insuficiente');a.sort((x,y)=>x-y);
    out.push({hero,hit:initial-f.life,screenSide,frames:{samples:a.length,p50Ms:a[Math.floor(a.length*.5)],p95Ms:a[Math.floor(a.length*.95)],long34:a.filter(x=>x>34).length},fx,enemyFx:m});
    // Separate clean trial: start within the cone, then leave it with a real touch gesture.
-   let dodged=false;
+   let dodged=false;const attempts=[];
    for(const sign of [1,-1]){
-    await position(hero,side);await start();
-    const warning=await until(async()=>{const b=await boss();return b?.inside&&b.shape==='fan'?b:null},'Sin aviso para esquivar');
-    await swipe(warning.perp[0]*sign,warning.perp[1]*sign,470);
-    const end=await boss();
-    if(Math.hypot(end.x-warning.x,end.z-warning.z)>.7&&(!end.inside||!end.shape)){
-     const clear=await until(async()=>{const b=await boss();return !b.shape?b:null},'El enemigo no terminó el ataque');
-     if(clear.hp===warning.hp){dodged=true;out.at(-1).dodge={distance:Math.hypot(end.x-warning.x,end.z-warning.z),hp:clear.hp};break;}
+    await position(hero,side);
+    await tick(3);
+    const warning=await boss();
+    assert.ok(warning?.inside&&warning.shape==='fan',JSON.stringify(warning));
+    const end=await swipe(warning.perp[0]*sign,warning.perp[1]*sign,35);
+    const distance=Math.hypot(end.x-warning.x,end.z-warning.z);
+    const pointer=await e('window.qaJoy');
+    await tick(39);
+    const clear=await boss();
+    const attempt={sign,distance,before:warning,end,clear,pointer};attempts.push(attempt);
+    console.log(JSON.stringify({hero,attempt}));
+    if(distance>.7&&end.shape==='fan'&&!end.inside&&!clear.shape&&clear.hp===warning.hp&&pointer.some(x=>x[0]==='pointermove'&&x[1]==='touch')){
+      dodged=true;out.at(-1).dodge={distance,hp:clear.hp};break;
     }
    }
-   assert.ok(dodged,'No se pudo validar la esquiva táctil de '+hero);
+   assert.ok(dodged,'No se pudo validar la esquiva táctil de '+hero+' '+JSON.stringify(attempts));
   }
   await e('window.runNewen=false');
   assert.deepEqual(jsErrors,[]);
