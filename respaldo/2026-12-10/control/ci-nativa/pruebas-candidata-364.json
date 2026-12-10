@@ -387,11 +387,29 @@
   "androidRetry": {
     "commit": "59be8dad1dd647fe3344d03eb9f0b22678ac60df",
     "run": 48575541362,
-    "estado": "in_progress",
+    "estado": "Ambos trabajos fallaron antes de sobreinstalar. Los emuladores con SwiftShader se cerraron al abrir las versiones base.",
     "cambios": [
       "clásica y beta son trabajos independientes",
       "CDP y ADB con límites por operación, plazo real por fase y bitácora",
       "12 minutos por diagnóstico de línea, sin adjuntar APK"
-    ]
+    ],
+    "resultados": {
+      "dos5": {
+        "job": 149254912658,
+        "ultimaFase": "document-ready",
+        "error": "La beta anterior no abrió el selector; Android Emulator dejó de responder."
+      },
+      "clasica": {
+        "job": 149254913154,
+        "ultimaFase": "devtools-open",
+        "error": "La versión clásica no cargó; Android Emulator dejó de responder."
+      }
+    }
+  },
+  "androidRendererRetry": {
+    "commit": "c3d6cfa0385526b2bfc86fbc4cdfe076b5af9a0f",
+    "estado": "Pendiente de GitHub",
+    "cambio": "Cambiar SwiftShader a Mesa lavapipe (renderizador de software independiente) sin cambiar la APK ni las dos comprobaciones de guardados.",
+    "referencia": "https://developer.android.com/studio/run/emulator-acceleration"
   }
 }
