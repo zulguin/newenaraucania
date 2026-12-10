@@ -43,7 +43,7 @@ jobs:
           mkdir -p qa/descargas qa/herramientas
           curl -fLsS --retry 3 'https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-v1.5.7-win64.zip' -o qa/descargas/zstd.zip
           echo 'acb4e8111511749dc7a3ebedca9b04190e37a17afeb73f55d4425dbf0b90fad9  qa/descargas/zstd.zip' | sha256sum -c
-          unzip -qo qa/descargas/zstd.zip -d qa/herramientas
+          python -m zipfile -e qa/descargas/zstd.zip qa/herramientas
           export PATH="$PWD/qa/herramientas/zstd-v1.5.7-win64:$PATH"
           zstd --version
           curl -fLsS --retry 3 "$DOWNLOAD/v317.18.359/Newen_Survival_317.18.359_Web.zip" -o qa/descargas/base359.zip
