@@ -1,0 +1,14 @@
+{
+  "version": "317.18.362-prepublicacion-biobio-jinete",
+  "marker": "prueba-privada-pachamama-sobre-317.18.362",
+  "game_sha256": "f39cf908e6dfde13dbfc24e2c07df777f28b4f590ce0158eef446f7f60b4b87c",
+  "game_bytes": 102730301,
+  "hosted_sha256": "d819ce4a5e2fdf77af54b94aa8e68a54fbf3e01d76c552cee1750e10fc2912ea",
+  "hosted_gzip_bytes": 3363271,
+  "external_refs": 341,
+  "media_files": 336,
+  "music_files": 1,
+  "public_release": false,
+  "zip_bytes": 74861213,
+  "zip_sha256": "45f0b9cac831243fb5a4cd058e2a8e4423fb0554b2418c598af88ade7b0f5138"
+}
