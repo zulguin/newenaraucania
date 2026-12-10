@@ -1,0 +1,342 @@
+[
+  {
+    "file": "INVENTARIO_NEWEN.md",
+    "sha256": "0f0ffe985c674ee9600de19e2b4a309ea47c01d45257144ae695f0fbb8e53c7b",
+    "bytes": 9767
+  },
+  {
+    "file": "CONTROL_DE_SALIDA.md",
+    "sha256": "24191a8c04be1aae74435ee823ca7e15922bf930f7e478c425450bba9a0c7008",
+    "bytes": 1776
+  },
+  {
+    "file": "RECUPERAR_CLASICO.md",
+    "sha256": "76312a9c43c8517221189d1490a79142c2ec2c57d52eb673446ff0c43d562a14",
+    "bytes": 1376
+  },
+  {
+    "file": "previa/recuperar_previa.py",
+    "sha256": "cf9347d78ab9387411be26aaa934863ad1b1a76c85fbefde2765d3a2b347f202",
+    "bytes": 2179
+  },
+  {
+    "file": "previa/paridad-preview.json",
+    "sha256": "a01c89a000bd8a8e9a34cf54bc5e3a4063080c613c5afe4012467667f3402f18",
+    "bytes": 591
+  },
+  {
+    "file": "previa/paridad-preview.zst",
+    "sha256": "0418ed24897445a253e03855f049eaa258c7bf07473da9135ec61c9ffa6c24ff",
+    "bytes": 385665
+  },
+  {
+    "file": "control/qa-regiones-2.5d.json",
+    "sha256": "e8de1eb152958651c1c98b7abdddf02b8a40e2d4b2a62f628acc267209c07f89",
+    "bytes": 111672
+  },
+  {
+    "file": "control/qa-santuarios.json",
+    "sha256": "ec8176f5de2ec297e1f65ee640f1b355acc4e643e8b8903a451b4ec948263835",
+    "bytes": 127
+  },
+  {
+    "file": "control/prueba-combinada.json",
+    "sha256": "f579cb88c3625db6ae4c21b308b2d1807bc15a9599520a00d6684269ed1e96b3",
+    "bytes": 264
+  },
+  {
+    "file": "control/qa-peerjs.json",
+    "sha256": "9d461fa81ea450921aee83e92133c095bb965820fbbb519ea56907046b177d7f",
+    "bytes": 439
+  },
+  {
+    "file": "codigo/brand/newen-favicon.png",
+    "sha256": "3729b25efe8adc2073ba2e35f65e55a1fe775e1f60cae97a9ce9c1955da40caf",
+    "bytes": 3067
+  },
+  {
+    "file": "codigo/arena/squad.js",
+    "sha256": "b76758fd6f2edba88391e039b1851ca86abe95e1097ee8e71d06f215d5ea6deb",
+    "bytes": 29198
+  },
+  {
+    "file": "codigo/arena/squad.css",
+    "sha256": "db75d847e50df8fc762f6d478502a76b9a999613ca2c98a98941ab57865c0b1b",
+    "bytes": 442
+  },
+  {
+    "file": "codigo/arena/patch.py",
+    "sha256": "2687e659cf998928ddce4cf53b1aa6ddcf21da2e8c7907018bde8679b80bfc32",
+    "bytes": 5076
+  },
+  {
+    "file": "codigo/arena/README.md",
+    "sha256": "f5c2bc04c7919e9a2123d18d238449a26f814c7523507f883db233b83aea826e",
+    "bytes": 3813
+  },
+  {
+    "file": "codigo/arena/check.cjs",
+    "sha256": "2350802515443dc21c2b1e3c1b381a9948753bc2925a065e1783762d96f1d2c4",
+    "bytes": 4914
+  },
+  {
+    "file": "codigo/arena/check-results.json",
+    "sha256": "264a93c59dfecff0066059dd57a9103bc9e66f5a045474c1c047d6868ef1baa9",
+    "bytes": 6551
+  },
+  {
+    "file": "codigo/online/room.js",
+    "sha256": "3bd7e940adde2240837710cdac054d3797c12ef31aeb580e77ff9ffc920b1d57",
+    "bytes": 9940
+  },
+  {
+    "file": "codigo/online/controls.js",
+    "sha256": "3d105df88b075cef87522090035c1ee7b69ebaac529ad2e66b4241b66b87360f",
+    "bytes": 3448
+  },
+  {
+    "file": "codigo/online/controls.css",
+    "sha256": "734fe072869bae4fe2b1c5eefe57aeb7a32ce30296968874e372891214a07d70",
+    "bytes": 648
+  },
+  {
+    "file": "codigo/online/controls.html",
+    "sha256": "86a03d54504b7eed1676b298bd206cb567a1b473110fd1a55d7074f5e11f67bb",
+    "bytes": 892
+  },
+  {
+    "file": "codigo/online/patch.py",
+    "sha256": "8d4c01dd58453cb82a31b52cd4e4b806c97b6e0ccef96dd7a4616a13119717f1",
+    "bytes": 516
+  },
+  {
+    "file": "codigo/online/test.mjs",
+    "sha256": "72a2fd0d5c74ea3189b6532f888d48a6ef9f848debf65652af17b5d9786ab576",
+    "bytes": 3342
+  },
+  {
+    "file": "codigo/online/peer-check.cjs",
+    "sha256": "fa7ee28c9660a3d9df100a53d270296cbb3ce834accabfaa8e95fe3c6efd5157",
+    "bytes": 2854
+  },
+  {
+    "file": "codigo/ranking/board.js",
+    "sha256": "207eb577ddaec6b1084f094ec053ceff94337b13d11a9f98b8a948bec44a3370",
+    "bytes": 6404
+  },
+  {
+    "file": "codigo/ranking/board.css",
+    "sha256": "966d582cb7c3e438181765938af72bbf9de503156d834fdc83ce0af29c283608",
+    "bytes": 1122
+  },
+  {
+    "file": "codigo/ranking/board.html",
+    "sha256": "edd9d92f25ec33479b54e578b3a69207a8c3a16a832963cfebce2b5d71ebe835",
+    "bytes": 768
+  },
+  {
+    "file": "codigo/ranking/patch.py",
+    "sha256": "a13d96ec37146c6971606ae858b4a4ae5b88a76cdb9e9742e1ba8b145397abce",
+    "bytes": 1038
+  },
+  {
+    "file": "codigo/ranking/README.md",
+    "sha256": "09e97df86e42db72f8afbea109de85c5311ffd0a2f0eb7d00bd19da0d2e2ca90",
+    "bytes": 1380
+  },
+  {
+    "file": "codigo/ranking/verify.cjs",
+    "sha256": "920bd171b183bf3695f0e32e77f8b6fb452c0f46c571a5a8378434e67adc7565",
+    "bytes": 3251
+  },
+  {
+    "file": "codigo/chalo/apply_chalo.py",
+    "sha256": "0fbe673eee00824e14ceeb5a06977618fe57721121644d8fbfa8dd4cfef83c5f",
+    "bytes": 5591
+  },
+  {
+    "file": "codigo/chalo/inventory-addon.js",
+    "sha256": "1abb1c6cebfa43ecc6dfba2683b72c0f240e205b1acdf0387d4c318bc9d65bb5",
+    "bytes": 1880
+  },
+  {
+    "file": "codigo/chalo/legacy-addon.js",
+    "sha256": "27b1b98c445c6ce18368258eaee31ccb2efa17180e281cec6f7b2f56940267b4",
+    "bytes": 3657
+  },
+  {
+    "file": "codigo/chalo/world-addon.js",
+    "sha256": "e55373f7af482c53a0b8e1d4acbf93305bcfe347dd8f4aea7f376acafd94a1ef",
+    "bytes": 3523
+  },
+  {
+    "file": "codigo/chalo/verification.json",
+    "sha256": "8db3f7bda4a0c0386a49b08085b816e69d9739f0c256f30b1b8c88f443ff7216",
+    "bytes": 618
+  },
+  {
+    "file": "codigo/chalo/camping.webp",
+    "sha256": "9d754693e015593f7eeda5fe99d005987d0c73a39cc36bcce80d6e276b277e72",
+    "bytes": 5732
+  },
+  {
+    "file": "codigo/chalo/chalo.webp",
+    "sha256": "19c995ec5663affd2b7c109eac4634519643912ede393b6274ea9d1ae7617867",
+    "bytes": 163772
+  },
+  {
+    "file": "clasico/assets/newen18212_rose_dungeon.js",
+    "sha256": "da9784662c483d378744ac0272d404f3ae544a93aeb4104244580540cf527ab9",
+    "bytes": 37955
+  },
+  {
+    "file": "clasico/assets/newen18267_castillo.js",
+    "sha256": "84640bd7118a056d815f80b9434f6f825a82e3793080590e0a1bee69634b315f",
+    "bytes": 18199
+  },
+  {
+    "file": "clasico/assets/newen18218_europe_story.js",
+    "sha256": "6eb25d40794a8ba5d959e94632481e55708b76f757c58cbd0ee944f1b68a35c2",
+    "bytes": 22652
+  },
+  {
+    "file": "clasico/assets/newen18213_europe.js",
+    "sha256": "6ef0cefd9d040d516e1d68308190d9f5c724243ca91709bdaf8597ab7034633c",
+    "bytes": 48659
+  },
+  {
+    "file": "clasico/assets/newen18213_spain.js",
+    "sha256": "5b6266f47efbde8a3e588fd282be99c4a8d4579c620f7dc4151eb2a306100e96",
+    "bytes": 1288
+  },
+  {
+    "file": "clasico/assets/newen18218_europe_caves.js",
+    "sha256": "f2d71601c494a5a639ac761d627d345ae824a13683ed348100e5d1e68e706746",
+    "bytes": 18730
+  },
+  {
+    "file": "clasico/assets/newen18253_europa_misiones.js",
+    "sha256": "8119385c68b1e01a5c3539fd1d17f7d5c9b8b470d8d5f57b3731fa2152f850bd",
+    "bytes": 10469
+  },
+  {
+    "file": "clasico/assets/newen18254_marcha_mapa.js",
+    "sha256": "b5e5391f49576cd5cfcdf8227802b611ab282770f9bc58ce49edc7fca3a249ce",
+    "bytes": 26672
+  },
+  {
+    "file": "clasico/assets/newen18254_marcha_historia.js",
+    "sha256": "0dc804df7f5e5c917ca8e059713c1ef5b6e1c541927ec3e9e8d6bc09a40a7ad3",
+    "bytes": 13466
+  },
+  {
+    "file": "clasico/assets/newen18254_marcha_mazmorras.js",
+    "sha256": "3a77c9c800b3a7809b96719597cd52692ece970f999e587780e17f6bd8226010",
+    "bytes": 22014
+  },
+  {
+    "file": "clasico/assets/newen314_santuarios.js",
+    "sha256": "8b257c285dc29dcdc4029bf80bfaa9e3915a968f3990307f928a621ef4a33c20",
+    "bytes": 24765
+  },
+  {
+    "file": "clasico/assets/newen1875_subsoil.js",
+    "sha256": "50b4fea1db3185ec0489002cf2159b57c7a3f8a0e07777524d2bc0955b0beefb",
+    "bytes": 27790
+  },
+  {
+    "file": "clasico/assets/newen234_caves.js",
+    "sha256": "d4e7deea2db1c3ef7ccefbefde7a61d80f9416ac78d74c822060f01dc8f13a81",
+    "bytes": 13052
+  },
+  {
+    "file": "clasico/assets/newen321_cave_biomes.js",
+    "sha256": "7ac74dbee2fc68ac85e7947419f92643904c4c4ec956e8ca17fdb670a8589c80",
+    "bytes": 11086
+  },
+  {
+    "file": "clasico/assets/newen1877_cerberus.js",
+    "sha256": "a194baff44827b45ff9c6935040b6595f98168521d4b01e2cbdb37450a2da48a",
+    "bytes": 5565
+  },
+  {
+    "file": "clasico/assets/newen244_chalo_camping.js",
+    "sha256": "58914bf11ae4878d979489fbcc534b71b903638bb1a9e71a135ba9a5c927e992",
+    "bytes": 14410
+  },
+  {
+    "file": "clasico/assets/newen243_bags_controls.js",
+    "sha256": "51dfe01cb93bfc71ad55988c3a7331952d793ee02927bf89bc0455be966fc7f6",
+    "bytes": 13535
+  },
+  {
+    "file": "clasico/assets/newen18144_events.js",
+    "sha256": "4851fe7223fd73b6cde54952350a1687f942f0caf71486750f714fc99d68884c",
+    "bytes": 6205
+  },
+  {
+    "file": "clasico/assets/newen297_hidden_mounts_guardians.js",
+    "sha256": "2d8a518433b53d46bfd1a614d7d2ee06b30e099e9d6471c2b85b28c221fcc161",
+    "bytes": 19610
+  },
+  {
+    "file": "clasico/assets/newen303_lakes_pincoya_cipactli.js",
+    "sha256": "67f0794d8ecdc65b5976a561d0589e604e0f82f8c874c09046cbc836a0fdb182",
+    "bytes": 16394
+  },
+  {
+    "file": "clasico/assets/newen18259_dragon_monturas.js",
+    "sha256": "1e829db9f03e72687df129897af5392ceea6d2fb5ea9806df20334e1bd5438c9",
+    "bytes": 9061
+  },
+  {
+    "file": "clasico/assets/newen348_colonial_mounts.js",
+    "sha256": "89f92c16b68f086c65e7c9fd077f25b1092141e877d74cbd358c99a19a809211",
+    "bytes": 2979
+  },
+  {
+    "file": "clasico/assets/newen332_dungeons.js",
+    "sha256": "bd376fdb3e6157f6ca2fe2e6dee884ab2e5494d6bdb8d5480fe62b6d074d874d",
+    "bytes": 29473
+  },
+  {
+    "file": "clasico/assets/newen319_ecosistemas.js",
+    "sha256": "7356691ca5693ee4ca2c012d622168bfe03e3e9ad8d2f85f9e236826fde6163e",
+    "bytes": 20736
+  },
+  {
+    "file": "clasico/assets/newen300_quetzalcoatl_world3.js",
+    "sha256": "fad5d437a9100510cca1b00264afd90055e6032a3c777665c7964fe88732261d",
+    "bytes": 21182
+  },
+  {
+    "file": "codigo/walk/patch.py",
+    "sha256": "9d2a2454f20255ea8a5a8e36790f18e230d09335a51640be5efd8ec61e16e4ca",
+    "bytes": 3277
+  },
+  {
+    "file": "codigo/walk/verify.py",
+    "sha256": "b7a8df24d6c7f36c02c3d8b3a1acbc91c1e87839580ea0b0c4e8f4c1895c3ef3",
+    "bytes": 2309
+  },
+  {
+    "file": "codigo/walk/verify_game.cjs",
+    "sha256": "ca1d0b42d6d4fb74fdfe2f27ded0043361cd7412e9d87e164708ac42be063e8a",
+    "bytes": 3233
+  },
+  {
+    "file": "control/caminata.json",
+    "sha256": "dfd8d9309d55e8e6c09190628130cb4613f569ea99b3f8402c35d6b8918f1ef5",
+    "bytes": 22179
+  },
+  {
+    "file": "control/qa-peerjs-local.json",
+    "sha256": "1d2e40ac99f04d5b99114baa9e0b398d3716a3e29ed098ba7e8751615ba1e241",
+    "bytes": 551
+  },
+  {
+    "file": "README.md",
+    "sha256": "08abb6c224004299045b81122474a8afb4b3c41efbdd9288b155b152b6bc0cfa",
+    "bytes": 2360
+  }
+]

@@ -1,0 +1,13 @@
+{"phase":"accepted","sea":{"wins":0,"nextAt":0,"stage":0,"accepted":true,"counts":{},"active":null}}
+{"phase":"first-hunt-verified"}
+{"id":"cecaelia","phase":"hunt-claimed","stage":1}
+{"id":"cecaelia","phase":"hunt-claimed","stage":2}
+{"id":"cecaelia","phase":"hunt-claimed","stage":3}
+{"id":"elemental","phase":"hunt-claimed","stage":1}
+{"id":"elemental","phase":"hunt-claimed","stage":2}
+{"id":"elemental","phase":"hunt-claimed","stage":3}
+{"id":"elemental","phase":"hunt-claimed","stage":1}
+{"id":"elemental","phase":"hunt-claimed","stage":2}
+{"id":"elemental","phase":"hunt-claimed","stage":3}
+{"ranks":[1,2,3],"gearStillSaved":true,"mountsAndPetStillSaved":true,"elementalVictories":2,"halo":{"id":"aro_elemental","name":"Aro del Océano Primordial","kind":"espalda"},"clockFixture":"se adelantó únicamente la fecha de reapertura en el guardado de prueba"}
+{"passed":true,"tested":["no abre primero Elemental","Tritón ofrece encargo de Cecaelia","una baja real incrementa contador","dos invocaciones y derrotas","enfriamiento Cecaelia","dos monturas y mascota","conserva victorias y botín al reiniciar"],"fixtures":["nivel 100","posicionamiento de prueba"],"notCovered":["campaña completa","tercera victoria de cada jefe y título acumulado","Android nativo"]}

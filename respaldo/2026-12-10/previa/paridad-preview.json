@@ -1,0 +1,22 @@
+{
+  "version": "317.18.362-walk",
+  "marker": "paridad-privada-317.18.362-walk",
+  "game_bytes": 97892503,
+  "game_sha256": "474f3e82387c6002bf702f2bc4c966bbae89b467a2d36f8dd6bc7dc948baad16",
+  "original_sha256": "7be3c1811cb8a2f0da19d53ec55818818b981ef05f3df2a7f2fda50641e806a3",
+  "delta_bytes": 306864,
+  "modified_modules": [
+    "boss-motion.js",
+    "hd-layers.js",
+    "hd-motion-mesh.js",
+    "hd-newen-rig.js",
+    "hero-hd.js",
+    "hero-powers.js",
+    "legacy-events.js",
+    "motion.js",
+    "mount-body.js",
+    "power-render.js",
+    "skin-inventory.js",
+    "world.js"
+  ]
+}

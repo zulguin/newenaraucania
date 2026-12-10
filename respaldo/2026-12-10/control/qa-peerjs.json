@@ -1,0 +1,23 @@
+{
+  "result": "not_verified",
+  "error": "page.waitForFunction: Timeout 18000ms exceeded.",
+  "pages": [
+    {
+      "result": {
+        "frames": 0,
+        "controls": 0,
+        "release": 0,
+        "status": "No se pudo abrir la sala: iniciando contra bots.",
+        "error": "network",
+        "seat": "host"
+      }
+    },
+    {
+      "result": {
+        "frames": 0,
+        "controls": 0,
+        "release": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Firma Android desde 18.72
+
+El propietario autorizó una transición única a una nueva firma, dado que la clave anterior estaba en un teléfono antiguo. La huella pública fijada se obtuvo del keystore restaurado y de la APK del intento 4 de la compilación 46624786119. La transición sólo admite las identidades exactas registradas en check_android_upgrade.py, de 18.68 a 18.72. Las APK posteriores requieren la misma huella fijada y el control normal de actualizaciones. Si el secreto cambia, el proceso debe fallar, nunca generar o aceptar otra clave automáticamente.
+
+El secreto utilizado es NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64. Guarda copias privadas del keystore en dos lugares seguros, fuera del repositorio. No publiques el keystore ni su representación Base64. Si no se puede recuperar la clave fijada, el propietario deberá generar y guardar una nueva clave en su dispositivo, actualizar el secreto y comunicar únicamente la huella pública SHA-256 para configurar la transición antes de publicar la primera APK 18.72. No desinstalar la aplicación anterior sin respaldo verificado de las partidas.

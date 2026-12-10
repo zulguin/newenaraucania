@@ -1,0 +1,9 @@
+Newen Survival · Actualización web 2.5D · Combate HD
+Versión: combate-hd-20261209
+
+Extrae el ZIP y abre index.html en Chrome o Firefox con WebGL. Funciona sin conexión.
+WASD / joystick: movimiento. 1, 2 y 3: habilidades. F: montar. R: habilidad de montura.
+Equipo → Personaje: escoge tu personaje. Equipo → Skins → Aura: prueba Izq., Frente o Der.
+Las alas, el aro o la capa comparten un espacio de espalda. El aro de lava no se muestra.
+Los efectos y el audio se pueden ajustar en Mapas → Gráficos y rendimiento.
+Esta actualización web no cambia el APK de Android.

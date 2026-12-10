@@ -1,0 +1,13 @@
+{
+  "oldPackage": "317.18.360",
+  "newPackage": "317.18.363",
+  "gameSHA": "a5a682795972f6ae6493bc7529ec3dca258c879ca4a58731c1a5218ea33a62b8",
+  "name": "newen-araucania",
+  "originalNativeMainSame": true,
+  "oneGame": true,
+  "fixed2p5d": true,
+  "offline": true,
+  "sameFilePathSave": "nivel 19, XP, inventario y victorias",
+  "runtime": "Chromium con los archivos extraídos de ambos paquetes",
+  "windowsInstallTested": false
+}

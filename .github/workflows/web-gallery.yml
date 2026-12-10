@@ -1,0 +1,10 @@
+name: Galería web de sprites (integrada en despliegue)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "La galería se genera y publica junto al juego en el workflow deploy-web-game.yml. Ejecuta ese workflow para actualizar la página completa."

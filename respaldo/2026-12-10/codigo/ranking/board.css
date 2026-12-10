@@ -1,0 +1,13 @@
+#newenDailyBoard{box-sizing:border-box;width:min(620px,94vw);max-height:87dvh;overflow:auto;margin:auto;padding:14px;color:#f6ebd2;background:#172021;border:1px solid #a87549;border-radius:12px;font:14px system-ui,sans-serif}
+#newenDailyBoard::backdrop{background:#04070ac7}
+#newenDailyBoard .dailyBoardHead,#newenDailyBoard .dailyBoardActions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+#newenDailyBoard h2{font-size:1.25rem;margin:0}
+#newenDailyBoard p{line-height:1.35;margin:.55em 0}
+#newenDailyBoard button{min-height:40px;padding:6px 10px;color:#fff2d8;background:#293435;border:1px solid #9d744e;border-radius:6px;cursor:pointer}
+#newenDailyBoard button[hidden]{display:none}
+#newenDailyBoard button:disabled{opacity:.5}
+#newenDailyBoard li{padding:6px 2px;border-bottom:1px solid #c08b533d}
+#newenDailyBoard li>strong{float:right;color:#efc98f}
+#newenDailyBoard li small{display:block;color:#ccd7cd;overflow-wrap:anywhere}
+#newenDailyBoard li>span{max-width:80%;display:inline-block;overflow-wrap:anywhere}
+#newenDailyEntry,#newenDailyMaps{min-height:34px;margin-top:4px}

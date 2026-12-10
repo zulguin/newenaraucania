@@ -1,0 +1,5 @@
+# Recuperación de partidas clásicas (privada)
+
+Generar con `python integrar_recuperacion.py HTML_JINETE HTML_NUEVO`. SHA-256 verificado `2ee32e6a2183e4898d16a87bb45fa3ca49a8a7e9665af7a8622985d1d14c1df9`. Ejecutar `node qa-recuperacion.cjs DIR_WEB_360 DIR_DEL_HTML_NUEVO CHROMIUM`.
+
+Conserva clase equivalente, nivel (máximo 100), XP compatible, saldo de monedas, las seis ranuras y recompensas pendientes de mochilas reconocidas, el título y registro de Chalo y los materiales madera, piedra y maqui. La equivalencia monetaria se contrastó con la fórmula idéntica de Chalo (220 + 18 por nivel) en ambos juegos. Las monedas originales e ítems, misiones y equipo sin equivalencia se preservan byte a byte. La prueba en el menú real equipa y quita la Mochila Camping, lee el saldo del vendedor y comprueba que dos perfiles y la partida .360 siguen independientes. El resto del inventario y misiones sigue pendiente. No sustituye la prueba con una APK firmada sobre una instalación clásica ni autoriza publicación parcial.

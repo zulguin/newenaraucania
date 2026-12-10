@@ -1,0 +1,282 @@
+name: Newen 317.18.356 · Compilar y verificar plataformas
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/newen-356-native.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: newen-356-native
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reconstruir la candidata aprobada sin modificar el juego vivo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          old=Newen_Survival_HUD_Compacto.zip
+          gh release download actualizacion-25d-hud-20261209 --repo "$GITHUB_REPOSITORY" --pattern "$old"
+          echo "6efe7a04fd50029ede47c52d434a45f47c4b75258ece275ccd9ea1e80e86265d  $old" | sha256sum -c -
+          unzip -p "$old" index.html > base.html
+          src=tools/newen-release-356
+          cat "$src"/chunks/index.zst.* > delta.zst
+          echo "$(cat "$src/delta.sha256")  delta.zst" | sha256sum -c -
+          zstd -q -d --long=27 --patch-from=base.html delta.zst -o index.html
+          echo 'df9d92a3ca2eeaf1566c9b7548a9d7b0947f74b68b699fa6deae50316bd587c5  index.html' | sha256sum -c -
+          grep -aq 'name="newen-build" content="equipamiento-hd-317.18.356-musica-colonos"' index.html
+          python "$src/pack.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newen-356-shared
+          path: Newen_Survival_317.18.356_Musica_Colonos.zip
+          if-no-files-found: error
+          retention-days: 7
+  android:
+    needs: [prepare]
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PACKAGE_TAG: v317.18.356
+      OLD_WEB_TAG: web-v317.18.355
+      OLD_WEB_ASSET: Newen_18.355_GitHub_Web.zip
+      OLD_WEB_SHA: 177d7907e06b201a805a7f2d5ab161ef7133f5eb3754ee93162c57ea7b74a7d2
+      BASE_PROJECT: Newen_Araucania_V316_Beta_Proyecto.zip
+      APPROVED_HTML_SHA: df9d92a3ca2eeaf1566c9b7548a9d7b0947f74b68b699fa6deae50316bd587c5
+      APPROVED_MARKER: equipamiento-hd-317.18.356-musica-colonos
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-356-shared
+          path: .
+      - name: Descargar bases oficiales y preparar el ZIP revisado
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$APPROVED_MARKER" =~ ^[[:alnum:]][[:alnum:]_.-]{0,100}$ ]]
+          [[ "$APPROVED_HTML_SHA" =~ ^[0-9a-f]{64}$ ]]
+          cp Newen_Survival_317.18.356_Musica_Colonos.zip approved-25d.zip
+          gh release download v316.0.0 --repo "$GITHUB_REPOSITORY" --pattern "$BASE_PROJECT"
+          gh release download "$OLD_WEB_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$OLD_WEB_ASSET"
+          printf '%s  %s\n' "$OLD_WEB_SHA" "$OLD_WEB_ASSET" | sha256sum -c -
+      - name: Preparar clásico y agregar los bytes exactos de 2.5D
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/prepare_v317.py "$BASE_PROJECT" "$OLD_WEB_ASSET" v317.18.355
+          python tools/overlay_native_25d.py --payload approved-25d.zip --sha256 "$APPROVED_HTML_SHA" --marker "$APPROVED_MARKER"
+      - name: Preparar dependencias y Android
+        working-directory: project
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+          python ../tools/prepare_v317.py --android "$PACKAGE_TAG"
+      - name: Restaurar exclusivamente la firma oficial
+        shell: bash
+        env:
+          ANDROID_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEY" ]; then
+            echo "::error::No se puede firmar como actualización sin el keystore oficial."
+            exit 1
+          fi
+          install -d -m 700 "$HOME/.android"
+          umask 077
+          printf '%s' "$ANDROID_KEY" | base64 --decode > "$HOME/.android/debug.keystore"
+          PINNED_SIGNER=b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
+          actual="$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)"
+          test "$actual" = "$PINNED_SIGNER"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Compilar APK Android
+        working-directory: project/android
+        shell: bash
+        run: |
+          chmod +x gradlew
+          set -euo pipefail
+          build=(./gradlew assembleDebug --no-daemon --no-parallel --max-workers=2)
+          if "${build[@]}" 2>&1 | tee gradle-build.log; then exit 0; fi
+          if grep -F 'Received status code 429' gradle-build.log; then
+            echo 'Central solicitó esperar. Reintento único después de una pausa.'
+            sleep 150
+            "${build[@]}"
+          else
+            exit 1
+          fi
+      - name: Verificar firma, paquete, versión y contenido de la APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK=project/android/app/build/outputs/apk/debug/app-debug.apk
+          python tools/test_android_upgrade.py
+          python tools/check_android_upgrade.py --repo "$GITHUB_REPOSITORY" --tag "$PACKAGE_TAG" --apk "$APK"
+          python - "$APK" "$APPROVED_HTML_SHA" <<'PY'
+          import hashlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              classic = z.read('assets/public/index.html')
+              assert b'assets/newen271_compact_menu.js' in classic
+              assert b'assets/newen_native_25d_link.js' in classic
+              assert b'modo-25d/index.html?native=1' in z.read('assets/public/assets/newen_native_25d_link.js')
+              assert hashlib.sha256(z.read('assets/public/modo-25d/index.html')).hexdigest() == sys.argv[2]
+          PY
+          mkdir -p android-output
+          NAME="Newen-Araucania-${PACKAGE_TAG#v}-beta-debug.apk"
+          cp "$APK" "android-output/$NAME"
+          (cd android-output; sha256sum "$NAME" > "$NAME.sha256")
+      - name: Borrar la copia temporal de la clave
+        if: always()
+        shell: bash
+        run: rm -f "$HOME/.android/debug.keystore"
+      - name: Guardar paquete de prueba para revisión
+        uses: actions/upload-artifact@v4
+        with:
+          name: Newen-Android-317.18.356
+          path: android-output/
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    # The artifact producer must use the job id "shared" (or update this needs).
+    needs: [prepare]
+    runs-on: windows-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    env:
+      PACKAGE_TAG: v317.18.356
+      OLD_WEB_TAG: web-v317.18.355
+      OLD_WEB_ASSET: Newen_18.355_GitHub_Web.zip
+      OLD_WEB_SHA: 177d7907e06b201a805a7f2d5ab161ef7133f5eb3754ee93162c57ea7b74a7d2
+      BASE_PROJECT: Newen_Araucania_V316_Beta_Proyecto.zip
+      APPROVED_ZIP: approved/Newen_Survival_317.18.356_Musica_Colonos.zip
+      APPROVED_HTML_SHA: df9d92a3ca2eeaf1566c9b7548a9d7b0947f74b68b699fa6deae50316bd587c5
+      APPROVED_MARKER: equipamiento-hd-317.18.356-musica-colonos
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-356-shared
+          path: approved
+      - name: Recuperar proyecto oficial y preparar el juego exacto
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # No replaces existing installer or published files in this job.
+          gh release download v316.0.0 --repo "$env:GITHUB_REPOSITORY" --pattern "$env:BASE_PROJECT"
+          if ($LASTEXITCODE -ne 0) { throw 'No se descargó el proyecto nativo oficial' }
+          gh release download "$env:OLD_WEB_TAG" --repo "$env:GITHUB_REPOSITORY" --pattern "$env:OLD_WEB_ASSET"
+          if ($LASTEXITCODE -ne 0) { throw 'No se descargó la campaña clásica' }
+          if ((Get-FileHash -LiteralPath "$env:OLD_WEB_ASSET" -Algorithm SHA256).Hash -ne $env:OLD_WEB_SHA) { throw 'Cambió el ZIP de la campaña clásica' }
+          if (!(Test-Path -LiteralPath "$env:APPROVED_ZIP" -PathType Leaf)) { throw 'Falta el ZIP canónico aprobado' }
+          python tools/prepare_v317.py "$env:BASE_PROJECT" "$env:OLD_WEB_ASSET" v317.18.355
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo conservar la campaña clásica' }
+          python -c 'import json,pathlib; p=pathlib.Path("project/package.json"); d=json.loads(p.read_text(encoding="utf-8")); assert d["version"]=="317.18.355"; d["version"]="317.18.356"; p.write_text(json.dumps(d,indent=2)+"\n",encoding="utf-8")'
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo poner la versión del instalador' }
+          python tools/overlay_native_25d.py --payload "$env:APPROVED_ZIP" --sha256 "$env:APPROVED_HTML_SHA" --marker "$env:APPROVED_MARKER"
+          if ($LASTEXITCODE -ne 0) { throw 'La versión 2.5D empaquetada no coincide' }
+      - name: Compilar y probar instalador de Newen para Windows x64
+        shell: pwsh
+        env:
+          CSC_LINK: ${{ secrets.NEWEN_WINDOWS_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.NEWEN_WINDOWS_CSC_KEY_PASSWORD }}
+        run: |
+          ./tools/newen-native-windows/build-windows.ps1 -Project project -GameSha256 "$env:APPROVED_HTML_SHA" -Marker "$env:APPROVED_MARKER"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newen-356-windows
+          if-no-files-found: error
+          path: |
+            project/dist/*Setup*.exe
+            project/dist/*.blockmap
+            project/dist/latest.yml
+            project/dist/native-windows-*.json
+            project/dist/native-windows-proof.png
+  draft:
+    name: Preparar lanzamiento sin publicar
+    needs: [prepare,android,windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-356-shared
+          path: web
+      - uses: actions/download-artifact@v4
+        with:
+          name: Newen-Android-317.18.356
+          path: android
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-356-windows
+          path: windows
+      - name: Adjuntar los tres paquetes en un solo borrador verificado
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"; tag=v317.18.356
+          file=Newen_Survival_317.18.356_Musica_Colonos.zip
+          (cd web; sha256sum "$file" > "$file.sha256")
+          (cd android; sha256sum -c *.apk.sha256)
+          shopt -s nullglob
+          exes=(windows/*Setup*.exe)
+          apks=(android/*.apk)
+          [[ "${#exes[@]}" == 1 && "${#apks[@]}" == 1 ]]
+          names=("${exes[0]}" "${apks[0]}" "web/$file")
+          for f in "${names[@]}"; do
+            (cd "$(dirname "$f")"; sha256sum "$(basename "$f")" > "$(basename "$f").sha256")
+          done
+          if gh release view "$tag" --repo "$repo" --json isDraft --jq .isDraft > state.txt; then
+            grep -qx true state.txt || { echo 'Ya existe una publicación, no se modifica.'; exit 1; }
+          else
+            gh release create "$tag" --repo "$repo" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title 'Newen Survival 317.18.356 · Camino y música' --notes-file - <<'MD'
+          Una versión: descarga el APK para Android o el instalador para Windows. En iPhone usa la web; no se necesita instalar.
+          
+          El modo 2.5D incluye 15 pistas ambientales, el HUD compacto, nuevos ajustes de armas y armaduras y las alas elegidas. Desde la aplicación, pulsa **Jugar modo 2.5D · Nuevos sprites y alas**. La campaña clásica se conserva aparte; sus partidas no se trasladan al modo 2.5D.
+          
+          Android: haz copia de seguridad de tu partida e instala encima de la versión anterior. No la desinstales.
+          MD
+          fi
+          gh release upload "$tag" --repo "$repo" --clobber "${names[0]}" "${names[0]}.sha256" "${names[1]}" "${names[1]}.sha256" "${names[2]}" "${names[2]}.sha256"
+          gh release view "$tag" --repo "$repo" --json url,isDraft,assets

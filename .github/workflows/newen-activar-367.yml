@@ -1,0 +1,44 @@
+name: Publicar beta jugable Newen .367 verificada
+on:
+  push:
+    branches: ['respaldo/newen-2p5d-2026-12-10']
+    paths: ['.github/workflows/newen-activar-367.yml']
+permissions:
+  contents: read
+jobs:
+  publicar:
+    if: github.repository == 'zulguin/newenaraucania'
+    permissions:
+      contents: write
+      actions: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Verificar pruebas y promover el borrador identificado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v317.18.367
+          repo=(--repo "$GITHUB_REPOSITORY")
+          for id in 48595168102 48598943446; do
+            gh run view "$id" "${repo[@]}" --json conclusion --jq .conclusion | grep -Fx success
+          done
+          gh workflow view deploy-web-game.yml "${repo[@]}" --ref main --yaml > workflow-main.yaml
+          grep -Fq 'publish_itch_367' workflow-main.yaml
+          gh release view "$tag" "${repo[@]}" --json isDraft --jq .isDraft | grep -qx true
+          mkdir -p package; cd package
+          apk=Newen-Araucania-317.18.367-beta-debug.apk
+          exe=Newen-Araucania-317.18.367-Setup.exe
+          web=Newen_Survival_317.18.367_Web.zip
+          gh release download "$tag" "${repo[@]}" --pattern "$apk*" --pattern "$exe" --pattern windows-installer.sha256 --pattern "$web*"
+          for sum in "$apk.sha256" windows-installer.sha256 "$web.sha256"; do sha256sum -c "$sum"; done
+          test "$(stat -c '%s' "$apk")" -le 95000000
+          test "$(stat -c '%s' "$exe")" -le 210000000
+          test "$(stat -c '%s' "$web")" -le 90000000
+          unzip -p "$web" index.html > index.html
+          echo 'b7160a0b7c011b678c977db0d03db128bbb76e687d886da41e85798b2214b38e  index.html' | sha256sum -c -
+          gh release edit "$tag" "${repo[@]}" --draft=false --prerelease --latest=false
+          gh release view "$tag" "${repo[@]}" --json url,isDraft,assets | tee -a "$GITHUB_STEP_SUMMARY"
+          gh workflow run deploy-web-game.yml "${repo[@]}" --ref main -f publish_itch_367=true

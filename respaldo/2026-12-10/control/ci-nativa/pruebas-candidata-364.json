@@ -1,0 +1,608 @@
+{
+  "candidateSHA": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
+  "version": "317.18.364",
+  "androidRun": 48563331088,
+  "windowsRun": 48555834912,
+  "state": "6/9 para .364: Android .355 y .360 y Windows .360 preservaron perfil sintético tras sobreinstalar. Los cambios de cámara/HUD posteriores requieren otra APK.",
+  "published": false,
+  "windows": {
+    "installedOver": "317.18.360",
+    "startedInstalledBinary": true,
+    "retainedProgress": true
+  },
+  "androidAttempts": [
+    {
+      "run": 48555828459,
+      "bytes": 88976345,
+      "originalSigningCertificate": true,
+      "originalIcon": true,
+      "exactGamePayload": true,
+      "installedCandidate": false,
+      "reason": "El emulador no encontraba el dispositivo virtual."
+    },
+    {
+      "run": 48557051529,
+      "installedBaseline": "317.18.355",
+      "installedCandidate": false,
+      "reason": "El guardado sintético de la base no sobrevivió al cierre; no llegó a probarse el parche."
+    },
+    {
+      "run": 48558591137,
+      "bases": [
+        "317.18.355",
+        "317.18.360"
+      ],
+      "reason": "Validación de persistencia previa y de actualización, por separado.",
+      "result": {
+        "clasica": {
+          "persistedBaseline": true,
+          "installedOver": true,
+          "candidateLoadedAndSaveVerified": false,
+          "blockedAt": "El canal de diagnóstico agotó plazo antes de verificar el juego ya instalado."
+        },
+        "dos5": {
+          "installedBaseline": true,
+          "installedOver": false,
+          "blockedAt": "El diagnóstico no esperó a la ruta real /modo-25d/index.html y no observó el selector."
+        }
+      }
+    },
+    {
+      "run": 48563331088,
+      "bases": [
+        "317.18.355",
+        "317.18.360"
+      ],
+      "reason": "WebView API 35, espera al destino real de la beta, red deshabilitada en dispositivo desechable y verificación explícita por fases.",
+      "state": "cancelado al agotar el plazo del job",
+      "result": {
+        "clasica": "Instalación base y WebView 124 confirmados; no se registró escritura de partida ni instalación candidata. El emulador informó fallo al cancelar.",
+        "dos5": "No se ejecutó; estaba en serie detrás de la clásica."
+      }
+    }
+  ],
+  "remaining": [
+    "Recuperar un perfil clásico válido .355 dentro del juego tras sobreinstalar la APK .364",
+    "Paridad de campaña clásica, por misiones y mazmorras jugables",
+    "Multijugador real y paridad de distribución"
+  ],
+  "matrizSalida": {
+    "criterio": "Cada comprobación cuenta una vez; el porcentaje no estima esfuerzo ni fecha.",
+    "listos": 6,
+    "total": 9,
+    "porcentaje": 67,
+    "pasos": [
+      {
+        "id": "compilacion-android",
+        "paso": "APK reproducida y compilada",
+        "verificado": true,
+        "evidencia": "48558591137"
+      },
+      {
+        "id": "identidad-android",
+        "paso": "Firma, ícono y contenido de la APK verificados",
+        "verificado": true,
+        "evidencia": "48555828459"
+      },
+      {
+        "id": "actualizacion-windows",
+        "paso": "Windows: actualiza sobre .360 sin perder la partida",
+        "verificado": true,
+        "evidencia": "48555834912"
+      },
+      {
+        "id": "contenido-recuperado",
+        "paso": "Cérbero y seis submundos recuperados: pruebas en navegador",
+        "verificado": true,
+        "evidencia": "QA de contenido 2.5D"
+      },
+      {
+        "id": "android-clasico",
+        "paso": "Android: actualiza sobre .355 y conserva la partida",
+        "verificado": true,
+        "evidencia": "48588175000 / 149300379362: .355→.364 firmada, archivo original y monedas intactos, nivel 27."
+      },
+      {
+        "id": "android-beta",
+        "paso": "Android: actualiza sobre .360 y conserva la partida",
+        "verificado": true,
+        "evidencia": "48583741340 / 149284268840: .360→.364 por APK firmada, sin desinstalar, mismo origen y partida original intacta, nivel 19 verificado."
+      },
+      {
+        "id": "campana",
+        "paso": "Paridad de las misiones y mazmorras clásicas restantes",
+        "verificado": false,
+        "evidencia": "Por comprobar"
+      },
+      {
+        "id": "multijugador",
+        "paso": "Multijugador real con usuarios conectados",
+        "verificado": false,
+        "evidencia": "Por comprobar"
+      },
+      {
+        "id": "distribucion",
+        "paso": "Misma versión y última prueba de distribución en Android, Windows, web/iPhone e itch.io",
+        "verificado": false,
+        "evidencia": "Después de validar las anteriores"
+      }
+    ]
+  },
+  "auditoriaCampana": {
+    "estado": "en curso, no aumenta el porcentaje",
+    "comparacion": "APK .355 clásica frente al HTML .364 de la matriz",
+    "mareas": {
+      "clasico": [
+        "newen319_ecosistemas.js",
+        "newen320_mareas.js"
+      ],
+      "candidata": {
+        "clave": "newen-25d-marine-events-20261208-v1",
+        "jefes": [
+          "n320_cecaelia",
+          "n320_elemental"
+        ],
+        "monturas": [
+          "n320_sharkmount",
+          "n320_elementmount"
+        ],
+        "mascota": "n320_pet",
+        "encargos": "Ambas cadenas validadas con sus tres encargos, ritual y recompensa inicial."
+      },
+      "pruebaJugable": {
+        "passed": true,
+        "guion": "control/paridad-europa/probar_mareas.cjs",
+        "artefacto": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
+        "encargosEntregados": 6,
+        "invocacionesDerrotadas": [
+          "Cecaelia",
+          "Elemental del Mar"
+        ],
+        "botinPersistente": [
+          "n320_sharkmount",
+          "n320_elementmount",
+          "n320_pet"
+        ],
+        "verificadoTambien": [
+          "Elemental bloqueado antes de vencer a Cecaelia",
+          "No se repite inmediatamente Cecaelia",
+          "Victorias y botín sobreviven reinicio"
+        ],
+        "limites": [
+          "Nivel fijado a 100 y colocación por nodo en Chromium de prueba",
+          "No valida repeticiones de rango ni el instalador Android"
+        ]
+      },
+      "rangos": {
+        "casos": [
+          "Costa de Coral: Cecaelia",
+          "Santuario de las Corrientes: Elemental",
+          "Santuario del Abismo: Elemental"
+        ],
+        "resultado": "Escamas y tridente de los rangos 1, 2 y 3 persistieron con las monturas y mascota tras recargar.",
+        "sha256": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
+        "fuente": "respaldo/2026-12-10/control/paridad-campana/mareas-rangos",
+        "limites": [
+          "Nivel fijado a 100, traslado por nodo y vencimiento simulado del enfriamiento del segundo Elemental.",
+          "No se probaron tercer triunfo y títulos de repetición, equipamiento de los sets ni Android.",
+          "El aro está en el inventario con nombre e ID, pero el registro de botín no lleva rango ni nivel: el cálculo interno se descarta al otorgarlo."
+        ],
+        "correccionAro": {
+          "estado": "Candidata posterior aislada en navegador; no integrada en .364 ni publicada.",
+          "sha256": "a1a2ea0d5b217d56bacaed22057d4ee60a447b73559f2a90c5594d3dbdc566c6",
+          "resultado": "Tras la segunda victoria, el mismo Aro del Elemental persiste con rango 2 y nivel 6 sin copia adicional. Escamas y tridentes de los tres rangos persistieron. Quedan títulos avanzados y Android."
+        }
+      }
+    },
+    "guardianes": "El nombre singular es un título de clase en .355; en .364 aparece también como jefe del Biobío. No confirma que sea la mazmorra solicitada.",
+    "onimai": "No coincide de forma literal en .355 ni .364; identificar título alternativo y origen antes de tocar contenido.",
+    "regresion364": {
+      "sha256": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
+      "entorno": "Chromium con nivel y posición controlados. Sin probar Android ni navegación completa.",
+      "rosa": {
+        "passed": true,
+        "level9Denied": true,
+        "otherFactionDenied": true,
+        "helpAccepted": true,
+        "originalAtlasUsed": true,
+        "playerSkillHit": true,
+        "bosses": 5,
+        "purifyAt": 0.05,
+        "weapons": 4,
+        "title": true,
+        "exactReturn": true,
+        "separateUnderworld": true,
+        "androidInstalled": false
+      },
+      "castillo": {
+        "passed": true,
+        "levelGates": [
+          59,
+          60,
+          79,
+          80,
+          99,
+          100
+        ],
+        "bothDifficulties": [
+          "normal",
+          "infierno"
+        ],
+        "bossesPerClear": 9,
+        "lootPerClear": 18,
+        "showedClassicArt": true,
+        "normalHp": 13,
+        "infiernoHp": 29,
+        "infiernoMount": true,
+        "blessingDuration": true,
+        "secondClaimNoExtension": true,
+        "returnedToPorton": true,
+        "androidInstalled": false
+      },
+      "combate": [
+        {
+          "dungeon": "dungeon-submundo",
+          "activeAtStart": [
+            "best-infernal_warrior",
+            "best-crimson_maiden",
+            "best-infernal_maiden",
+            "best-abyss_knight",
+            "best-infernal_lord"
+          ],
+          "afterCombat": "dungeon-submundo",
+          "automaticReturn": false,
+          "stepBefore": 1,
+          "stepAfter": 1,
+          "kills": [
+            "infernal_warrior",
+            "crimson_maiden",
+            "infernal_maiden",
+            "abyss_knight",
+            "infernal_lord"
+          ],
+          "remaining": [],
+          "lootAdded": [
+            "backpack:guardian:1",
+            "backpack:guardian:2",
+            "backpack:ancestral:3",
+            "backpack:guardian:4"
+          ],
+          "manualExit": true,
+          "endedIn": "subsoil-0"
+        },
+        {
+          "dungeon": "dungeon-elite",
+          "activeAtStart": [
+            "best-purple_elite",
+            "best-elite_maiden",
+            "best-dark_warrior",
+            "best-purple_dragon",
+            "best-abyss_king"
+          ],
+          "afterCombat": "dungeon-elite",
+          "automaticReturn": false,
+          "stepBefore": 1,
+          "stepAfter": 1,
+          "kills": [
+            "purple_elite",
+            "elite_maiden",
+            "dark_warrior",
+            "purple_dragon",
+            "abyss_king"
+          ],
+          "remaining": [],
+          "lootAdded": [
+            "backpack:guardian:5",
+            "backpack:guardian:6",
+            "backpack:guardian:7"
+          ],
+          "manualExit": true,
+          "endedIn": "subsoil-3"
+        },
+        {
+          "dungeon": "marcha-aljibe",
+          "activeAtStart": [
+            "best-guard",
+            "best-samira"
+          ],
+          "afterCombat": "marcha-aljibe",
+          "automaticReturn": false,
+          "stepBefore": 3,
+          "stepAfter": 3,
+          "kills": [
+            "guard",
+            "samira"
+          ],
+          "remaining": [],
+          "lootAdded": [
+            "backpack:guardian:8"
+          ],
+          "manualExit": true,
+          "endedIn": "marcha"
+        },
+        {
+          "dungeon": "marcha-ciudadela",
+          "activeAtStart": [
+            "best-scout",
+            "best-idris"
+          ],
+          "afterCombat": "marcha-ciudadela",
+          "automaticReturn": false,
+          "stepBefore": 3,
+          "stepAfter": 3,
+          "kills": [
+            "scout",
+            "idris"
+          ],
+          "remaining": [],
+          "lootAdded": [],
+          "manualExit": true,
+          "endedIn": "marcha"
+        }
+      ],
+      "hallazgo": "Camino al submundo y Soldados élites aparecen con todos sus enemigos activos a la vez. Derrotarlos no completa la cadena (queda en el paso 1) ni ejecuta el retorno automático prometido. La salida manual sí funciona. Aljibe y Ciudadela tienen sus jefes y salida manual; no se comprobó el reconocimiento del encargo de La Marca ni el botín clásico de victoria."
+    },
+    "correccionExperimentalOleadas": {
+      "estado": "Prototipo verificado en Chromium y respaldado. No integrado a .364 ni distribuido.",
+      "baseSHA": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
+      "prototipoSHA": "cda4720647daf57554f58d91930953fb070f6bdfb2a910618742df4dde01ac97",
+      "fuente": "respaldo/2026-12-10/control/paridad-campana/oleadas/",
+      "casos": [
+        {
+          "mazmorra": "Camino al submundo",
+          "dificultad": "Normal",
+          "enemigosPorOleada": [
+            3,
+            3,
+            2
+          ]
+        },
+        {
+          "mazmorra": "Soldados élites",
+          "dificultad": "Infierno",
+          "enemigosPorOleada": [
+            3,
+            3,
+            3
+          ]
+        }
+      ],
+      "comprobado": [
+        "Oleadas sucesivas sin poder atacar las siguientes antes de tiempo",
+        "Retorno automático al portal de origen",
+        "Contador de victoria persistente tras recarga",
+        "Salida voluntaria no suma victoria",
+        "Entrada directa al mapa bloqueada"
+      ],
+      "pendiente": [
+        "Cotejar todos los niveles de acceso y las demás dificultades",
+        "Validar derrota, cruce de facciones y botín clásico con sus tres variantes",
+        "Confirmar que el diario de campaña y los reconocimientos de La Marca se completan en el juego",
+        "Regresiones y APK de una candidata nueva"
+      ]
+    },
+    "oleadasConBotin": {
+      "estado": "Prototipo no publicado, separado de la APK .364; solo prueba local",
+      "sha256": "f523cf315414d33889abf02cf1094aebbc5a0dea784aa2e83b59d76d9731183b",
+      "fuente": "respaldo/2026-12-10/control/paridad-campana/oleadas-botin",
+      "comprobado": [
+        "Camino al submundo en Normal y Soldados élites en Infierno completan tres oleadas y retornan a su portal",
+        "Cada jefe y minijefe entrega un resultado al azar de armadura, espalda o arma mítica; cinco por mazmorra y diez conservados tras recarga",
+        "Salida manual no suma victorias; Rosa del Alba y Castillo siguen pasando"
+      ],
+      "pendiente": [
+        "Ver la pieza equipada y cotejar sus estadísticas con la clásica",
+        "Cruce de facciones, demás dificultades y validación de la derrota",
+        "Aljibe/Ciudadela, resto de campaña, Android de una revisión futura"
+      ]
+    },
+    "oleadasConAliados": {
+      "estado": "Prototipo de navegador, no integrado en la APK .364 ni publicado.",
+      "sha256": "06279e3a3fd0c2e18656a37739a031cf106e3063f1e1730eced49c157a70bb28",
+      "fuente": "respaldo/2026-12-10/control/paridad-campana/oleadas-aliados",
+      "probado": [
+        "Una convocatoria de refuerzos y ataques reales de soldados en cada mazmorra",
+        "Tres oleadas, retorno y 10 piezas guardadas tras recarga sin botín extra de refuerzos",
+        "Refuerzos aparecen al lado de cada jefe; capturas en ambas mazmorras con guerrera y soldado ya existentes."
+      ],
+      "pendiente": "No se forzó cada patrón de todos los jefes, ni se instaló en Android."
+    }
+  },
+  "ultimaObservacionAndroid": {
+    "horaUTC": "2026-12-10T15:04:14.039Z",
+    "run": 48563331088,
+    "job": 149211265809,
+    "estado": "cancelled",
+    "guardadosConfirmados": 0
+  },
+  "androidRetry": {
+    "commit": "59be8dad1dd647fe3344d03eb9f0b22678ac60df",
+    "run": 48575541362,
+    "estado": "Ambos trabajos fallaron antes de sobreinstalar. Los emuladores con SwiftShader se cerraron al abrir las versiones base.",
+    "cambios": [
+      "clásica y beta son trabajos independientes",
+      "CDP y ADB con límites por operación, plazo real por fase y bitácora",
+      "12 minutos por diagnóstico de línea, sin adjuntar APK"
+    ],
+    "resultados": {
+      "dos5": {
+        "job": 149254912658,
+        "ultimaFase": "document-ready",
+        "error": "La beta anterior no abrió el selector; Android Emulator dejó de responder."
+      },
+      "clasica": {
+        "job": 149254913154,
+        "ultimaFase": "devtools-open",
+        "error": "La versión clásica no cargó; Android Emulator dejó de responder."
+      }
+    }
+  },
+  "androidRendererRetry": {
+    "commit": "c3d6cfa0385526b2bfc86fbc4cdfe076b5af9a0f",
+    "estado": "Terminó con ambas pruebas incompletas, pero la clásica sí sobreinstaló la candidata y abrió su WebView.",
+    "cambio": "Cambiar SwiftShader a Mesa lavapipe (renderizador de software independiente) sin cambiar la APK ni las dos comprobaciones de guardados.",
+    "referencia": "https://developer.android.com/studio/run/emulator-acceleration",
+    "run": 48577910132,
+    "resultados": {
+      "clasica": {
+        "job": 149263331580,
+        "basePersisted": true,
+        "installedOver": true,
+        "candidateDocumentReady": true,
+        "passed": false,
+        "error": "CDP devolvió Uncaught al empezar a verificar la candidata; no se distinguió guardado de la selección del héroe."
+      },
+      "dos5": {
+        "job": 149263330736,
+        "fixtureWritten": true,
+        "baselineReopened": true,
+        "installedOver": false,
+        "passed": false,
+        "error": "Timeout de Runtime.evaluate al comprobar HUD de la base tras reiniciar."
+      }
+    }
+  },
+  "androidReadinessRetry": {
+    "commit": "532b3a6ee1b6d570acdb60d8f0042567045c46a1",
+    "run": 48583741340,
+    "estado": "Beta 2.5D aprobada. Clásica conserva los datos al sobreinstalar, no aprobada todavía por un ID inválido del perfil sintético.",
+    "cambio": "Mismo APK y renderizador. Espera a que arranque el juego y sus controles; registra por separado verificación de almacenamiento, selector clásico y HUD, con detalle del error.",
+    "regresionSeparadaChromium": {
+      "archivo": "HTML exacto .364 (huella candidata)",
+      "resultado": {
+        "passed": true,
+        "classicLevels": [
+          "Nv. 27",
+          "Nv. 42"
+        ],
+        "restoredRegular": "Nv. 19",
+        "originalsByteExact": true,
+        "archiveByteExact": true,
+        "persistsOnReload": true,
+        "unknownClassBlocked": true,
+        "coins": 364,
+        "materials": {
+          "madera": 42,
+          "piedra": 7,
+          "maqui": 4
+        },
+        "campingEquipUnequip": true,
+        "chaloWins": 2,
+        "androidInstalled": false
+      },
+      "limite": "No verifica la sobreinstalación de APK ni WebView del teléfono."
+    },
+    "results": {
+      "dos5": {
+        "job": 149284268840,
+        "passed": true,
+        "old": "317.18.360",
+        "next": "317.18.364",
+        "installOver": true,
+        "officialSignature": true,
+        "originalRecordsIntact": true,
+        "hud": 19
+      },
+      "clasica": {
+        "job": 149284269385,
+        "passed": false,
+        "baselineStorageVerified": true,
+        "installOver": true,
+        "candidateStorageVerified": true,
+        "source": "El puente del clásico valida legado o ^h_[a-z0-9_]{1,87}$; la prueba pidió qa, que no puede estar en el selector."
+      }
+    }
+  },
+  "androidClassicIdRetry": {
+    "commit": "68ec1c88ca2c842d2be72fbb311fc5d967936f67",
+    "run": 48588175000,
+    "status": "passed",
+    "cambio": "Solo línea clásica; sustituir qa por h_qa, sin tocar los datos ni la APK .364.",
+    "result": {
+      "run": 48588175000,
+      "job": 149300379362,
+      "officialSignature": true,
+      "originalRecordsIntact": true,
+      "level": 27
+    }
+  },
+  "candidataIntegrada": {
+    "versionDePrueba": "317.18.365",
+    "sha256": "5cd2d191946b089090a86e433259d44ce22c49e13f0b5a6bdbdd98f18ed4c3e8",
+    "base": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
+    "publicada": false,
+    "workflowAndroid": {
+      "run": 48588512445,
+      "commit": "ee3af4202a1748d7822dab6844318973b92dfe27",
+      "estado": "passed: ambas migraciones con firma oficial, guardado original y HUD verificado",
+      "resultados": {
+        "clasica": {
+          "job": 149301583551,
+          "level": 27,
+          "originalRecordsIntact": true
+        },
+        "dos5": {
+          "job": 149301582596,
+          "level": 19,
+          "originalRecordsIntact": true
+        }
+      }
+    },
+    "navegador": "Una única candidata pasó relieve/dirección, Corcel, oleadas aliadas, tres rangos de Tritón con aro nivel 6, Rosa y Castillo.",
+    "evidencia": "respaldo/2026-12-10/control/integrada-25d/pruebas-navegador.log",
+    "limitacion": "No transferir confirmaciones nativas .364 a .365. Chile: loma y vistas localizadas; la casa con volumen solo en Villa de la Corona; no aplicado a cada aldea."
+  },
+  "candidataHudCamaras": {
+    "version": "317.18.366",
+    "sha256": "954a1677aa894f6768df523bb85657f9c5a07d1afe8fc1a9dad076c49da41528",
+    "publicada": false,
+    "android": {
+      "run": 48591634508,
+      "estado": "Detenida antes de compilar: ensamblaje duplicado intentó volver a crear qa/index.html; no fue una pérdida de datos ni prueba de guarda fallida."
+    },
+    "windows": {
+      "run": 48591641321,
+      "job": 149312855823,
+      "estado": "passed",
+      "datos": "Sobreinstalación .360→.366, binario ejecutado y guardado persistente."
+    },
+    "navegador": {
+      "resoluciones": [
+        "568×320",
+        "640×360",
+        "812×375"
+      ],
+      "toqueMinPx": 44,
+      "solapamientos": false,
+      "minimapaAbreMapa": true,
+      "planosDesactivables": true,
+      "preferenciaPersiste": true
+    },
+    "pendientes": [
+      "Verificación nativa de esta huella",
+      "Campaña: Aljibe y Ciudadela, cotejo de premios y contenido clásico",
+      "Multijugador real",
+      "Paridad de paquete web/iPhone/itch.io y revisión previa"
+    ]
+  },
+  "candidataIconos": {
+    "version": "317.18.367",
+    "sha256": "9dbc91e6bc04687a385bf03de856a2e20784803e3be1576db4aab009ddbe6847",
+    "publicada": false,
+    "android": {
+      "run": 48593407596,
+      "estado": "en prueba, ensamblaje duplicado retirado"
+    },
+    "windows": {
+      "run": 48593410880,
+      "estado": "en prueba"
+    },
+    "fuente": "respaldo/2026-12-10/control/iconos-menu/",
+    "navegador": "Nuevos SVG ligeros, quince símbolos de menú, botonería ≥44px de combate, etiquetas accesibles y pestañas funcionan en tres tamaños horizontales.",
+    "pendientes": [
+      "Comprobar ambos instaladores con la versión exacta .367",
+      "Campaña y partidas reales PvP si no se acuerda alcance visual acotado",
+      "Paquete web/iPhone e Itch.io de la misma versión antes de publicar"
+    ]
+  }
+}

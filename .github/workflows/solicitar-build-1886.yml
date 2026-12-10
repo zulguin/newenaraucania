@@ -1,0 +1,29 @@
+name: Solicitar compilación Android y Windows 317.18.86
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/solicitar-build-1886.yml'
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar paquete web 18.86
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view v317.18.86 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx 'Newen_Survival_V317_18_86_Online100_Itchio.zip'
+      - name: Solicitar instaladores Android y Windows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run build-v317.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f tag=v317.18.86 \
+            -f web_zip=Newen_Survival_V317_18_86_Online100_Itchio.zip \
+            -f platform=both
+          echo "Solicitud enviada a build-v317.yml para APK y EXE de v317.18.86"

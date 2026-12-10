@@ -1,5 +1,5 @@
 name: Comprobar Vitral Roto en Android (solo QA)
-run-name: Vitral Roto en WebView Android (sin publicar)
+run-name: Vitral Roto en WebView Android · prueba completa sin publicar
 on:
   push:
     branches: [respaldo/newen-2p5d-2026-12-10]

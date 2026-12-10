@@ -1,0 +1,71 @@
+{
+  "classic_assets_preserved": {
+    "newen1875_subsoil.js": "50b4fea1db3185ec0489002cf2159b57c7a3f8a0e07777524d2bc0955b0beefb",
+    "newen1877_cerberus.js": "a194baff44827b45ff9c6935040b6595f98168521d4b01e2cbdb37450a2da48a",
+    "cerberus1877/rider.webp": "cbd4adc72432d5e66a25bc3fab2d5fa547cf8cdbb51ccb97fcef87840ec3ee8c",
+    "cerberus1877/pet.webp": "30d1560ff41b24dc6df734875442070bdf9da32ef15aa4ffcb5dba95adff230b",
+    "cerberus1877/mount.webp": "8c8a19aeb43dd633329cd3fb61444873ab60706aabbaf68d325cb29a713e6cbd",
+    "cerberus1877/wings.webp": "ba011a7d66902a059ad4940167c000e08af66e1718d652fefd616959c9ebe97c",
+    "cerberus1877/halo.webp": "c73a6bef0d74f1ea33ade52874a7f86666fb05a035676ab472cf8958a8413fba",
+    "cerberus1877/whip1.webp": "1b09c4f62195ec5d002863295eef3b3f1b97dfe504efc89ca56083a0d61d72d9",
+    "cerberus1877/whip2.webp": "cc57cb7785ad277c55bbbbbc1e356a787e06506c3b152e630df5174ddbf29bce",
+    "cerberus1877/whip3.webp": "bbf719bd540685cf3caca30276c7604357538d516127cfa2c94546ed553c7003",
+    "cerberus1877/whip4.webp": "392be01417d534b054b24a8f821c537364bacda2adc431000af72f896cc9573a"
+  },
+  "classic_rewards_in_order": [
+    "Mascota Cérbero 3★ + Látigo de Lava I",
+    "Montura Cérbero + Látigo de Lava II",
+    "Alas de Lava + Látigo de Lava III",
+    "Aro de Lava + Látigo de Lava Mítico"
+  ],
+  "candidate_sha256": "a5a682795972f6ae6493bc7529ec3dca258c879ca4a58731c1a5218ea33a62b8",
+  "candidate_catalogue": {
+    "mounts": [
+      "cerbero"
+    ],
+    "pets": [],
+    "rider_anchors": [],
+    "events": [],
+    "subsoil": [
+      {
+        "id": "subsoil-0",
+        "name": "Subsuelo · Galerías de la Raíz",
+        "bosses": [
+          "Chalo"
+        ]
+      },
+      {
+        "id": "subsoil-1",
+        "name": "Subsuelo · Bosque de Hongos",
+        "bosses": []
+      },
+      {
+        "id": "subsoil-2",
+        "name": "Subsuelo · Forjas del Eclipse",
+        "bosses": []
+      },
+      {
+        "id": "subsoil-3",
+        "name": "Subsuelo · Abismo de Cristal",
+        "bosses": []
+      },
+      {
+        "id": "subsoil-4",
+        "name": "Subsuelo · Galerías de la Rosa",
+        "bosses": [
+          "Asmodeo del Sello",
+          "Centinela del Abismo"
+        ]
+      },
+      {
+        "id": "subsoil-5",
+        "name": "Subsuelo · Minas de la Campana",
+        "bosses": [
+          "Sombra del Umbral"
+        ]
+      }
+    ]
+  },
+  "parity_verified": false,
+  "release_blocker": "El catálogo no demuestra el recorrido, los cuatro premios ni su conservación. Validar combate y progresión antes de publicar."
+}

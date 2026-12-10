@@ -1,0 +1,12 @@
+import A from 'node:assert/strict';
+import {BIOBIO_GEAR,eligibleBioItem,checkedBioSet} from './catalog.mjs';
+const rows=Object.values(BIOBIO_GEAR);
+A.equal(rows.length,18);
+for(const side of ['originarios','colonos'])for(const slot of ['weapon','armor','back'])A.equal(rows.filter(r=>r.faction===side&&r.slot===slot).length,3);
+const s='umbral-mitico-originarios-',c='umbral-mitico-colonos-';
+A.equal(eligibleBioItem(BIOBIO_GEAR[s+0],{id:'m_f',native:true}),true);
+A.equal(eligibleBioItem(BIOBIO_GEAR[s+6],{id:'m_f',native:true}),false);
+A.equal(eligibleBioItem(BIOBIO_GEAR[c+3],{id:'french_f',kit:'arco'}),true);
+A.equal(eligibleBioItem(BIOBIO_GEAR[c+3],{id:'spanish_h',kit:'escopeta'}),false);
+A.deepEqual(checkedBioSet({weapon:s+0,armor:c+1,back:s+2},{id:'m_h',native:true},x=>x!==s+2),{weapon:s+0,armor:'',back:''});
+console.log('PASS: 18 IDs, ranuras, grupos, desbloqueo y compatibilidad');

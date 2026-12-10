@@ -1,0 +1,25 @@
+{
+  "result": "not_verified",
+  "error": "page.waitForFunction: Timeout 18000ms exceeded.",
+  "pages": [
+    {
+      "result": {
+        "frames": 0,
+        "controls": 0,
+        "release": 0,
+        "status": "Sala lista. Si faltan jugadores, entran bots.",
+        "signaled": true
+      },
+      "state": "lobby"
+    },
+    {
+      "result": {
+        "frames": 0,
+        "controls": 0,
+        "release": 0,
+        "status": "No se pudo conectar a la sala. Revisa el código o juega contra bots.",
+        "signaled": true
+      }
+    }
+  ]
+}
