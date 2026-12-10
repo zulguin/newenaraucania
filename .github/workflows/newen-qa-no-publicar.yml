@@ -18,9 +18,9 @@ jobs:
     timeout-minutes: 50
     env:
       ARCHIVE: respaldo/2026-12-10
-      SOURCE_SHA: a5a682795972f6ae6493bc7529ec3dca258c879ca4a58731c1a5218ea33a62b8
+      SOURCE_SHA: ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456
       MARKER: prueba-privada-pachamama-sobre-317.18.362
-      BUILD_VERSION: 317.18.363
+      BUILD_VERSION: 317.18.364
       BRAND_TOOLS_REF: 45ed4b0163aa8709b885a7bbf78ce09f69f3ee83
       DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
       OFFICIAL_CERT: b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
@@ -50,7 +50,7 @@ jobs:
           curl -fLsS --retry 3 "$DOWNLOAD/v317.18.360/Newen-Araucania-317.18.360-beta-debug.apk" -o qa/descargas/old360.apk
           curl -fLsS --retry 3 "$DOWNLOAD/v316.0.0/Newen_Araucania_V316_Beta_Proyecto.zip" -o qa/descargas/native.zip
           echo 'b7d09bce79a51fa396473b53761473479be2f43db7712665904f43e5025930cf  qa/descargas/old360.apk' | sha256sum -c
-          bash "$ARCHIVE/control/ci-nativa/reconstruir_candidata.sh" qa/descargas/base359.zip qa/descargas/old355.apk qa/index.html
+          bash "$ARCHIVE/control/ci-nativa/reconstruir_candidata_topo.sh" qa/descargas/base359.zip qa/descargas/old355.apk qa/index.html
           for f in newen361/prepare_fixed_android.py newen361/apply-brand.py newen361/newen-icon.png.b64 prepare_v317.py; do
             curl -fLsS --retry 3 "https://raw.githubusercontent.com/zulguin/newenaraucania/$BRAND_TOOLS_REF/tools/$f" -o "qa/herramientas/${f##*/}"
           done
@@ -89,6 +89,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libpulse0
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "system-images;android-30;google_apis;x86_64"
           if [ -c /dev/kvm ]; then
             sudo chmod a+rw /dev/kvm
