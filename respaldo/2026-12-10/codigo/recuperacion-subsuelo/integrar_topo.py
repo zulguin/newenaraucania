@@ -27,8 +27,8 @@ spec+='''
 for(let i=0;i<topoZones.length;i++){
  const spec=topoSpec("subsoil-"+i,"jefe"), prefix=spec.key;
  BIOBIO_GEAR[prefix+"-traje"]={id:prefix+"-traje",name:"Traje de "+spec.label,topo:true,slot:"armor",tone:spec.species==="king"?"#665287":spec.species==="lord"?"#854935":"#806746"};
- BIOBIO_GEAR[prefix+"-espalda"]={id:prefix+"-espalda",name:"Espalda de "+spec.label,topo:true,slot:"back",model:"topo-"+spec.species+"-back"};
- BIOBIO_GEAR[prefix+"-arma"]={id:prefix+"-arma",name:"Arma de "+spec.label,topo:true,slot:"weapon",model:"topo-"+spec.species+"-weapon"};
+ BIOBIO_GEAR[prefix+"-espalda"]={id:prefix+"-espalda",name:"Espalda de "+spec.label,topo:true,slot:"back",model:"topo-"+(spec.species==="vitral"?"king":spec.species==="forjador"?"lord":spec.species)+"-back"};
+ BIOBIO_GEAR[prefix+"-arma"]={id:prefix+"-arma",name:"Arma de "+spec.label,topo:true,slot:"weapon",model:"topo-"+(spec.species==="vitral"?"king":spec.species==="forjador"?"lord":spec.species)+"-weapon"};
 }
 '''
 one(point,spec+"\n"+point+"topoConfigure();topoExtend(Gi);")
@@ -40,10 +40,9 @@ one('<details id="cerberoGearWardrobe" hidden>','<details id="topoGearWardrobe" 
 one('I=new Set(["cerb_pet_art",','I=new Set(["cerb_pet_art",...topoAssets(topoIndex(t)),')
 # Add actual patrol and temple actors, keeping anchors and paths.
 one('if(s.marineKind==="triton"){','''const tr=topoSpec(JA,s.id);if(tr){
- const asset="topo_"+tr.species,hp=tr.life+(tr.boss?Math.floor(topoIndex(JA)*1.2):0);
- const unit=Ar(s,t[asset],[asset,4,6,148,tr.color]);
- Object.assign(unit,{topo:tr,type:tr.patterns[0],beast:{asset,cols:4,rows:6,foot:148,pose:[0,1,2,3,4,5],
-  source:"subsoil1875",name:tr.label},maxHp:hp,hp,eligible:Lo().level>=tr.gate,spawnX:unit.sp.position.x,spawnZ:unit.sp.position.z,turn:0,stride:0,heading:1});
+ const model=topoModel(tr.species),asset=model.asset,hp=tr.life+(tr.boss?Math.floor(topoIndex(JA)*1.2):0);
+ const unit=Ar(s,t[asset],[asset,model.cols,model.rows,model.foot,tr.color]);
+ Object.assign(unit,{topo:tr,type:tr.patterns[0],beast:{...model,name:tr.label},maxHp:hp,hp,eligible:Lo().level>=tr.gate,spawnX:unit.sp.position.x,spawnZ:unit.sp.position.z,turn:0,stride:0,heading:1});
  continue;
 }if(s.marineKind==="triton"){''')
 one('function PR(t,A){if(t.cerbRoad)','function PR(t,A){if(t.topo){t.eligible=Lo().level>=t.topo.gate;return}if(t.cerbRoad)')
@@ -59,7 +58,7 @@ one('return{castleBless:()=>','''return{topoOre:(zone,change=0)=>{
  if(change){i.topoOre[zone]=val;a();}return val;
  },castleBless:()=>''')
 one('testCerbero:()=>','''testTopo:()=>({actors:Jt.filter(x=>x.topo).map(x=>({id:x.n.id,life:x.hp,eligible:x.eligible,type:x.type,asset:x.drawInfo?.asset,cue:x.lastPlan?.kind,warning:!!x.warning,patterns:[...x.topo.patterns]})),
- npcs:topoNPC.map(x=>x.id),ore:dA.topoOre(topoIndex(JA))}),
+ npcs:topoNPC.map(x=>x.id),people:topoNPC.map(x=>x.name),ore:dA.topoOre(topoIndex(JA))}),
  testTopoImpact:id=>{const t=Jt.find(x=>x.topo&&x.n.id===id);return !!t&&ZE(t,{quiet:true})},
  testTopoVitals:(hp,gold)=>{fA=hp;Ne=gold;dA.wallet(Ne,Xe);nr();},
  testCerbero:()=>''')

@@ -2,7 +2,7 @@
 
 Actualizado: 10 de diciembre de 2026. Este documento vive junto al código. Los estados se cambian con pruebas, no por haber visto un nombre o una imagen en un catálogo.
 
-**Versión pública de referencia:** v317.18.360. **Candidata de trabajo:** 317.18.363, vista 2.5D fija, Android APK y Windows como instaladores; iPhone juega desde la web. El respaldo y GitHub Actions no son una publicación. Mantener un canal por plataforma y el mismo contenido.
+**Versión pública de referencia:** v317.18.360. **Candidata de trabajo:** 317.18.364, vista 2.5D fija, Android APK y Windows como instaladores; iPhone juega desde la web. El respaldo y GitHub Actions no son una publicación. Mantener un canal por plataforma y el mismo contenido.
 
 ## Qué hay que conservar
 
@@ -38,7 +38,7 @@ El comparador bloquea también la pérdida de un jefe o mascota, una skin, un po
 
 ## Hombres topo y cámaras de los seis subsuelos
 
-Probados los seis jefes, sus avisos y la salida de vuelta. Vuelven el Explorador, el Guardián y el Chamán; probadas sus interacciones, la minería, el intercambio y la curación en Galerías de la Raíz. Los demás encuentros menores y el sistema histórico de gemas/prestigio no se dan por verificados. [Código y pruebas de subsuelo](../codigo/recuperacion-subsuelo/LEEME.md).
+Probados los seis jefes, sus avisos y la salida de vuelta. **Separación aprobada:** hombres topo y sus tres aliados en los cuatro subsuelos de los originarios; demonios y aliados humanos de refugio en los dos de los colonos. Probadas las interacciones, la minería, el intercambio y la curación en Galerías de la Raíz. En Europa se conservaron los tres encuentros demoníacos secretos ya existentes. Los demás encuentros menores y el sistema histórico de gemas/prestigio no se dan por verificados. [Código y pruebas de subsuelo](../codigo/recuperacion-subsuelo/LEEME.md).
 
 ## Mapa por mapa (catálogo de la candidata)
 

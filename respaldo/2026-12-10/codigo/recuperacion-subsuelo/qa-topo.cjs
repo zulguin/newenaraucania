@@ -52,8 +52,10 @@ async function eventually(fn){for(let i=0;i<100;i++){try{const r=await fn();if(r
   const expectedExit=['america','selva','cordillera','frontier','europe','europe'];
   for(let i=0;i<6;i++){
    const map='subsoil-'+i;await o(map);assert.equal((await topo()).actors.length,5);assert.equal((await topo()).npcs.length,3);
-   const boss=(await topo()).actors.find(x=>x.id==='jefe');assert.ok(boss.asset?.startsWith('topo_'),JSON.stringify(boss));
+   const boss=(await topo()).actors.find(x=>x.id==='jefe');assert.ok(boss.asset?.startsWith(i<4?'topo_':'best_'),JSON.stringify(boss));
    assert.ok(boss.patterns.length>=2);
+   assert.ok(boss.patterns.every(p=>p.startsWith(i<4?"topo-":"infernal-")));
+   assert.equal((await topo()).people[0],i<4?"Explorador Topo":"Cantero del Refugio");
    const patrol=(await topo()).actors.find(x=>x.id==='oeste');assert.ok(patrol.asset);
    await move('jefe');assert.ok(await k('testShowEnemy("jefe")'));await tick(90);
    const warned=(await topo()).actors.find(x=>x.id==='jefe');
