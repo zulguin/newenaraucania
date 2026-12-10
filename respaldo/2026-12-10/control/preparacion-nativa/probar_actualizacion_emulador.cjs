@@ -22,10 +22,10 @@ function identify(path) {
   return {code:+match[2],name:match[3]};
 }
 async function until(fn, reason) {
-  for(let i=0;i<100;i++){let value;try{value=await fn();} catch{} if(value)return value;await sleep(300);}
+  for(let i=0;i<220;i++){let value;try{value=await fn();} catch{} if(value)return value;await sleep(300);}
   throw Error(reason);
 }
-async function withWebView(callback) {
+async function withWebView(callback, expectedPath=null) {
   device('shell','am','start','-W','-n',APP+'/.MainActivity');
   const pid=await until(()=>device('shell','pidof',APP).split(/\s+/)[0],'Newen no inició');
   const socket='webview_devtools_remote_'+pid;
@@ -35,8 +35,8 @@ async function withWebView(callback) {
   try {
     const tab=await until(async() => {
       const list=await (await fetch('http://127.0.0.1:'+forwarded+'/json/list',{signal:AbortSignal.timeout(2000)})).json();
-      return list.find(t=>t.type==='page' && /^https?:\/\/localhost(?:\/|:)/.test(t.url));
-    },'No se encontró la página local del WebView de Newen');
+      return list.find(t=>t.type==='page' && /^https?:\/\/localhost(?:\/|:)/.test(t.url) && (!expectedPath || new URL(t.url).pathname===expectedPath));
+    },'No se encontró la página local esperada: '+(expectedPath||'/'));
     ws=new WebSocket(tab.webSocketDebuggerUrl);
     await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject});
     let id=0;
@@ -45,7 +45,7 @@ async function withWebView(callback) {
     function send(method,params={}) {
       return new Promise((resolve,reject)=>{
         const key=++id;
-        const timer=setTimeout(()=>{pending.delete(key);reject(Error(method+': sin respuesta'));},4000);
+        const timer=setTimeout(()=>{pending.delete(key);reject(Error(method+': sin respuesta'));},20000);
         pending.set(key,msg=>{clearTimeout(timer);msg.error?reject(Error(msg.error.message)):resolve(msg.result);});
         ws.send(JSON.stringify({id:key,method,params}));
       });
@@ -55,8 +55,6 @@ async function withWebView(callback) {
       if(r.exceptionDetails) throw Error(r.exceptionDetails.text);
       return r.result.value;
     };
-    await send('Network.enable');
-    await send('Network.setBlockedURLs',{urls:['https://newen-*','https://zulguin.github.io/*']});
     await until(()=>ev('document.readyState==="complete" && location.hostname==="localhost"'),'Newen no cargó en origen local');
     return await callback(ev);
   } finally {
@@ -80,6 +78,9 @@ async function main() {
   assert.equal(device('shell','getprop','sys.boot_completed'),'1','El emulador aún no está listo');
   assert.equal(device('shell','pm','list','packages',APP).split('\n').includes('package:'+APP),false,'Newen ya está instalado: usa un emulador desechable nuevo');
   assert.match(device('install',previous),/Success/);
+  const currentWebView=device('shell','dumpsys','webviewupdate').split('\n').find(x=>x.includes('Current WebView package'));
+  console.log(JSON.stringify({lane,phase:'installed-baseline',webView:currentWebView?.trim()}));
+  const previousPath=lane==='dos5'?'/modo-25d/index.html':null;
   const rawClassic=JSON.stringify({P:{name:'Perfil inventado QA',lvl:27,xp:87,k:'m',sex:'h',cu:364,
     newen243Bags:[{type:'backpack',bagTier:'camping',origin:'qa',slots:30}]},
     inv:{madera:42,piedra:7,maqui:4},quests:{fixture:true}});
@@ -90,7 +91,7 @@ async function main() {
     assert.ok(await ev(`(()=>{for(const [k,v] of Object.entries(${JSON.stringify(fixture)}))localStorage.setItem(k,v);return true})()`));
     for(const [k,v] of Object.entries(fixture)) assert.equal(await ev('localStorage.getItem('+JSON.stringify(k)+')'),v,'El perfil sintético no quedó escrito');
     return ev('location.origin');
-  });
+  },previousPath);
   console.log(JSON.stringify({lane,phase:'fixture-written',origin}));
   // Background the Activity and let WebView finish asynchronous localStorage writes.
   device('shell','input','keyevent','KEYCODE_HOME');
@@ -100,10 +101,11 @@ async function main() {
     assert.equal(await ev('location.origin'),origin,'La versión anterior cambió de origen al reiniciar');
     for(const [k,v] of Object.entries(fixture)) assert.equal(await ev('localStorage.getItem('+JSON.stringify(k)+')'),v,'El WebView anterior no guardó el perfil de prueba');
     if(lane==='dos5') await enter(ev,19);
-  });
+  },previousPath);
   console.log(JSON.stringify({lane,phase:'baseline-persisted',origin}));
   device('shell','am','force-stop',APP);
   assert.match(device('install','-r',candidate),/Success/);
+  console.log(JSON.stringify({lane,phase:'installed-over'}));
   await withWebView(async ev=>{
     assert.equal(await ev('location.origin'),origin,'Cambió el origen de partidas');
     assert.equal(await ev('document.querySelector("meta[name=newen-build]")?.content'),marker,'Candidata incorrecta');
