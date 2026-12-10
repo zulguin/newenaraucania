@@ -6,7 +6,7 @@ p.add_argument('source',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('--keep-marker',action='store_true')
 a=p.parse_args()
-s=a.source.read_text()
+s=a.source.read_text(encoding='utf-8')
 def one(old,new):
     if s.count(old)!=1:
         raise ValueError((old[:100],s.count(old)))
@@ -66,6 +66,6 @@ one('weaponOverride:d,lookMotion:D});VA.material.map=parcelaRelieve&&H&&["body_e
 one('VA.scale.set((H?2.01:2.25)*(($?.image.width||256)/256),2.8,1),VA.center.set(.5,$?.058:H?.08:.115)','VA.scale.set(propia?2.01:2.25*(($?.image.width||256)/256),2.8,1),VA.center.set(.5,propia?.08:$?.058:.115)')
 one('Ye.aura?newenAngle:""].join("/")','newenAngle].join("/")')
 one('testRelieveSitio:(which)=>', '''testRumbo:()=>rumboDD?{...rumboDD,faceMount:YE,artwork:JI,turn:vt.turn,qt:Qt,mounting:jt.phase}:null,testRumboInput:(dx,dz)=>{at.x=dx;at.y=dz;return true},testRelieveSitio:(which)=>''')
-with a.output.open('x') as f:
-    f.write(s)
+with a.output.open('xb') as f:
+    f.write(s.encode('utf-8'))
 print(hashlib.sha256(a.output.read_bytes()).hexdigest())
