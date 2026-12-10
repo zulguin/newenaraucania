@@ -105,13 +105,17 @@ jobs:
            await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:z,id:1}]});
            for(let i=0;i<10;i++){
             await cd.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+Math.round(pad.width*.30),y:z+(i%2),id:1}]});
-            await g.waitForTimeout(150);
+            await g.evaluate(()=>{for(let k=0;k<10;k++)NewenWorldTour.tick(1/60,false);});
+            await g.waitForTimeout(60);
+            await p.evaluate(()=>{for(let k=0;k<10;k++)NewenWorldTour.tick(1/60,false);});
+            await g.waitForTimeout(90);
            }
            await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
            const from=before.actors.find(x=>x.id===b.localSeat);
            const after=await p.evaluate(()=>NewenArenaTeams.snapshot());
            const seat=after?.actors.find(x=>x.id===b.localSeat);
            console.log('PVP_MOTION',JSON.stringify({guestSeat:b.localSeat,from:[from.x,from.z],to:seat&&[seat.x,seat.z],hostTickAdvance:after?.at-before.at}));
+           assert.ok(after?.at>before.at,'No avanzó el reloj de la simulación');
            assert.ok(seat && Math.hypot(seat.x-from.x,seat.z-from.z)>.07,'El movimiento del invitado no se refleja en el host');
            console.log('PVP_ONLINE_EVIDENCE both browsers in one room and remote touch input on host');
            const device=devices['iPhone 13 landscape']??{...devices['iPhone 13'],viewport:{width:844,height:390}};
