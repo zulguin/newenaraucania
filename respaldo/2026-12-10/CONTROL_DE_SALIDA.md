@@ -1,0 +1,8 @@
+# Control obligatorio antes de cada publicación
+
+- **Marca:** usar la N dorada de Newen en el acceso del juego, APK, icono adaptativo y redondo, ejecutable e instalador de Windows y favicon web. La referencia original y los scripts de preparado nativo quedaron en tools/newen361/. Un icono genérico de Capacitor/Electron bloquea la salida.
+- **Pantallas:** comprobar portada/carga de inicio y las pantallas correspondientes de entrada y salida de mazmorras, submundos, portales especiales y arenas, más victoria/derrota. No sustituir una pantalla que ya estaba aprobada por un destello genérico sin comprobarlo. En el navegador, probar con caché limpia, reentrada y regreso.
+- **Mundos:** abrir y conectar rutas, canales y ríos en ambos sentidos; comprobar que las entradas, pistas, puertas y recompensas de cada misión estén en el mundo correcto y se puedan repetir cuando corresponda. Usar INVENTARIO_NEWEN.md como lista y no cerrar los renglones sin una prueba.
+- **Jugabilidad:** pruebas con partidas separadas y batallas reales entre dos dispositivos; cada tamaño de arena, relleno de plazas con bots y reconexión; ranking no contaminado por entrenamientos ni supuestos éxitos.
+- **Guardados y paquete:** mismo identificador de app y firma para actualizaciones, migración comprobada antes de recomendar reemplazar el clásico, un solo juego instalado y una sola versión activa por canal. Informar aumento real del instalador y justificar cada archivo agregado.
+- **Respaldo GitHub:** antes de cambios de motor o compilación, guardar por separado la revisión, fuentes editables, cambios, pruebas, medios con sus licencias y huellas de los paquetes. Nunca subir guardados de jugadores, claves de firma ni credenciales. No confundir respaldo con lanzamiento.

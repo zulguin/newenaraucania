@@ -1,0 +1,15 @@
+<fieldset id="teamOnlineBox" class="teamOnlineBox">
+ <legend>Sala online privada</legend>
+ <div class="teamOnlineActions">
+  <button id="teamHost" type="button">Crear sala</button>
+  <label class="teamInviteLabel">Código <input id="teamInvite" type="text" minlength="6" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"></label>
+  <button id="teamJoin" type="button">Unirme</button>
+ </div>
+ <div class="teamOnlineActions">
+  <output id="teamCode" aria-label="Tu código de sala" hidden></output>
+  <button id="teamCopy" type="button" hidden>Copiar</button>
+  <button id="teamStart" type="button" hidden>Jugar ahora</button>
+  <button id="teamLeave" type="button" hidden>Cerrar sala</button>
+ </div>
+ <p id="teamOnlineStatus" role="status">Los cupos que falten van a bots. Las salas son privadas y no dan puntos de ranking.</p>
+</fieldset>
