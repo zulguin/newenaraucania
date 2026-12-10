@@ -43,13 +43,66 @@ const NewenRecuperacion = (() => {
     if(st?.schema!==1||!st.events||!st.entry||!summary(id,st.raw)?.hero)return null;
     return st;
   }
+  // Classic .355 and 2.5D award the same coin amount for Chalo:
+  // 220 + 18 * level. Import the stored integer, never the formatted oro/plata/cobre.
+  const bags={morral:["Morral de cuero",6],viajera:["Bolsa de viajero",10],explorador:["Mochila de explorador",14],guardian:["Mochila del guardián",18],ancestral:["Mochila ancestral",24],camping:["Mochila Camping",30]};
+  const items=x=>Array.isArray(x)?x:[];
+  function economy(state,raw) {
+    if(state.classicEconomyVersion===1)return state;
+    const old=parse(raw), player=old?.P??{};
+    const coin=number(player.cu,null), prev=state.backpackWallet;
+    if(coin!==null){
+      const earned=number(prev?.gold,30)-30;
+      state.backpackWallet={gold:Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,coin+earned)),tonics:number(prev?.tonics)};
+    }
+    const bagSlots=items(state.bagSlots).slice(0,6);
+    while(bagSlots.length<6)bagSlots.push(null);
+    const loot={...state.loot}, pending={...state.pendingBackpackLoot};
+    const seenOrigins=new Set(), isCamping=()=>[...Object.values(loot),...Object.values(pending),...bagSlots].some(x=>x?.bagTier==="camping");
+    let serial=0;
+    function bag(item){
+      if(item?.type!=="backpack")return null;
+      const tier=Object.hasOwn(bags,item.bagTier)?item.bagTier:item.k;
+      if(!Object.hasOwn(bags,tier))return null;
+      const origin=typeof item.origin==="string"?item.origin:"";
+      if((origin&&seenOrigins.has(origin))||(tier==="camping"&&isCamping()))return null;
+      if(origin)seenOrigins.add(origin);
+      const [name,slots]=bags[tier],id=tier==="camping"?"backpack:camping":"backpack:"+tier+":clasico-"+(++serial);
+      return {id,name,kind:"mochila",bagTier:tier,slots};
+    }
+    const sourceSlots=items(player.newen243Bags).slice(0,6);
+    for(const [i,item] of sourceSlots.entries()){
+      const x=bag(item);if(!x)continue;
+      if(!bagSlots[i])bagSlots[i]=x;
+      else pending[x.id]=x;
+    }
+    for(const item of [...items(player.bag),...items(player.backpacks)].slice(0,300)){
+      const x=bag(item);if(!x)continue;
+      const capacity=24+bagSlots.reduce((n,b)=>n+number(b?.slots),0);
+      const used=Object.values(loot).filter(v=>v?.kind!=="título").length;
+      (used<capacity?loot:pending)[x.id]=x;
+    }
+    for(const item of items(player.newen243Inbox).slice(0,300)){
+      const x=bag(item);if(x)pending[x.id]=x;
+    }
+    if(items(player.tl).includes("MOCHILERO")||player.newen244?.achievement===true)
+      loot.camping_bag={id:"camping_bag",name:"MOCHILERO",kind:"título"};
+    const fights=number(player.newen244?.defeated);
+    if(fights||state.chalo)state.chalo={encounters:Math.max(number(state.chalo?.encounters),number(player.newen244?.encounters)),wins:Math.max(number(state.chalo?.wins),fights)};
+    const resources={...state.harvest};
+    for(const name of ["madera","piedra","maqui"]){
+      const qty=number(old?.inv?.[name]);
+      if(qty)resources[name]=Math.min(Number.MAX_SAFE_INTEGER,number(resources[name])+qty);
+    }
+    return {...state,bagSlots,loot,pendingBackpackLoot:pending,harvest:resources,classicEconomyVersion:1};
+  }
   function copy(s,record){
     if(!record?.hero||!valid(record.id))throw Error("Esta clase no tiene equivalencia 2.5D. Puedes descargar el guardado.");
     const pos=ROOT+record.id+"/base";
     if(base(s,record.id))return;
     if(read(s,pos)!==null)throw Error("No sobrescribí una copia recuperada dañada.");
     const maxXp=100+10*(record.level-1);
-    const events={seed:5729,level:record.level,xp:record.level===100?0:Math.min(maxXp-1,record.oldXP)};
+    const events=economy({seed:5729,level:record.level,xp:record.level===100?0:Math.min(maxXp-1,record.oldXP)},record.raw);
     // The original (inventory, coins, quests, equipment included) is preserved verbatim.
     const data=JSON.stringify({schema:1,raw:record.raw,events,entry:{hero:record.hero,music:true}});
     s.setItem(pos,data);
@@ -62,8 +115,11 @@ const NewenRecuperacion = (() => {
     return {
       getItem(k){
         const v=s.getItem(prefix+k);
+        if(k===EVENTS){
+          const cached=v===null?first.events:parse(v);
+          return cached&&Number.isInteger(cached.seed)?JSON.stringify(economy(cached,first.raw)):v;
+        }
         if(v!==null)return v;
-        if(k===EVENTS)return JSON.stringify(first.events);
         if(k===ENTRY)return JSON.stringify(first.entry);
         return null;
       },
@@ -93,8 +149,8 @@ const NewenRecuperacion = (() => {
     const status=el("p","");status.id="classicRecoveryStatus";status.setAttribute("aria-live","polite");
     function describe(){
       const x=options.find(x=>x.id===select.value);
-      status.textContent=x?(x.hero?"La copia carga la clase, el nivel y la XP compatible. ":"La clase todavía no se puede cargar en 2.5D. ")+
-        "Inventario, monedas y misiones quedan en el respaldo clásico; no se activan en la copia.":"";
+      status.textContent=x?(x.hero?"La copia carga clase, nivel, XP compatible, monedas, mochilas y materiales compatibles. ":"La clase todavía no se puede cargar en 2.5D. ")+
+        "Los demás objetos y las misiones sin equivalencia se conservan en el respaldo clásico.":"";
     }
     select.onchange=describe;describe();
     if(options.length){

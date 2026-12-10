@@ -35,7 +35,12 @@ async function eventually(fn){for(let i=0;i<100;i++){try{const r=await fn();if(r
   };
   await call('Page.navigate',{url}); await enter();
   const k='newen-25d-rutas-eventos-20261208-v1';
-  const first={P:{name:'Héroe de test',lvl:27,xp:87,cu:364,k:'m',sex:'h'},inv:[{n:'Botín de prueba',qty:2}],zone:4,quests:{prueba:true}};
+  const first={P:{name:'Héroe de test',lvl:27,xp:87,cu:364,k:'m',sex:'h',
+    tl:['MOCHILERO'],newen244:{defeated:2,encounters:3,achievement:true},
+    newen243Bags:[{type:'backpack',bagTier:'camping',origin:'chalo-qa',slots:30}],
+    bag:[{type:'backpack',bagTier:'viajera',origin:'viajera-qa',slots:10},{n:'Arma no compatible',qty:1}],
+    newen243Inbox:[{type:'backpack',bagTier:'morral',origin:'morral-qa',slots:6}]},
+    inv:{madera:42,piedra:7,maqui:4,cuero:8},zone:4,quests:{prueba:true}};
   const second={P:{name:'Aventurera de test',lvl:42,xp:29,k:'m',sex:'f',newen326Faction:'french'},inv:[]};
   const bad={P:{name:'Clase sin equivalencia',lvl:11,xp:9,k:'no-map'}};
   const records={
@@ -72,6 +77,20 @@ async function eventually(fn){for(let i=0;i<100;i++){try{const r=await fn();if(r
   const raw=await e('JSON.parse(localStorage.getItem("newen-25d-recuperado-v1/h_primero/base"))');
   assert.equal(raw.raw,records.newen_character_v1_h_primero);
   assert.equal(raw.events.xp,87);
+  assert.deepEqual(raw.events.harvest,{madera:42,piedra:7,maqui:4});
+  assert.equal(raw.events.chalo.wins,2);
+  assert.equal(raw.events.backpackWallet.gold,364);
+  assert.equal(raw.events.bagSlots[0].id,"backpack:camping");
+  assert.equal(raw.events.loot.camping_bag.name,"MOCHILERO");
+  assert.equal(Object.values(raw.events.pendingBackpackLoot)[0].bagTier,"morral");
+  assert.match(await e('document.querySelector("#shopBalance").textContent'),/364 monedas/);
+  await e(`document.querySelector("#wardrobe").click();document.querySelector('[data-page="loot"]')?.click()`);
+  await eventually(()=>e('document.querySelector("#heroPanel").textContent.includes("Mochila Camping")'));
+  assert.equal(await e(`(()=>{const row=[...document.querySelectorAll('#heroPanel .skinRows li')].find(x=>x.textContent.includes("Ranura 1 · Mochila Camping"));const b=row?.querySelector('button');if(!b)return false;b.click();return true})()`),true);
+  await eventually(()=>e('document.querySelector("#heroPanel").textContent.includes("Ranura 1 · Libre")'));
+  assert.equal(await e(`(()=>{const row=[...document.querySelectorAll('#heroPanel .skinRows li')].find(x=>x.textContent.includes("Mochila Camping"));const b=row?.querySelector('button');if(!b)return false;b.click();return true})()`),true);
+  await eventually(()=>e('document.querySelector("#heroPanel").textContent.includes("Ranura 1 · Mochila Camping")'));
+
   await goto();
   await enter();
   assert.equal(await e('document.querySelector("#hudLevel").textContent.trim()'),a);
@@ -85,7 +104,7 @@ async function eventually(fn){for(let i=0;i<100;i++){try{const r=await fn();if(r
   const after=await e('({...localStorage})');
   for(const old of Object.keys(records))assert.equal(after[old],records[old],old);
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({passed:true,classicLevels:[a,b],restoredRegular:"Nv. 19",originalsByteExact:true,archiveByteExact:true,persistsOnReload:true,unknownClassBlocked:true,androidInstalled:false}));
+  console.log(JSON.stringify({passed:true,classicLevels:[a,b],restoredRegular:"Nv. 19",originalsByteExact:true,archiveByteExact:true,persistsOnReload:true,unknownClassBlocked:true,coins:364,materials:{madera:42,piedra:7,maqui:4},campingEquipUnequip:true,chaloWins:2,androidInstalled:false}));
 
  }finally{sock?.close();b.kill();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1})

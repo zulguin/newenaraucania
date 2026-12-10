@@ -11,5 +11,6 @@ def once(a,b):
 once('<script type="module">','<script>'+Path(__file__).with_name("puente-clasico.js").read_text()+'</script><script type="module">')
 once('$i=window.localStorage','$i=(()=>{const normal=window.localStorage;try{return NewenRecuperacion.storage(normal,window.sessionStorage)}catch{return normal}})()')
 once('yo.open();else try{await co("america",null,null,!1)}','yo.open(),(()=>{try{NewenRecuperacion.installMenu(window.localStorage,window.sessionStorage)}catch{}})();else try{await co("america",null,null,!1)}')
+once('i.harvest[f]=Math.min(X,(i.harvest[f]||0)+(f==="maqui"?1:2))','i.harvest[f]=Math.max(i.harvest[f]||0,Math.min(X,(i.harvest[f]||0)+(f==="maqui"?1:2)))')
 with out.open("xb") as f:f.write(s.encode())
 print(hashlib.sha256(out.read_bytes()).hexdigest())
