@@ -3,11 +3,13 @@ repo="${GITHUB_REPOSITORY:?}"
 test "$repo" = zulguin/newenaraucania
 id="$(gh api --paginate "/repos/$repo/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "v317.18.359" and (.name | startswith("Newen Survival 317.18.359"))) | .id')"
 [[ "$id" =~ ^[0-9]+$ ]]
+echo "Se encontró el borrador autorizado (id $id)."
 r="/repos/$repo/releases/$id"
 if [ "$1" = download ]; then
-  asset="$(gh api "$r/assets" --jq '.[] | select(.name=="index.zst.00") | .id')"
+  asset="$(gh api "$r" --jq '.assets[] | select(.name=="index.zst.00") | .id')"
   [[ "$asset" =~ ^[0-9]+$ ]]
-  gh api -H 'Accept: application/octet-stream' "$r/assets/$asset" > index.zst.00
+  echo "Se encontró el insumo del borrador."
+  gh api -H 'Accept: application/octet-stream' "/repos/$repo/releases/assets/$asset" > index.zst.00
 else
   test "$1" = upload
   shift

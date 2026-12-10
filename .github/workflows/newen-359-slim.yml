@@ -1,4 +1,4 @@
-name: Newen 317.18.359 · Compilación liviana
+name: Newen 317.18.359 · Compilación liviana verificada
 on:
   push:
     branches: [release/newen-359-liviana]
