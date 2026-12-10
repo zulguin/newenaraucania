@@ -558,11 +558,13 @@
     "publicada": false,
     "android": {
       "run": 48591634508,
-      "estado": "en prueba"
+      "estado": "Detenida antes de compilar: ensamblaje duplicado intentó volver a crear qa/index.html; no fue una pérdida de datos ni prueba de guarda fallida."
     },
     "windows": {
       "run": 48591641321,
-      "estado": "en prueba"
+      "job": 149312855823,
+      "estado": "passed",
+      "datos": "Sobreinstalación .360→.366, binario ejecutado y guardado persistente."
     },
     "navegador": {
       "resoluciones": [
@@ -581,6 +583,26 @@
       "Campaña: Aljibe y Ciudadela, cotejo de premios y contenido clásico",
       "Multijugador real",
       "Paridad de paquete web/iPhone/itch.io y revisión previa"
+    ]
+  },
+  "candidataIconos": {
+    "version": "317.18.367",
+    "sha256": "9dbc91e6bc04687a385bf03de856a2e20784803e3be1576db4aab009ddbe6847",
+    "publicada": false,
+    "android": {
+      "run": 48593407596,
+      "estado": "en prueba, ensamblaje duplicado retirado"
+    },
+    "windows": {
+      "run": 48593410880,
+      "estado": "en prueba"
+    },
+    "fuente": "respaldo/2026-12-10/control/iconos-menu/",
+    "navegador": "Nuevos SVG ligeros, quince símbolos de menú, botonería ≥44px de combate, etiquetas accesibles y pestañas funcionan en tres tamaños horizontales.",
+    "pendientes": [
+      "Comprobar ambos instaladores con la versión exacta .367",
+      "Campaña y partidas reales PvP si no se acuerda alcance visual acotado",
+      "Paquete web/iPhone e Itch.io de la misma versión antes de publicar"
     ]
   }
 }
