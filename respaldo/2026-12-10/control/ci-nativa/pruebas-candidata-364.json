@@ -172,6 +172,21 @@
           "Nivel fijado a 100 y colocación por nodo en Chromium de prueba",
           "No valida repeticiones de rango ni el instalador Android"
         ]
+      },
+      "rangos": {
+        "casos": [
+          "Costa de Coral: Cecaelia",
+          "Santuario de las Corrientes: Elemental",
+          "Santuario del Abismo: Elemental"
+        ],
+        "resultado": "Escamas y tridente de los rangos 1, 2 y 3 persistieron con las monturas y mascota tras recargar.",
+        "sha256": "ecd21908bfe3285a7321d28fab14c81fa46ff250db40689c80fbd669bf40f456",
+        "fuente": "respaldo/2026-12-10/control/paridad-campana/mareas-rangos",
+        "limites": [
+          "Nivel fijado a 100, traslado por nodo y vencimiento simulado del enfriamiento del segundo Elemental.",
+          "No se probaron tercer triunfo y títulos de repetición, equipamiento de los sets ni Android.",
+          "El aro está en el inventario con nombre e ID, pero el registro de botín no lleva rango ni nivel: el cálculo interno se descarta al otorgarlo."
+        ]
       }
     },
     "guardianes": "El nombre singular es un título de clase en .355; en .364 aparece también como jefe del Biobío. No confirma que sea la mazmorra solicitada.",
