@@ -32,3 +32,4 @@ function nativeBioDye(im,base,tone){
  }
  ctx.putImageData(buf,0,0);dyes.set(tone,c);return c;
 }
+

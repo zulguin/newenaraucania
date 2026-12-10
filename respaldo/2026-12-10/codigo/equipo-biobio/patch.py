@@ -113,3 +113,4 @@ export function setBioHD(next){bioGear={weapon:'',armor:'',back:'',...next};fram
   ("export function makeSkinInventory({","export function makeSkinInventory({toggleBio,bioItems,bioCompatible,"),
   ("  if(currentTab==='skins')fillCards();",(HERE/'runtime-inventory.js').read_text()+"  if(currentTab==='skins')fillCards();")
  ])
+
