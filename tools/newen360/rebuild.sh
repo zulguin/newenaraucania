@@ -11,6 +11,6 @@ if ! command -v zstd >/dev/null; then
   export PATH="$(dirname "$exe"):$PATH"
 fi
 zstd -q -d --long=27 --patch-from=base.html index.zst -o index.html
-echo '1c5eb5069d07c1b41f36f894c1aee7ba05f7203782d82bdeb9378f0bf6a79b12  index.html' | sha256sum -c -
+echo '266e2e725364ed5c240048f000b6e3a5ee0ccb2daabb96f198e2fcbd0e6daf42  index.html' | sha256sum -c -
 mkdir -p "$dest"
 python tools/newen360/pack.py . "$dest/Newen_Survival_317.18.360_Combate.zip" --native

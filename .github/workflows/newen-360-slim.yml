@@ -60,7 +60,7 @@ jobs:
       DRAFT_ID: ${{ needs.prepare.outputs.id }}
       PACKAGE_TAG: v317.18.360
       BASE_PROJECT: Newen_Araucania_V316_Beta_Proyecto.zip
-      APPROVED_HTML_SHA: 1c5eb5069d07c1b41f36f894c1aee7ba05f7203782d82bdeb9378f0bf6a79b12
+      APPROVED_HTML_SHA: 266e2e725364ed5c240048f000b6e3a5ee0ccb2daabb96f198e2fcbd0e6daf42
       APPROVED_MARKER: combate-prueba-317.18.360
     steps:
       - uses: actions/checkout@v4
@@ -87,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python tools/prepare_fixed_android.py --base "$BASE_PROJECT" --output project --payload approved-25d.zip --sha256 "$APPROVED_HTML_SHA" --marker "$APPROVED_MARKER" --version "${PACKAGE_TAG#v}"
+          python tools/newen360/prepare_fixed_android.py --base "$BASE_PROJECT" --output project --payload approved-25d.zip --sha256 "$APPROVED_HTML_SHA" --marker "$APPROVED_MARKER" --version "${PACKAGE_TAG#v}"
       - name: Preparar dependencias y Android
         working-directory: project
         shell: bash
@@ -133,8 +133,8 @@ jobs:
         run: |
           set -euo pipefail
           APK=project/android/app/build/outputs/apk/debug/app-debug.apk
-          python tools/test_android_upgrade.py
-          python tools/check_android_upgrade.py --repo "$GITHUB_REPOSITORY" --tag "$PACKAGE_TAG" --apk "$APK"
+          python tools/newen360/test_android_upgrade.py
+          python tools/newen360/check_android_upgrade.py --repo "$GITHUB_REPOSITORY" --tag "$PACKAGE_TAG" --apk "$APK"
           python tools/newen360/verify-apk.py "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p android-output
           NAME="Newen-Araucania-${PACKAGE_TAG#v}-beta-debug.apk"
@@ -158,7 +158,7 @@ jobs:
       BASE_PROJECT: Newen_Araucania_V316_Beta_Proyecto.zip
       DRAFT_ID: ${{ needs.prepare.outputs.id }}
       APPROVED_ZIP: approved/Newen_Survival_317.18.360_Combate.zip
-      APPROVED_HTML_SHA: 1c5eb5069d07c1b41f36f894c1aee7ba05f7203782d82bdeb9378f0bf6a79b12
+      APPROVED_HTML_SHA: 266e2e725364ed5c240048f000b6e3a5ee0ccb2daabb96f198e2fcbd0e6daf42
       APPROVED_MARKER: combate-prueba-317.18.360
     steps:
       - uses: actions/checkout@v4
@@ -218,6 +218,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - name: Verificar y publicar el juego en GitHub
         env:
@@ -243,3 +244,4 @@ jobs:
           print(names)
           PY3
           gh api --method PATCH "$r" -F draft=false -F prerelease=true -f make_latest=false --jq '{html_url,draft}'
+          gh workflow run deploy-web-game.yml --ref main --repo "$GITHUB_REPOSITORY"

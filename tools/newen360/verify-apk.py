@@ -5,7 +5,7 @@ import json, sys, zipfile
 
 APK_LIMIT = 125_000_000
 PUBLISHED_APK_BYTES = 1_271_669_109
-EXPECTED_GAME = '1c5eb5069d07c1b41f36f894c1aee7ba05f7203782d82bdeb9378f0bf6a79b12'
+EXPECTED_GAME = '266e2e725364ed5c240048f000b6e3a5ee0ccb2daabb96f198e2fcbd0e6daf42'
 ROOT = 'assets/public/'
 BRIDGE, GAME = ROOT+'index.html', ROOT+'modo-25d/index.html'
 

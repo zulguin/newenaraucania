@@ -8,7 +8,7 @@ for file; do
   test "$(gh api "$r" --jq .draft)" = true
   name="$(basename "$file")"
   [[ "$name" =~ ^[a-zA-Z0-9._-]+$ ]]
-  exists="$(gh api "$r/assets" --jq ".[]|select(.name=="$name")|.id")"
+  exists="$(gh api "$r/assets" | jq -r --arg name "$name" '.[]|select(.name==$name)|.id')"
   if [ -n "$exists" ]; then
     test "$(gh api "$r/assets/$exists" --jq .size)" = "$(wc -c < "$file" | tr -d '[:space:]')"
   else

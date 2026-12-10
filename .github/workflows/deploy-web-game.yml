@@ -489,16 +489,31 @@ jobs:
             echo '3ce98cce7875f6c9acb413f05fc6260a2a297ef24749d22593bade9107c17c79  '"$tmp/newer/index.html" | sha256sum -c -
             test "$(find "$tmp/newer/newen-media" -type f | wc -l)" -eq 328
             cp -a "$tmp/newer/." _site/modo-25d/
-            python3 - <<'PY2'
+            active=v317.18.359
+            if gh release view v317.18.360 --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft == false' | grep -qx true; then
+              package=Newen_Survival_317.18.360_Web.zip
+              gh release download v317.18.360 --repo "$GITHUB_REPOSITORY" --pattern "$package" --pattern "$package.sha256" --dir "$tmp"
+              (cd "$tmp" && sha256sum -c "$package.sha256")
+              mkdir "$tmp/combat"
+              unzip -q "$tmp/$package" -d "$tmp/combat"
+              echo '33173df412cfc882131ab456cfc3d52296851b068ae02033a9f9d9cb2a47e66e  '"$tmp/combat/index.html" | sha256sum -c -
+              test "$(find "$tmp/combat/newen-media" -type f | wc -l)" -eq 328
+              cp -a "$tmp/combat/." _site/modo-25d/
+              active=v317.18.360
+            fi
+            RELEASE_TAG="$active" python3 - <<'PY2'
           from pathlib import Path
+          import os
           page=Path('_site/index.html')
           text=page.read_text()
           anchor='<section id="descargas"'
-          base='https://github.com/zulguin/newenaraucania/releases/download/v317.18.359/'
+          tag=os.environ['RELEASE_TAG']
+          version=tag.removeprefix('v')
+          base='https://github.com/zulguin/newenaraucania/releases/download/'+tag+'/'
           links=(
-            '<div id="newen-downloads-light" style="padding:1rem" aria-label="Descargas de Newen Survival 317.18.359">'
-            '<a class="btn primary" href="'+base+'Newen-Araucania-317.18.359-beta-debug.apk">Android · APK 78,6 MB</a> '
-            '<a class="btn" href="'+base+'Newen-Araucania-317.18.359-Setup.exe">Windows · 183,9 MB</a> '
+            f'<div id="newen-downloads-light" style="padding:1rem" aria-label="Descargas de Newen Survival {version}">'
+            f'<a class="btn primary" href="{base}Newen-Araucania-{version}-beta-debug.apk">Android · APK liviana</a> '
+            f'<a class="btn" href="{base}Newen-Araucania-{version}-Setup.exe">Windows</a> '
             '<a class="btn" href="modo-25d/">Jugar en web / iPhone</a></div>')
           assert anchor in text and 'newen-downloads-light' not in text
           start=text.index('>',text.index(anchor))+1

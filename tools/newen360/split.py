@@ -5,7 +5,7 @@ from hashlib import sha256
 from base64 import b64decode, b64encode
 import argparse, io, json, re, zipfile, zlib
 
-EXPECTED = "1c5eb5069d07c1b41f36f894c1aee7ba05f7203782d82bdeb9378f0bf6a79b12"
+EXPECTED = "266e2e725364ed5c240048f000b6e3a5ee0ccb2daabb96f198e2fcbd0e6daf42"
 PREFIX = "./newen-media/"
 URI = re.compile(rb'(?<=")data:(image/webp|audio/mpeg);base64,([A-Za-z0-9+/=]+)(?=")')
 TYPES = {b"image/webp": ".webp", b"audio/mpeg": ".mp3"}

@@ -46,3 +46,33 @@ const finite='''),
   ('  else {f.clock=0;f.phase=false;}\n  f.hit=Math.max(0,f.hit-dt);','  else {f.clock=0;f.phase=false;clearBossCue(f);}\n  f.hit=Math.max(0,f.hit-dt);'),
   ('f.drawInfo,shadow:f.contact.visible','f.drawInfo,motionCue:f.motionCue??null,shadow:f.contact.visible')
  ])
+ # Animate the creature, not its hitbox. Rotating the saddle in billboard axes
+ # keeps the hips (or the Chono's feet) fixed to the same atlas point.
+ edit('mount-body.js',[
+ ('export function tuneMountRender(','''export function mountPowerTilt(conf,cue,face,view){
+ if(!cue||view==='espalda'||view==='frente')return 0;
+ const k=cue.profile,t=cue.time;
+ const smooth=(x)=>{const u=Math.min(1,Math.max(0,x));return u*u*(3-2*u);};
+ const water=conf.stance==='stand'||['swim','glide'].includes(conf.locomotion);
+ const air=conf.id?.startsWith('n257')||conf.locomotion==='fly'||conf.id==='cocatriz';
+ const charge=water?.066:air?.115:.087,launch=water?.039:air?.092:.126;
+ const hit=Math.max(k.release+.04,k.impact);
+ const angle=t<k.release?charge*smooth(t/Math.max(.04,k.release)):
+  t<hit?charge-(charge+launch)*smooth((t-k.release)/(hit-k.release)):
+  -launch*(1-smooth((t-hit)/Math.max(.04,k.end-hit)));
+ return face*angle*(view.startsWith('diagonal')?.72:1);
+}
+
+export function tuneMountRender(''')])
+ edit('world.js',[
+  ('mountPoseShader,proceduralPose,tuneMountRender','mountPoseShader,proceduralPose,mountPowerTilt,tuneMountRender'),
+  ('hero.material.map=tx;hero.material.rotation=0;',"""hero.material.map=tx;
+  const pitch=q.phase==='ride'?mountPowerTilt(conf,mountCue,face,heading.view):0;
+  hero.material.rotation=pitch;"""),
+  ('+anim.tilt*.42+seat.lean;', '+anim.tilt*.42+seat.lean+pitch*blend;'),
+  ('''  const sx=(seat.x-.5)*shownMountFlip*hero.scale.x;
+  const sy=(1-hero.center.y-seat.y)*hero.scale.y+seat.rise;''','''  const bx=(seat.x-.5)*shownMountFlip*hero.scale.x;
+  const by=(1-hero.center.y-seat.y)*hero.scale.y;
+  const sn=Math.sin(pitch),cs=Math.cos(pitch),sx=bx*cs-by*sn,sy=bx*sn+by*cs+seat.rise;'''),
+  ('testSaddle:()=>({mountSprite:', 'testSaddle:()=>({mountTilt:hero.material.rotation,mountSprite:')
+ ])
