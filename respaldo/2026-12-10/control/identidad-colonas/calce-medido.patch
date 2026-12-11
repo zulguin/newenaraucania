@@ -1,0 +1,190 @@
+--- a/candidato.html
++++ b/candidato.html
+@@ -620,6 +620,60 @@
+ @media(max-height:475px){#cadPanel{padding:9px}#cadPanel #cadIntro{margin:2px 0 7px}#cadPanel .cadCard{padding:7px}#cadPanel ol{margin:5px 0}}
+ </style>
+ <script>
++/* Calce medido sobre el alfa del cuerpo que se dibuja en esa pose. */
++window.NewenCostura=(()=>{
++ const enabled=!new URLSearchParams(location.search).has('costura-anterior');
++ const cache=new WeakMap();
++ const clamp=(a,l,h)=>Math.max(l,Math.min(h,a));
++ function medir(canvas,coord,p,hx,hy,preset){
++  if(!enabled||!canvas||!coord||!p)return null;
++  if(cache.has(canvas))return cache.get(canvas);
++  const w=canvas.width,h=canvas.height;
++  const a=canvas.getContext('2d').getImageData(0,0,w,h).data;
++  const X=w/coord.w,Y=h/coord.h, z=(p.shoulder[1]+p.left[1])/2-hy, u=(p.shoulder[0]+p.left[0])/2-hx;
++  function tramo(y,center,target,search){
++   const hits=[];
++   for(const off of [-1.45,0,1.45]){
++    const yy=clamp(Math.round((hy+y+off)*Y),0,h-1), base=yy*w;
++    let l=Math.round((hx+center)*X),r=l;
++    const at=x=>a[(base+x)*4+3]>126;
++    if(!at(l)){
++     for(let f=1;f<=4;f++){if(at(l-f)){l-=f;break;} if(at(l+f)){l+=f;break;}}
++     r=l;
++    }
++    if(!at(l))continue;
++    const lo=Math.max(1,Math.floor((hx+center-target-search)*X)),hi=Math.min(w-2,Math.ceil((hx+center+target+search)*X));
++    while(l>lo&&at(l-1))l--;while(r<hi&&at(r+1))r++;
++    hits.push([l/X-hx,r/X-hx]);
++   }
++   const m=k=>hits.map(v=>v[k]).sort((a,b)=>a-b)[Math.floor(hits.length/2)];
++   return {l:clamp((m(0)??center-target)+.25,center-target-1.2,center-target+2.2),
++           r:clamp((m(1)??center+target)-.25,center+target-2.2,center+target+1.2),y};
++  }
++  const top=tramo(z+1.0,u,preset.b*.86,3),rib=tramo(z+10,u*.66,preset.b*.88,3);
++  const waist=tramo(Math.max(z+15,-13),u*.25,preset.w*.86,3);
++  const hip=tramo(-.8,.4,preset.hip*.84,3.6);
++  const res={top,rib,waist,hip};cache.set(canvas,res);return res;
++ }
++ function pieza(m,u,drop){
++  const {top:T,rib:R,waist:W,hip:H}=m;
++  return `M${T.l} ${T.y} Q${(T.l+u)*.5} ${T.y-1.25} ${u} ${T.y+drop}
++  Q${(u+T.r)*.5} ${T.y-1.25} ${T.r} ${T.y}
++  C${R.r+.45} ${R.y-2} ${R.r+.4} ${R.y+3.7} ${W.r} ${W.y}
++  Q${W.r-.26} ${W.y+4.9} ${H.r} ${H.y}
++  Q${H.r*.49} ${H.y+2.5} 0 ${H.y+3.2}
++  Q${H.l*.53} ${H.y+2.5} ${H.l} ${H.y} Q${W.l+.20} ${W.y+5} ${W.l} ${W.y}
++  C${R.l-.5} ${R.y+2.1} ${R.l-.45} ${R.y-2.3} ${T.l} ${T.y}Z`;
++ }
++ function material(c,m,plate,velvet,q){
++  const out=c.createLinearGradient(m.rib.l,m.top.y,m.rib.r,m.hip.y);
++  const shades=plate?['#1c2531','#515962','#90918d','#d0c2a9','#5b6266','#252c35']:
++      velvet?[q.low,q.mid,q.light,q.mid,q.low]:[q.low,q.mid,q.light,q.mid,q.low];
++  shades.forEach((v,i)=>out.addColorStop([0,.16,.40,.63,.82,1][i],v));return out;
++ }
++ return {medir,pieza,material};
++})();
++
+ /* Newen: prendas de un solo corte con volumen y costuras. No viven sobre la coraza anterior. */
+ window.NewenConfeccion=(()=>{
+  const P={
+@@ -631,15 +685,19 @@
+  };
+  const allowed=!new URLSearchParams(location.search).has('confeccion-anterior');
+  function get(id,w){const fit=w?.parts?.armor||(!w?.parts?w:null);return allowed&&P[id]&&fit&&Number.isInteger(fit.layout)?fit:null;}
+- function draw(c,id,rig,grip,frame,col,t,part,kit){
++ function draw(c,id,rig,grip,frame,col,t,part,kit,body,coord){
+   const q=P[id];if(!allowed||!q||!rig?.left||!rig?.hip||!rig?.shoulder)return false;
+   const [hx,hy]=rig.hip;
+   const [lx,ly]=rig.left; const [rx,ry]=rig.shoulder;
+   const x=((lx+rx)/2-hx)*.86,y=(ly+ry)/2-hy;
+-  const w=q.w,h=q.hip;
++  const cost=window.NewenCostura, m=cost?.medir(body,coord,rig,hx,hy,q);
++  const plate=!!(m&&kit?.layout===1);
++  const h=m?Math.max(-m.hip.l,m.hip.r):q.hip,w=m?Math.max(-m.waist.l,m.waist.r):q.w;
++  const H=m?m.hip:{l:-h,r:h,y:0};
+   const motion=frame===1?Math.sin(col*Math.PI/4)*3.3:frame===2?Math.sin(col*Math.PI/7)*4.5:0;
+   const drift=motion+Math.sin(t*4.1)*.4;
+-  const len=q.len+(kit?.layout===2?7:0);
++  const el=plate?.72:1;
++  const len=(q.len+(kit?.layout===2?7:0))*el;
+   const kitTone=kit?.colors?.[1], dark=q.low, mid=q.mid, light=q.light, edge=q.edge;
+   c.save();c.translate(hx,hy);c.lineJoin='round';c.lineCap='round';
+   const g=(x,y,xx,yy,stops)=>{const g=c.createLinearGradient(x,y,xx,yy);stops.forEach((v,i)=>g.addColorStop(i/(stops.length-1),v));return g;};
+@@ -662,8 +720,8 @@
+   c.clip(mask,'evenodd');
+   if(id==='french_f'||id==='dutch_f'){
+    const wide=q.flap, right=wide+(id==='french_f'?4:0), left=-(wide+(id==='dutch_f'?2:0));
+-   const p=fill(`M${-h} -5 Q-18 10 ${left+drift} ${len-6} Q${drift-6} ${len+5} ${right+drift*.5} ${len-7}
+-    Q17 11 ${h} -5Z`,cloth);
++   const p=fill(`M${H.l} -4 Q${H.l} 8 ${left+drift} ${len-6} Q${drift-6} ${len+5} ${right+drift*.5} ${len-7}
++    Q${H.r} 10 ${H.r} -4 Z`,cloth);
+    c.save();c.clip(p);
+    for(let k=-3;k<=3;k++){let a=k*3,z=k*6.3+drift;
+     line(`M${a} -4 Q${a*1.3} 13 ${z} ${len-2}`,dark+'a0',1.9);
+@@ -673,7 +731,8 @@
+   }else{
+    for(const side of [-1,1]){
+     const end=len+(side<0?5:-3), outer=side*q.flap+drift, inner=side*(id==='english_f'?5:8)+drift*.65;
+-    const p=fill(`M${side*1.3} -4Q${side*7} -5 ${side*h} -1 Q${side*(h+3)} 13 ${outer} ${end-6}
++    const h0=side<0?H.l:H.r;
++    const p=fill(`M${side*1.3} -4Q${side*6} -4 ${h0} -1 Q${h0+side*1.2} 13 ${outer} ${end-6}
+      Q${outer-side*2} ${end+1} ${inner} ${end-1} Q${side*5} ${end-18} ${side*1.3} -4Z`,cloth);
+     c.save();c.clip(p);
+     line(`M${side*7} 1 Q${side*12} 17 ${outer-side*2.5} ${end-6}`,light+'aa',.66);
+@@ -683,11 +742,37 @@
+   }
+   const A=lx-hx,B=rx-hx, so=y-1,qw=q.b;
+   const neck=id==='spanish_f'?8:id==='english_f'?3:id==='french_f'?7:id==='dutch_f'?4:8;
+-  const p=fill(`M${x-qw} ${so} Q${x-qw*.55} ${so-2} ${x} ${so+neck} Q${x+qw*.66} ${so-2} ${x+qw} ${so}
++  const antiguo=`M${x-qw} ${so} Q${x-qw*.55} ${so-2} ${x} ${so+neck} Q${x+qw*.66} ${so-2} ${x+qw} ${so}
+    C${x+qw+1} ${so+9} ${w+1} -17 ${w} -9 Q${w-.5} -5 ${h} -2 Q4 4 0 4 Q-7 2 ${-h} -2
+-   Q${-w} -7 ${-w} -12 C${-w-1} -19 ${x-qw-1} ${so+9} ${x-qw} ${so}Z`,accent,dark,1.03);
++   Q${-w} -7 ${-w} -12 C${-w-1} -19 ${x-qw-1} ${so+9} ${x-qw} ${so}Z`;
++  const p=fill(m?cost.pieza(m,x,neck*.74):antiguo,m?cost.material(c,m,plate,kit?.layout===2,q):accent,dark,m?.66:1.03);
+   c.save();c.clip(p);
+-  if(id==='spanish_f'||id==='english_f'||id==='italian_f'){
++  if(plate){
++   const {rib:R,waist:W,hip:K,top:T}=m;
++   const metals={
++    spanish_f:['#433044','#8d6250','#e7bc7c','#a47154','#4c3439'],
++    english_f:['#222e46','#657890','#bbc4c7','#485970','#24344b'],
++    french_f:['#3c354f','#877f94','#dacbd4','#776580','#3e354b'],
++    dutch_f:['#293e3d','#567e70','#d2bd92','#657a62','#25393a'],
++    italian_f:['#30362e','#788064','#ddc08d','#8a7856','#30382e']
++   };
++   const guard=g(R.l,T.y,R.r,R.y+10,metals[id]);
++   const point=id==='english_f'?7.7:id==='spanish_f'?5.6:id==='dutch_f'?3.6:id==='italian_f'?7.2:5.0;
++   fill(`M${R.l} ${R.y-2} Q${x-1} ${R.y-7} ${R.r} ${R.y-1} Q${R.r-1.4} ${R.y+2.6} ${x} ${R.y+point} Q${R.l+1.8} ${R.y+2.6} ${R.l} ${R.y-2}Z`,guard,'#35343a',.62);
++   const hatch=id==='spanish_f'?edge:id==='dutch_f'?'#a9b0a2':'#d2c1ad';
++   line(id==='dutch_f'?`M${R.l+1} ${R.y-1}L${R.r-2} ${R.y+2}`:`M${R.l+2} ${R.y-1}Q${x} ${R.y+point*.65} ${R.r-2} ${R.y-.5}`,hatch,.64);
++   if(id==='spanish_f'||id==='italian_f')fill(`M${x} ${R.y-3.4}l1.1 1.2-1.1 1.6-1.1-1.6Z`,id==='italian_f'?'#b6d3a4':'#c77f72',edge,.46);
++   for(let k=0;k<3;k++){
++    const yy=W.y+k*3,left=W.l-k*.73,right=W.r+k*.73;
++    fill(`M${left} ${yy-2}Q1 ${yy+2} ${right} ${yy-2}l.5 2.35Q1 ${yy+4.5} ${left-.5} ${yy+.55}Z`,guard,'#39353b',.57);
++    line(`M${left+.65} ${yy-1.45}Q1 ${yy+2.1} ${right-.65} ${yy-1.45}`,'#dfc7a179',.52);
++   }
++   // Short articulated hip plates do not touch the position of the wrists.
++   for(const side of [-1,1]){
++    const Kx=side<0?K.l:K.r;
++    fill(`M${side*3} ${K.y-.4}L${Kx} ${K.y-2.8} Q${Kx+side} ${K.y+.0} ${Kx} ${K.y+3.8} L${side*3.2} ${K.y+4.6}Z`,guard,dark,.62);
++   }
++  }else if(id==='spanish_f'||id==='english_f'||id==='italian_f'){
+    for(const k of [-1,1])line(`M${x+k*(qw-2)} ${so+2}Q${k*(w+4)} -22 ${k*(w-1.5)} -10L${k*(h-2)} -3`,edge,.8);
+    for(let i=0;i<4;i++){const yy=-6-i*3.3;line(`M-2.2 ${yy}L2.7 ${yy-2} M2.1 ${yy}L-2.6 ${yy-2}`,edge,.65);}
+    if(id==='spanish_f')line(`M${x-qw} ${so+5}Q${x} ${so+16} ${x+qw} ${so+5}`,'#f0ca89',1.25);
+@@ -696,17 +781,27 @@
+    line(`M${x-qw} ${so+2}Q${x+4} ${so+11} ${h-1} -3`,edge,id==='dutch_f'?2.5:1.8);
+    line(`M${x+qw-2} ${so+3}Q6 -15 -9 -4`,light,.98);
+   }
++  if(m&&!plate){
++   const R=m.rib,W=m.waist,H=m.hip;
++   // Short fold crescents follow the tension at the waist, inside the same piece.
++   for(let j=0;j<3;j++){
++    const yy=W.y+1.55*j;
++    line(`M${W.l+.2} ${yy-1}q4.3 2.5 7.1 1.1 M${W.r-.2} ${yy-.5}q-3.3 2.2-5.7 1.1`,dark+'79',.63);
++   }
++   line(`M${R.l+1.4} ${R.y-4} Q${W.l+1.65} ${W.y} ${H.l+1.5} ${H.y-1} M${R.r-1.4} ${R.y-4} Q${W.r-1.65} ${W.y} ${H.r-1.5} ${H.y-1}`,light+'a0',.65);
++  }
+   c.restore();
+   // Sleeves wrap the proximal arms at their actual shoulder anchors.
+   for(const [a,z] of [[A,ly-hy],[B,ry-hy]]){
+-   const plume=id==='french_f'?6.2:id==='spanish_f'?5.3:id==='dutch_f'?4.8:3.2,s=a<x?-1:1;
+-   const f=g(a-5,z-6,a+3,z+7,[dark,id==='french_f'?'#e0c9bd':mid,light,dark]);
++   const plume=plate?4.45:id==='french_f'?5.15:id==='spanish_f'?4.4:id==='dutch_f'?4.15:3.15,s=a<x?-1:1;
++   const f=g(a-5,z-6,a+3,z+7,plate?['#2d303b','#6f7580','#c9b798','#655f5a']: [dark,id==='french_f'?'#e0c9bd':mid,light,dark]);
+    fill(`M${a-s*4.8} ${z-2} Q${a+s*1.5} ${z-6.5} ${a+s*plume} ${z-2} Q${a+s*(plume+1.5)} ${z+1.7} ${a+s*plume} ${z+4} Q${a+s} ${z+7} ${a-s*3.7} ${z+2}Z`,f);
+    if(id==='french_f'||id==='spanish_f')line(`M${a-s} ${z-3} Q${a+s*1.9} ${z+.7} ${a+s*3.2} ${z+3.8}`,edge,.72);
+   }
+-  const belt=id==='dutch_f'?2.6:1.35;
+-  line(`M${-h+1} -3Q1 1 ${h-1} -3`,dark,belt+1.1);
+-  line(`M${-h+1} -3Q1 1 ${h-1} -3`,edge,belt);
++  const belt=plate?1.15:id==='dutch_f'?1.9:1.05;
++  const seam=`M${H.l+.7} -2.35Q.5 1.3 ${H.r-.7} -2.35`;
++  line(seam,dark,belt+.8);
++  line(seam,edge,belt);
+   if(id==='italian_f')fill(`M${x-1} ${so+6}l1.8 2.7-1.8 2.2-1.8-2.2Z`,'#9dd4a6','#c7a66c',.62);
+   c.restore();return true;
+  }
+@@ -2441,7 +2536,7 @@
+    const confeccion=window.NewenConfeccion;
+    const kit=confeccion?.get(id,wardrobe);
+    const confeccionar=!!kit||(!d.armor&&!!bt&&confeccion?.has(id));
+-   const art=(p,part)=>confeccion.draw(p,id,wardrobePose,pose,row,col,wardrobeTime,part,kit);
++   const art=(p,part)=>confeccion.draw(p,id,wardrobePose,pose,row,col,wardrobeTime,part,kit,bt,rig);
+    const variant=slots?.weapon?bioLook?.bioWeapon:null;
+    const weapon=variant?.geom||(d.weapon&&atlas[weaponOverride]?weaponOverride:d.weapon);
+    const im=layer==='body'||layer==='back'?null:variant?.image||atlas[weapon];
