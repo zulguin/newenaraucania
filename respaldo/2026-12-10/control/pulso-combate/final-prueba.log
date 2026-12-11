@@ -1,0 +1,3 @@
+antes {"hp":90,"confirmaciones":0,"contactos":0,"ataques":[0.967],"rotacionRival":0,"anguloHeroe":0.09994170223661739}
+despues {"hp":90,"confirmaciones":1,"contactos":1,"ataques":[0.95],"rotacionRival":-0.20341647770219184,"anguloHeroe":0.13229039216172242}
+fallo {"hp":100,"confirmaciones":0,"contactos":0,"ataques":[],"rotacionRival":0,"anguloHeroe":0.13229039216172242}
