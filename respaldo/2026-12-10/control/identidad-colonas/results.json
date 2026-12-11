@@ -1,0 +1,90 @@
+{
+  "old": [
+    {
+      "model": "marea-2",
+      "base": "6d08eb57f7a7091b9573fd8d375316f2628012d19e43eb37802f939e883a3355",
+      "guerra": "aaa9bcdd07691cc70406f4e7a65fd49b44348bdbc14d31995c880397e9b0f549",
+      "paso": "82c0f046c4ab8d1314f680618c2adba5fc2e58e07f2b0612452f536e1545b665",
+      "ataque": "a0382fc908d1a4adc5ef53b0a72182c6cc872007b037642ba62185cf988a76a9"
+    },
+    {
+      "model": "cielo-2",
+      "base": "7d750c126175b6d4458953d31eb7e0c2076de0b2e45850600fee888334452e18",
+      "guerra": "7002992ea3989df20d7de92ceff03603e5ec854256b34ac7257cb96f67ece431",
+      "paso": "a9528146a579e210049ef67a531a8d05c583dd634103933ba373b55ae40fe71c",
+      "ataque": "d571e61fe840be09ff932f661a0e1492a06389b9a7357fbbd7fd262db4f3c0d6"
+    },
+    {
+      "model": "bosque-2",
+      "base": "064c612bde78e5be22c50b51ba1d1204e74affdd9d64b6c438bc488114d3b40a",
+      "guerra": "bc102d180ae565ed748f616bb935628626854099872c0ec6753f1b3660fc1e68",
+      "paso": "69b44fd8b920f7f8a48532c0672477393e0a51de891947d417c0e7af9b938df4",
+      "ataque": "d678e07d918a4382cbbaf05376df2d6869ed9e9ed21c3d1fa4c15aac03599b4f"
+    },
+    {
+      "model": "marea-2",
+      "base": "feb1e591e21a9e6d434b7cc4238d7e56810b1196ce7dbf46d73164fb13b2ea57",
+      "guerra": "cfb797bbe682de4b90541e3cfe6da42567a7e25396080cc08131ff1cf925a83f",
+      "paso": "b672523cafd656f5801a3dedc7d966082f5d5d0c8b07504a262b325e67a7ab5e",
+      "ataque": "35dea3d4e4a5334ee71048e28548bab948a7641213f963445b1bd9f9bc89e44d"
+    },
+    {
+      "model": "marea-2",
+      "base": "59656f9a8a910e187cc29af230689795823b7e579f26e2b7a2ace96ee38cef02",
+      "guerra": "6e2e151255fe515604bbc2a210bb90a0945f4d35600b2cddfd19b882999f4c34",
+      "paso": "a2da5f9e4506889570fb0fc1cc399e0d303f3e88b91c4007c55c75e1b479bfc6",
+      "ataque": "d7b1c2a5956efa15a6580821543638d8882603fa775868d235604c7f5c8ebe44"
+    },
+    {
+      "model": "marea-2",
+      "base": "93e9c7cb46c1a244ea9ec42faf2ac63b2891d8e22a878663623ad53a274c8f89",
+      "guerra": "b7ae5914af1c995b154592fbc3353fba554e6a791fa9d1245a87db2db0f70865",
+      "paso": "1c1f5270a38cd6cc05c2b2d8e59322b768295ad1593666d3be69aed747cbfc30",
+      "ataque": "aa2df27aa331eaeefb06c58cf11051c0385bda19b1c1047a6cf6cac5ced112d5"
+    }
+  ],
+  "new": [
+    {
+      "model": "marea-2",
+      "base": "2c565fa675fff304b5f59dd83b778d2389e8581b4a980f440a72355ef8517f24",
+      "guerra": "fc22a77694f4926f5e95035fde19bcee67425107e429f7d3d5845b0e28d0692e",
+      "paso": "a14bf2340a3e69687c0b4dc4fc8266df694947d67231999985788892dda6dec6",
+      "ataque": "e92c072a21162cf6b04f6f5b4684eeec047b9a2d9215a5e8cbbe79a21168e23a"
+    },
+    {
+      "model": "cielo-2",
+      "base": "dfd168e5a9c3a8fde783ffc33a2a1bf2d4fefce5d55b3e2c039fb08c87a4c10d",
+      "guerra": "3efd3c3a56b236006c9f85d192cf27345c14cf0552c0ee96bd80c8f4d3b0c7bf",
+      "paso": "59889d52ccd9f78fc8fa4aef29d7986372a5cdf5c497ffa2dbf089a746b1b060",
+      "ataque": "0bf78156065bd2c7bbcad4dad8c11f028ad9d1bc7745d90dc0d669bbfc130f4f"
+    },
+    {
+      "model": "bosque-2",
+      "base": "2d56d151f82b321fb731057ad04911260829274561f8f6ed2754f0444a2778fc",
+      "guerra": "401280ae3c1ecbccadaeec560aaef30f98f6024b2533ee946116b748b3040fbf",
+      "paso": "a4a57344e64537391eec6950c0c473bd42e68e1be5d3c658df80f48f0a527320",
+      "ataque": "84995a696041aa3b565be01a5dd43d8df3012549ca3eefdbf2ef7cf3ad1e7845"
+    },
+    {
+      "model": "marea-2",
+      "base": "c16b90a43232a789e209ac21a5091207bf8c4bd8d57ab5b35566db66d1da6368",
+      "guerra": "82c4d525d01c691d7587c292c03a3c72dac595175431d33436982d2fb3448d30",
+      "paso": "5801e9afe799f7dfa0c91dfba51dc5bfad26a80f5e78254ba39c42c3a8d0e340",
+      "ataque": "6a3d78aa13e11c55cb9a31caf232305807dae2b6ddb4193b8f019f03f668f1db"
+    },
+    {
+      "model": "marea-2",
+      "base": "14f4c55c04e7568a8d328b025aec4ac866fd033d38baeb5fc011fcf24a941dfc",
+      "guerra": "059c2be15a0b8b7779745a3c9449bdf2cf87f1fd6af2960f2b196e6ef4fda380",
+      "paso": "d9134f40d3034235e680dbedc29edb8836d4ed251fbc2b653997587d064f791a",
+      "ataque": "33d4401a792843dda697ddb2fe65c88480b5c934f127188116d41aac010cd0ee"
+    },
+    {
+      "model": "marea-2",
+      "base": "93e9c7cb46c1a244ea9ec42faf2ac63b2891d8e22a878663623ad53a274c8f89",
+      "guerra": "b7ae5914af1c995b154592fbc3353fba554e6a791fa9d1245a87db2db0f70865",
+      "paso": "1c1f5270a38cd6cc05c2b2d8e59322b768295ad1593666d3be69aed747cbfc30",
+      "ataque": "aa2df27aa331eaeefb06c58cf11051c0385bda19b1c1047a6cf6cac5ced112d5"
+    }
+  ]
+}

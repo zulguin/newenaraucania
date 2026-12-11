@@ -1,0 +1,1 @@
+Prueba visual 2.5D de cinco Colonas adultas sobre la candidata de vestidos-colonas. Ajustar las rutas de parche.py al checkout antes de aplicarlo. No modifica estadísticas, armas, mapas ni beta pública. probar.cjs compara las dos candidatas en Chromium y conserva el control masculino idéntico.
