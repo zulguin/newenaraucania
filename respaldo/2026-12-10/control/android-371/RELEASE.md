@@ -1,0 +1,4 @@
+# 317.18.371 · Audio estéreo
+Parche aislado sobre la beta pública 317.18.370. Mantiene sus mapas, arenas, economía y guardados. El equipo conserva el protocolo de salas anterior. No incorpora recompensas PvP ni cambios de clan.
+El selector de Colonos usa la marcha estéreo anterior. Sus 15 pistas por zona conservan la melodía y se remasterizan, y 16 familias de combate ganan profundidad sin cambiar el golpe. Ruge, Coliseo suena al jugar las tres modalidades de arena. Web usa rutas locales con audios separados para no hinchar la descarga inicial. Android y Windows usan una única fuente común con medios embebidos.
+Se comprueban la firma, icono, peso, Web, y un guardado de prueba actualizado encima de .370 en Android y Windows antes de promover el borrador. No equivale a certificación de PvP por Internet ni prueba en un teléfono físico.

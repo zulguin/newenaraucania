@@ -1,0 +1,364 @@
+name: Newen .371 · Audio estéreo · beta verificada
+on:
+  push:
+    branches: [respaldo/newen-2p5d-2026-12-10]
+    paths:
+      - .github/workflows/newen-371-sonido.yml
+      - respaldo/2026-12-10/control/android-371/**
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: newen-371-audio
+  cancel-in-progress: true
+env:
+  ARCHIVE: respaldo/2026-12-10/control
+  SOURCE_SHA: 6b02d3592dd57b7e2a30f4e2564474475802f59a2514027443260a5c550d3c9b
+  MARKER: newen-estereo-317.18.371
+  BUILD_VERSION: 317.18.371
+  TAG: v317.18.371
+  OLD_APK: https://github.com/zulguin/newenaraucania/releases/download/v317.18.370/Newen-Araucania-317.18.370-beta-debug.apk
+  CERT: b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
+  DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
+  BRAND_TOOLS_REF: 45ed4b0163aa8709b885a7bbf78ce09f69f3ee83
+jobs:
+  draft:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/respaldo/newen-2p5d-2026-12-10'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Crear solamente un borrador privado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft > state.json; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title 'Newen Survival 317.18.371 · Actualización de audio estéreo' --notes 'Quince ambientes en estéreo y dieciséis familias de efectos de combate con más espacio. Ruge, Coliseo, himno rock en español para 1v1, 3v3 y 5v5. La marcha anterior se reproduce al elegir Colonos. Contenido y partidas de la beta anterior conservados; no cambia reglas, premios ni multijugador. En Android, instala encima de la beta anterior sin desinstalar.'
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url | tee -a "$GITHUB_STEP_SUMMARY"
+  fuente:
+    needs: draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reconstruir y verificar un único juego para las tres plataformas
+        run: |
+          set -euo pipefail
+          mkdir -p qa
+          curl -fsSL --retry 3 "$OLD_APK" -o qa/base.apk
+          python "$ARCHIVE/android-371/aplicar.py" qa/base.apk qa/index.html
+          echo "$SOURCE_SHA  qa/index.html" | sha256sum -c
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newen-371-source
+          path: qa/index.html
+          retention-days: 7
+  apk:
+    needs: fuente
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/respaldo/newen-2p5d-2026-12-10'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-371-source
+          path: qa
+      - name: Preparar la fuente y el proyecto nativo original
+        run: |
+          set -euo pipefail
+          mkdir -p qa/descargas qa/herramientas
+          curl -fsSL --retry 3 'https://github.com/zulguin/newenaraucania/releases/download/v316.0.0/Newen_Araucania_V316_Beta_Proyecto.zip' -o qa/descargas/native.zip
+          for f in newen361/prepare_fixed_android.py newen361/apply-brand.py newen361/newen-icon.png.b64 prepare_v317.py; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/zulguin/newenaraucania/45ed4b0163aa8709b885a7bbf78ce09f69f3ee83/tools/$f" -o "qa/herramientas/${f##*/}"
+          done
+          python3 -m pip install --break-system-packages Pillow==13.0.0
+          echo "$SOURCE_SHA  qa/index.html" | sha256sum -c
+          python3 qa/herramientas/prepare_fixed_android.py --base qa/descargas/native.zip --output qa/proyecto --payload qa/index.html --sha256 "$SOURCE_SHA" --marker "$MARKER" --version "$BUILD_VERSION"
+          cd qa/proyecto
+          npm install --no-audit --no-fund --ignore-scripts --save-exact @capacitor/cli@8.6.3 @capacitor/core@8.6.3 @capacitor/android@8.6.3
+          npx cap add android
+          npx cap sync android
+          python3 ../herramientas/apply-brand.py . android
+          python3 ../herramientas/prepare_v317.py --android "v$BUILD_VERSION"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36"
+      - name: Compilar y firmar con el mismo certificado que .370
+        env:
+          OFFICIAL_BUILD_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$OFFICIAL_BUILD_KEY" || { echo 'No está habilitada la firma oficial para el runner.'; exit 1; }
+          install -d -m 700 "$HOME/.android"
+          key="$HOME/.android/debug.keystore"
+          test ! -e "$key"
+          trap 'rm -f -- "$key"' EXIT
+          umask 077
+          printf '%s' "$OFFICIAL_BUILD_KEY" | base64 -d > "$key"
+          unset OFFICIAL_BUILD_KEY
+          test "$(keytool -exportcert -keystore "$key" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)" = "$CERT"
+          cd qa/proyecto/android
+          chmod +x gradlew
+          set +e
+          ./gradlew :app:assembleDebug --no-daemon --no-parallel --max-workers=2 > build.log 2>&1
+          code=$?
+          set -e
+          tail -100 build.log
+          if [ "$code" -ne 0 ]; then
+            grep -Eq '429|502|503|Connection timed out|Read timed out' build.log || exit "$code"
+            sleep 30
+            ./gradlew :app:assembleDebug --no-daemon --no-parallel --max-workers=2
+          fi
+      - name: Verificar paquete, certificado, ícono y HTML exacto
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          candidate=qa/proyecto/android/app/build/outputs/apk/debug/app-debug.apk
+          python3 "$ARCHIVE/preparacion-nativa/verificar_apk_nativa.py" "$candidate" "$bt" "$BUILD_VERSION" "$SOURCE_SHA" --staged-res qa/proyecto/android/app/src/main/res
+          mkdir -p stage
+          name="Newen-Araucania-$BUILD_VERSION-beta-debug.apk"
+          cp "$candidate" "stage/$name"
+          (cd stage && sha256sum "$name" > "$name.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newen-371-android-firmada
+          path: stage/*
+          retention-days: 7
+  guardado:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-371-android-firmada
+          path: stage
+      - name: Preparar prueba de sobreinstalación sin desinstalar
+        run: |
+          set -euo pipefail
+          mkdir qa
+          curl -fsSL --retry 3 "$OLD_APK" -o qa/base.apk
+          echo 'a4cb203c50187e4b7e75f861f547b577e2b3e2202d4a351fcdfb557aebdddd5e  qa/base.apk' | sha256sum -c
+          (cd stage && sha256sum -c -- *.sha256)
+          sed "s/'317\.18\.360'/'317.18.370'/g" "$ARCHIVE/preparacion-nativa/probar_actualizacion_emulador.cjs" > qa/upgrade.cjs
+          grep -Fq "'317.18.355':'317.18.370'" qa/upgrade.cjs
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          sudo chmod a+rw /dev/kvm
+      - name: Sobreinstalar sobre .370 y comprobar la partida
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu lavapipe -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          script: bash respaldo/2026-12-10/control/android-369/probar-sobreinstalacion.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newen-371-android-guardado
+          path: qa/sobreinstalacion.log
+          if-no-files-found: ignore
+  subir-apk:
+    needs: guardado
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-371-android-firmada
+          path: stage
+      - name: Subir la APK verificada a un borrador en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd stage && sha256sum -c -- *.sha256)
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
+          gh release upload "$TAG" stage/* --clobber --repo "$GITHUB_REPOSITORY"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,assets --jq '{url,isDraft,assets:[.assets[].name]}'
+  windows:
+    needs: fuente
+    permissions:
+      contents: write
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/respaldo/newen-2p5d-2026-12-10'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      NEWEN_PYTHON: python
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-371-source
+          path: qa
+      - name: Reconstruir el mismo juego y preparar Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa/descargas qa/herramientas
+          curl -fsSL --retry 3 "$DOWNLOAD/v317.18.370/Newen-Araucania-317.18.370-Setup.exe" -o qa/descargas/old360.exe
+          curl -fsSL --retry 3 "$DOWNLOAD/v317.18.370/windows-installer.sha256" -o qa/descargas/base-windows.sha256
+          printf '%s  %s\n' "$(cut -d' ' -f1 qa/descargas/base-windows.sha256)" qa/descargas/old360.exe | sha256sum -c
+          curl -fsSL --retry 3 "$DOWNLOAD/v316.0.0/Newen_Araucania_V316_Beta_Proyecto.zip" -o qa/descargas/native.zip
+          echo "$SOURCE_SHA  qa/index.html" | sha256sum -c
+          for f in newen361/stage-fixed.py newen361/apply-brand.py newen361/newen-icon.png.b64 newen_windows_updater.cjs; do
+            curl -fLsS --retry 3 "https://raw.githubusercontent.com/zulguin/newenaraucania/$BRAND_TOOLS_REF/tools/$f" -o "qa/herramientas/${f##*/}"
+          done
+          sed -i 's/^VERSION = "317\.18\.361"$/VERSION = "317.18.371"/' qa/herramientas/stage-fixed.py
+          python --version
+          python -m pip install --disable-pip-version-check Pillow
+          python qa/herramientas/stage-fixed.py --base qa/descargas/native.zip --updater qa/herramientas/newen_windows_updater.cjs --project qa/proyecto --payload qa/index.html --sha256 "$SOURCE_SHA" --marker "$MARKER" --manifest qa/stage.json
+          python qa/herramientas/apply-brand.py qa/proyecto windows
+      - name: Compilar instalador nativo sin publicarlo
+        shell: pwsh
+        working-directory: qa/proyecto
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CSC_IDENTITY_AUTO_DISCOVERY = 'false'
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'Dependencias Windows no instaladas' }
+          npm exec --offline -- electron-builder --win nsis --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { throw 'No se generó Setup.exe' }
+          $installers = @(Get-ChildItem dist -Filter '*.exe' -File)
+          if ($installers.Count -ne 1 -or $installers[0].Length -lt 75MB -or $installers[0].Length -gt 275MB) { throw 'Setup.exe incompleto o fuera de presupuesto' }
+          node -e 'const a=require("@electron/asar"),c=require("node:crypto"),p="dist/win-unpacked/resources/app.asar"; if(c.createHash("sha256").update(a.extractFile(p,require("node:path").join("web","modo-25d","index.html"))).digest("hex")!==process.env.SOURCE_SHA)process.exit(1);'
+          if ($LASTEXITCODE -ne 0) { throw 'El juego empaquetado Windows no coincide byte por byte' }
+          Get-FileHash -LiteralPath $installers[0].FullName -Algorithm SHA256
+      - name: Instalar encima de la beta Windows y comprobar el guardado
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $candidate = (Get-ChildItem -Path qa/proyecto/dist -Filter '*.exe' -File).FullName
+          & "./$env:ARCHIVE/ci-nativa/probar_sobreinstalacion_windows.ps1" -Original 'qa/descargas/old360.exe' -Candidate $candidate -Marker $env:MARKER
+          'Prueba de sobreinstalación Windows terminada. Setup.exe verificado antes de adjuntarlo al borrador privado.' >> $env:GITHUB_STEP_SUMMARY
+      - name: Adjuntar el mismo instalador verificado al borrador privado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
+          cd qa/proyecto/dist
+          shopt -s nullglob
+          installers=(*-Setup.exe)
+          test "${#installers[@]}" -eq 1
+          test "${installers[0]}" = 'Newen-Araucania-317.18.371-Setup.exe'
+          sha256sum "${installers[0]}" > windows-installer.sha256
+          extra=()
+          for file in "${installers[0]}.blockmap" latest.yml; do
+            if [ -s "$file" ]; then extra+=("$file"); fi
+          done
+          gh release upload "$TAG" --clobber "${installers[0]}" "${extra[@]}" windows-installer.sha256 --repo "$GITHUB_REPOSITORY"
+  web:
+    needs: fuente
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/respaldo/newen-2p5d-2026-12-10'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-371-source
+          path: qa
+      - name: Empaquetar y probar el juego web
+        run: |
+          set -euo pipefail
+          mkdir -p stage
+          curl -fsSL --retry 3 "$DOWNLOAD/v317.18.370/Newen_Survival_317.18.370_Web.zip" -o qa/baseweb.zip
+          echo "$SOURCE_SHA  qa/index.html" | sha256sum -c
+          python "$ARCHIVE/android-371/empaquetar.py" qa/index.html qa/baseweb.zip "stage/Newen_Survival_${BUILD_VERSION}_Web.zip" | tee stage/empaquetado-web.json
+          python -m zipfile -t "stage/Newen_Survival_${BUILD_VERSION}_Web.zip"
+          python -m zipfile -e "stage/Newen_Survival_${BUILD_VERSION}_Web.zip" qa/web
+          npm install --no-audit --no-fund --prefix qa playwright@1.57.0
+          cd qa
+          npx playwright install --with-deps chromium
+          cp "../$ARCHIVE/android-371/probar-web.cjs" .
+          node probar-web.cjs web
+      - name: Adjuntar al borrador, sin cambiar la web pública
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
+          (cd stage && sha256sum ./*.zip > "Newen_Survival_${BUILD_VERSION}_Web.zip.sha256")
+          gh release upload "$TAG" stage/* --clobber --repo "$GITHUB_REPOSITORY"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,assets --jq '{url,isDraft,assets:[.assets[].name]}'
+  publicar:
+    needs: [subir-apk, windows, web]
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/respaldo/newen-2p5d-2026-12-10'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - name: Publicar la actualización .371 solo con los tres paquetes comprobados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=(--repo "$GITHUB_REPOSITORY")
+          gh release view "$TAG" "${repo[@]}" --json isDraft --jq .isDraft | grep -qx true
+          mkdir packages
+          cd packages
+          apk=Newen-Araucania-317.18.371-beta-debug.apk
+          win=Newen-Araucania-317.18.371-Setup.exe
+          web=Newen_Survival_317.18.371_Web.zip
+          gh release download "$TAG" "${repo[@]}" --pattern "$apk*" --pattern "$win*" --pattern windows-installer.sha256 --pattern latest.yml --pattern "$web*" --pattern empaquetado-web.json
+          for manifest in "$apk.sha256" windows-installer.sha256 "$web.sha256"; do sha256sum -c "$manifest"; done
+          test "$(stat -c '%s' "$apk")" -le 95000000
+          test "$(stat -c '%s' "$win")" -le 215000000
+          test "$(stat -c '%s' "$web")" -le 90000000
+          jq -e --arg sha "$SOURCE_SHA" '.game_sha256==$sha' empaquetado-web.json
+          unzip -p "$web" index.html > index.html
+          echo '547949c3455db7a9056ded818373c3b9559e08e3b0753505448e42f8e3907a57  index.html' | sha256sum -c -
+          tr -d '\r' < latest.yml | grep -Eq '^version: 317\.18\.371$'
+          grep -Fq "$win" latest.yml
+          gh release edit "$TAG" "${repo[@]}" --draft=false --prerelease --latest=false --title 'Newen Survival 317.18.371 · Actualización de audio estéreo'
+          gh release view "$TAG" "${repo[@]}" --json url,isDraft,isPrerelease,assets --jq '{url,isDraft,isPrerelease,assets:[.assets[]|{name,size,state}]}' | tee -a "$GITHUB_STEP_SUMMARY"
