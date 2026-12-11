@@ -1,0 +1,2 @@
+# Vestidos de las Colonas adultas en 2.5D
+Aplicar `python3 parche.py base.html candidato.html` después de `entalle-originarias/parche.py`. Prototipo del probador con tres cortes: vestido de viaje, vestido de guerra, gala de duelo. Las capas siguen cadera y hombros y se pintan antes del arma; conservan personajes, equipo, pivotes y estadísticas. Set de temporada de prueba 4: Cielo, gala con paleta alterna. Dos Colonas mostradas en los tres cortes, Francesa y Española con golpes reales en arena local. La Machi queda idéntica en la prueba. No publicación.
