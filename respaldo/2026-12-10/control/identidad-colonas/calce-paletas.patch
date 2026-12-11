@@ -1,0 +1,52 @@
+12
+--- a/candidato.html
++++ b/candidato.html
+@@ -665,13 +665,17 @@
+   Q${H.l*.53} ${H.y+2.5} ${H.l} ${H.y} Q${W.l+.20} ${W.y+5} ${W.l} ${W.y}
+   C${R.l-.5} ${R.y+2.1} ${R.l-.45} ${R.y-2.3} ${T.l} ${T.y}Z`;
+  }
+- function material(c,m,plate,velvet,q){
++ function tint(a,b,t){
++  if(!/^#[0-9a-f]{6}$/i.test(a)||!/^#[0-9a-f]{6}$/i.test(b))return a;
++  let out='#';for(let i=1;i<7;i+=2)out+=Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0');return out;
++ }
++ function material(c,m,plate,velvet,q,tone){
+   const out=c.createLinearGradient(m.rib.l,m.top.y,m.rib.r,m.hip.y);
+   const shades=plate?['#1c2531','#515962','#90918d','#d0c2a9','#5b6266','#252c35']:
+       velvet?[q.low,q.mid,q.light,q.mid,q.low]:[q.low,q.mid,q.light,q.mid,q.low];
+-  shades.forEach((v,i)=>out.addColorStop([0,.16,.40,.63,.82,1][i],v));return out;
++  shades.forEach((v,i)=>out.addColorStop([0,.16,.40,.63,.82,1][i],tone?tint(v,tone,velvet?.35:plate?.19:.18):v));return out;
+  }
+- return {medir,pieza,material};
++ return {medir,pieza,material,tint};
+ })();
+ 
+ /* Newen: prendas de un solo corte con volumen y costuras. No viven sobre la coraza anterior. */
+@@ -704,7 +708,8 @@
+   const stroke=(p,col,size=.78)=>{c.strokeStyle=col;c.lineWidth=size;c.stroke(p);};
+   const fill=(a,s,e=dark,width=1)=>{const p=new Path2D(a);c.fillStyle=s;c.fill(p);if(e)stroke(p,e,width);return p;};
+   const line=(a,col=edge,n=.73)=>stroke(new Path2D(a),col,n);
+-  const cloth=g(-22,1,19,15,[dark,mid,light,mid,dark]), shade=g(-19,-2,4,len,[mid,light,q.lining,dark]);
++  const dye=(v)=>m&&kitTone?cost.tint(v,kitTone,kit.layout===2?.32:.16):v;
++  const cloth=g(-22,1,19,15,[dark,mid,light,mid,dark].map(dye)), shade=g(-19,-2,4,len,[mid,light,q.lining,dark].map(dye));
+   const accent=g(-11,-25,10,-6,[dark,kitTone||mid,light,mid]);
+   if(part==='back'){
+    if(id==='spanish_f')fill(`M${x-10} ${y+2}Q-20 -10 ${-33+drift} 19Q${-29+drift} 28 ${-25+drift} 31Q-14 31 -6 13Q0 -9 ${x-3} ${y+5}Z`,shade);
+@@ -745,7 +750,7 @@
+   const antiguo=`M${x-qw} ${so} Q${x-qw*.55} ${so-2} ${x} ${so+neck} Q${x+qw*.66} ${so-2} ${x+qw} ${so}
+    C${x+qw+1} ${so+9} ${w+1} -17 ${w} -9 Q${w-.5} -5 ${h} -2 Q4 4 0 4 Q-7 2 ${-h} -2
+    Q${-w} -7 ${-w} -12 C${-w-1} -19 ${x-qw-1} ${so+9} ${x-qw} ${so}Z`;
+-  const p=fill(m?cost.pieza(m,x,neck*.74):antiguo,m?cost.material(c,m,plate,kit?.layout===2,q):accent,dark,m?.66:1.03);
++  const p=fill(m?cost.pieza(m,x,neck*.74):antiguo,m?cost.material(c,m,plate,kit?.layout===2,q,kitTone):accent,dark,m?.66:1.03);
+   c.save();c.clip(p);
+   if(plate){
+    const {rib:R,waist:W,hip:K,top:T}=m;
+@@ -756,7 +761,7 @@
+     dutch_f:['#293e3d','#567e70','#d2bd92','#657a62','#25393a'],
+     italian_f:['#30362e','#788064','#ddc08d','#8a7856','#30382e']
+    };
+-   const guard=g(R.l,T.y,R.r,R.y+10,metals[id]);
++   const guard=g(R.l,T.y,R.r,R.y+10,metals[id].map(dye));
+    const point=id==='english_f'?7.7:id==='spanish_f'?5.6:id==='dutch_f'?3.6:id==='italian_f'?7.2:5.0;
+    fill(`M${R.l} ${R.y-2} Q${x-1} ${R.y-7} ${R.r} ${R.y-1} Q${R.r-1.4} ${R.y+2.6} ${x} ${R.y+point} Q${R.l+1.8} ${R.y+2.6} ${R.l} ${R.y-2}Z`,guard,'#35343a',.62);
+    const hatch=id==='spanish_f'?edge:id==='dutch_f'?'#a9b0a2':'#d2c1ad';
