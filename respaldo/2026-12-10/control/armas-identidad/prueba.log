@@ -1,0 +1,3 @@
+arco {"id":"french_f","ataque":"Disparo preciso","hp":90,"origen":"arco","frame":4,"manos":"arco dinámico"}
+arpon {"id":"c_h","ataque":"Corte de agua","hp":90,"origen":"arpon","frame":4,"manos":1}
+baston {"id":"b_h","ataque":"Maldición de sombra","hp":90,"origen":"baston","frame":4,"manos":2}

@@ -1,0 +1,3 @@
+# Espaldas del Coliseo
+Aro PvP Phantom, alas fantasmales y capa azul translúcida estelar. Sin descarga de recursos externos. `parche.py` integra el probador sobre el candidato de armas; `usar.py` añade prueba optativa sobre el personaje en el mapa, solo para la sesión. Aplicar en ese orden. El cambio es local e independiente de la ranura de arma, armadura y guardado. No agrega precios, premios, estadísticas o comunicación por red.
+Los tres se vieron en el inventario en pose animada y dentro del mapa, pasando la prueba de colocar/quitar sin modificar cosméticos permanentes ni equipo anterior. El Aro de Agua anterior siguió equipándose con normalidad en la prueba de inventario. No publicado.
