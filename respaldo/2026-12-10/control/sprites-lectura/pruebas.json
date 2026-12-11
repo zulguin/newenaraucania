@@ -1,0 +1,232 @@
+{
+  "m_f_old_0_1_0": {
+    "id": "m_f",
+    "art": "silueta-hd",
+    "zone": "america",
+    "hp": 100,
+    "x": 90.63905325443787,
+    "z": 51.84556213017752,
+    "anchor": [
+      -36.3525,
+      183.83800000000002
+    ],
+    "draw": 138
+  },
+  "m_f_old_1_1_0": {
+    "id": "m_f",
+    "art": "silueta-hd",
+    "zone": "america",
+    "hp": 100,
+    "x": 90.63905325443787,
+    "z": 51.84556213017752,
+    "anchor": [
+      17.739583333333336,
+      136.94
+    ],
+    "draw": 138
+  },
+  "m_f_old_1_-1_1": {
+    "id": "m_f",
+    "art": "silueta-hd",
+    "zone": "america",
+    "hp": 100,
+    "x": 90.63905325443787,
+    "z": 51.84556213017752,
+    "anchor": [
+      17.739583333333336,
+      136.94
+    ],
+    "draw": 142
+  },
+  "m_f_old_1_-1_2": {
+    "id": "m_f",
+    "art": "silueta-hd",
+    "zone": "america",
+    "hp": 100,
+    "x": 90.63905325443787,
+    "z": 51.84556213017752,
+    "anchor": [
+      17.739583333333336,
+      136.94
+    ],
+    "draw": 142
+  },
+  "m_f_old_1_1_2": {
+    "id": "m_f",
+    "art": "silueta-hd",
+    "zone": "america",
+    "hp": 100,
+    "x": 90.63905325443787,
+    "z": 51.84556213017752,
+    "anchor": [
+      17.739583333333336,
+      136.94
+    ],
+    "draw": 143
+  },
+  "m_f_new_0_1_0": {
+    "id": "m_f",
+    "art": "silueta-hd",
+    "zone": "america",
+    "hp": 100,
+    "x": 90.63905325443787,
+    "z": 51.84556213017752,
+    "anchor": [
+      -36.3525,
+      183.83800000000002
+    ],
+    "draw": 138
+  },
+  "m_f_new_1_1_0": {
+    "id": "m_f",
+    "art": "silueta-hd",
+    "zone": "america",
+    "hp": 100,
+    "x": 90.63905325443787,
+    "z": 51.84556213017752,
+    "anchor": [
+      17.739583333333336,
+      136.94
+    ],
+    "draw": 138
+  },
+  "m_f_new_1_-1_1": {
+    "id": "m_f",
+    "art": "silueta-hd",
+    "zone": "america",
+    "hp": 100,
+    "x": 90.63905325443787,
+    "z": 51.84556213017752,
+    "anchor": [
+      17.739583333333336,
+      136.94
+    ],
+    "draw": 142
+  },
+  "m_f_new_1_-1_2": {
+    "id": "m_f",
+    "art": "silueta-hd",
+    "zone": "america",
+    "hp": 100,
+    "x": 90.63905325443787,
+    "z": 51.84556213017752,
+    "anchor": [
+      17.739583333333336,
+      136.94
+    ],
+    "draw": 142
+  },
+  "m_f_new_1_1_2": {
+    "id": "m_f",
+    "art": "silueta-hd",
+    "zone": "america",
+    "hp": 100,
+    "x": 90.63905325443787,
+    "z": 51.84556213017752,
+    "anchor": [
+      17.739583333333336,
+      136.94
+    ],
+    "draw": 143
+  },
+  "spanish_h_old_0_1_0": {
+    "id": "spanish_h",
+    "art": "atlas-original",
+    "zone": "europe",
+    "hp": 100,
+    "x": 17.166666666666668,
+    "z": 20.558333333333334,
+    "anchor": null,
+    "draw": 39
+  },
+  "spanish_h_old_1_1_0": {
+    "id": "spanish_h",
+    "art": "atlas-original",
+    "zone": "europe",
+    "hp": 100,
+    "x": 17.166666666666668,
+    "z": 20.558333333333334,
+    "anchor": null,
+    "draw": 39
+  },
+  "spanish_h_old_1_-1_1": {
+    "id": "spanish_h",
+    "art": "atlas-original",
+    "zone": "europe",
+    "hp": 100,
+    "x": 17.166666666666668,
+    "z": 20.558333333333334,
+    "anchor": null,
+    "draw": 43
+  },
+  "spanish_h_old_1_-1_2": {
+    "id": "spanish_h",
+    "art": "atlas-original",
+    "zone": "europe",
+    "hp": 100,
+    "x": 17.166666666666668,
+    "z": 20.558333333333334,
+    "anchor": null,
+    "draw": 43
+  },
+  "spanish_h_old_1_1_2": {
+    "id": "spanish_h",
+    "art": "atlas-original",
+    "zone": "europe",
+    "hp": 100,
+    "x": 17.166666666666668,
+    "z": 20.558333333333334,
+    "anchor": null,
+    "draw": 43
+  },
+  "spanish_h_new_0_1_0": {
+    "id": "spanish_h",
+    "art": "atlas-original",
+    "zone": "europe",
+    "hp": 100,
+    "x": 17.166666666666668,
+    "z": 20.558333333333334,
+    "anchor": null,
+    "draw": 39
+  },
+  "spanish_h_new_1_1_0": {
+    "id": "spanish_h",
+    "art": "atlas-original",
+    "zone": "europe",
+    "hp": 100,
+    "x": 17.166666666666668,
+    "z": 20.558333333333334,
+    "anchor": null,
+    "draw": 39
+  },
+  "spanish_h_new_1_-1_1": {
+    "id": "spanish_h",
+    "art": "atlas-original",
+    "zone": "europe",
+    "hp": 100,
+    "x": 17.166666666666668,
+    "z": 20.558333333333334,
+    "anchor": null,
+    "draw": 43
+  },
+  "spanish_h_new_1_-1_2": {
+    "id": "spanish_h",
+    "art": "atlas-original",
+    "zone": "europe",
+    "hp": 100,
+    "x": 17.166666666666668,
+    "z": 20.558333333333334,
+    "anchor": null,
+    "draw": 43
+  },
+  "spanish_h_new_1_1_2": {
+    "id": "spanish_h",
+    "art": "atlas-original",
+    "zone": "europe",
+    "hp": 100,
+    "x": 17.166666666666668,
+    "z": 20.558333333333334,
+    "anchor": null,
+    "draw": 43
+  }
+}
