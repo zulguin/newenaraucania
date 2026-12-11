@@ -28,3 +28,9 @@ Aprobadas por el propietario del proyecto el 8 de diciembre de 2026. Aplican a C
 
 ## 5. Criterio de aceptación
 El propietario debe poder ver qué cambió realmente en el juego o en los modelos editables. Si no existe una evidencia verificable, la tarea sigue pendiente. Estas instrucciones prevalecen sobre solicitudes anteriores de presentar conceptos como pruebas.
+
+## 6. Dirección de producto, decisiones y beta
+- Leer y aplicar [docs/NEWEN_EXECUTION_PLAYBOOK.md](docs/NEWEN_EXECUTION_PLAYBOOK.md) en cada iteración y consultar la [investigación técnica #7](https://github.com/zulguin/newenaraucania/issues/7) para decidir herramientas y recursos. Mantener estas instrucciones originales y la evidencia real como condiciones de aceptación.
+- Priorizar P0 y los hitos M0–M5: auditoría, escena vertical, alfa ampliada, beta cerrada, beta pública y lanzamiento. Probar primero en un lote pequeño y rama de trabajo; preservar contenido aprobado, versión estable y rollback. No sacrificar jugabilidad por apariencia ni aumentar alcance sin resolver bloqueos.
+- Cada cambio debe registrar problema, evidencia, hipótesis, aceptación, pruebas, resultado real y pendientes en GitHub. Verificar compatibilidad y licencias; medir resultados en vez de inventar avance. Si no se puede verificar, indicar bloqueo.
+- Preparar dossier y gameplay real para financiamiento, pero planificar sostenibilidad incluso sin adjudicación. Antes de activar monetización, revisar requisitos de convocatorias y plataformas, seguridad, equilibrio PvP y aprobación del propietario. La estrategia de ingresos del playbook es una propuesta, no permiso para cobrar.
