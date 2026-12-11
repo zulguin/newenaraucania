@@ -24,4 +24,17 @@ test('maximum twelve targets per activation',()=>{const q=setup();q.P.tribeMount
 test('pause freezes projectiles; world/actor/mount changes cancel hits',()=>{const q=setup();q.ent=[mob()];q.newenMountAttack();q.pause=true;step(q,20);assert.equal(q.Newen65Mounts.active()[0].age,0);assert.equal(q.ent[0].hp,10000);q.pause=false;q.gw=1;step(q,1);assert.equal(q.Newen65Mounts.active().length,0);assert.equal(q.ent[0].hp,10000);for(const change of [q=>q.P={...q.P},q=>q.P.tribeMount='m',q=>q.P.mountRiding=false,q=>q.newen227Dungeon={}]){const r=setup();r.ent=[mob()];r.newenMountAttack();change(r);step(r,48);assert.equal(r.ent[0].hp,10000);}});
 test('ocean atlas uses one complete attack cell and progresses frames',()=>{for(const id of ['n320_sharkmount','n320_elementmount']){const q=setup();q.P.tribeMount=id;q.newenMountAttack();q.newen180DrawMount(q.P,false);let draw=q.canvasCalls.filter(c=>c.op==='drawImage').at(-1);assert.equal(draw.args[2],512);assert.equal(draw.args[3],256);assert.equal(draw.args[4],256);step(q,13);q.newen180DrawMount(q.P,false);draw=q.canvasCalls.filter(c=>c.op==='drawImage').at(-1);assert.equal(draw.args[1],256);}});
 test('HUD includes name, icon, keyboard hint and cooldown label',()=>{const q=setup();q.P.tribeMount='quetz300';q.newenMountButtons();assert(q.button.attrs['aria-label'].includes('Torbellino'));q.newenMountAttack();assert(q.button.querySelector('.n239-lbl').textContent.includes('s'));assert.equal(q.button.querySelector('.n239-key').textContent,'F');});
+test('VFX quality is adaptive and can be set explicitly',()=>{
+ const q=setup();assert.equal(q.Newen65Mounts.quality(),'high');
+ q.navigator={deviceMemory:4};assert.equal(q.Newen65Mounts.quality(),'low');
+ q.localStorage={getItem:()=> 'high'};assert.equal(q.Newen65Mounts.quality(),'high');
+ q.localStorage={getItem:()=>{throw Error('storage denied')}};assert.equal(q.Newen65Mounts.quality(),'low');
+});
+test('VFX quality does not change damage, but reduces particle draws',()=>{
+ function sample(quality){const q=setup();q.localStorage={getItem:()=>quality};q.P.tribeMount='n';q.ent=[mob()];q.newenMountAttack();step(q,12);q.drawFx();return {hp:q.ent[0].hp,casts:q.Newen65Mounts.stats.casts,draws:q.canvasCalls.filter(c=>c.op==='ellipse').length};}
+ const lo=sample('low'),hi=sample('high');assert.equal(lo.hp,hi.hp);assert.equal(lo.casts,hi.casts);assert(lo.draws<hi.draws);
+});
+test('offscreen mount effects do not draw but still deal damage',()=>{
+ const q=setup();q.x.canvas={width:100,height:100};q.P.x=3000;q.P.y=3000;q.ent=[mob(3070,3000)];q.P.tribeMount='n';q.newenMountAttack();q.drawFx();assert.equal(q.canvasCalls.length,0);step(q,10);assert(q.ent[0].hp<10000);
+});
 console.log(JSON.stringify({passed,cases},null,2));

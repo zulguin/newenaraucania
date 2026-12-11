@@ -30,4 +30,11 @@ test('guard respects instances, multiplayer and tutorial isolation',()=>{for(con
 test('joining a room removes the solo encounter and cancels pending attacks',()=>{const q=setup(),e=spawn(q);q.api.cast(e,'roots');q.room='TEST';step(q,90);assert(!q.ent.includes(e));assert(!q.ent.some(e=>e.newen1867Shrine));assert.equal(q.api.activeCasts().length,0);assert.equal(q.hits,0);q.onKill(e);assert.equal(q.rewards,0);q.room='';step(q,1);assert(q.ent.some(e=>e.newen1867Shrine));});
 test('source rectangles stay inside 4x4 atlas and animation rows change',()=>{const q=setup(),e=spawn(q);q.api.drawBoss(e,q.x,{x:0,y:0});let draw=q.log.filter(c=>c.op==='drawImage').at(-1);assert(draw);assert.equal(draw.args[2],0);e.action='move';e.age=8;q.api.drawBoss(e,q.x,{x:0,y:0});draw=q.log.filter(c=>c.op==='drawImage').at(-1);assert.equal(draw.args[2],314);q.api.cast(e,'slash');q.api.drawBoss(e,q.x,{x:0,y:0});draw=q.log.filter(c=>c.op==='drawImage').at(-1);assert.equal(draw.args[2],627);for(const d of q.log.filter(c=>c.op==='drawImage')){assert(d.args[1]>=0&&d.args[2]>=0);assert(d.args[1]+d.args[3]<=1254);assert(d.args[2]+d.args[4]<=1254);}});
 test('ground/body/foreground layers all draw independently',()=>{const q=setup(),e=spawn(q);q.api.cast(e,'roots');q.api.paintFloor(q.x);q.api.drawBoss(e,q.x,{x:0,y:0});q.api.paintAir(q.x,(x,y)=>({x,y}));assert(q.log.some(c=>c.op==='arc'));assert(q.log.some(c=>c.op==='drawImage'));assert(q.log.filter(c=>c.op==='stroke').length>2);});
+test('sanctuary graphics budget changes visual detail only',()=>{
+ function sample(quality){const q=setup();q.localStorage={getItem:()=>quality};const e=spawn(q);e.nextAttack=e.age+10000;q.log.length=0;q.api.paintFloor(q.x);const draws=q.log.length;const c=q.api.cast(e,'roots');step(q,c.cfg.duration);return {draws,hp:q.P.hp,hits:q.hits};}
+ const lo=sample('low'),hi=sample('high');assert(lo.draws<hi.draws);assert.equal(lo.hp,hi.hp);assert.equal(lo.hits,hi.hits);
+});
+test('Kyma shares mount graphics quality and has standalone fallback',()=>{
+ const q=setup();assert.equal(q.api.visualQuality(),'high');q.navigator={deviceMemory:4};assert.equal(q.api.visualQuality(),'low');q.Newen65Mounts={quality:()=> 'high'};assert.equal(q.api.visualQuality(),'high');
+});
 console.log(JSON.stringify({passed,cases},null,2));
