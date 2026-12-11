@@ -1,0 +1,16 @@
+id	segundos	antes_bytes	despues_bytes	lado_centro_antes_dB	lado_centro_despues_dB	capas
+pueblo	36.85	222092	221660	-inf	-13.9	wind, birds, wood
+norte	28.46	171764	171332	-inf	-10.0	dry, grit
+sur	41.06	247364	246932	-inf	-10.0	wind, leaves, birds
+bosque	38.86	234188	233756	-inf	-9.5	leaves, birds, wood
+volcan	33.61	202685	202220	-inf	-9.3	rumble, embers
+submundo	33.03	199225	198764	-inf	-10.5	cave, drips, grit
+agua	31.41	189505	189044	-inf	-11.0	under, bubbles
+playa	29.94	180653	180188	-inf	-8.8	surf, gulls
+puerto	28.17	170071	169604	-inf	-10.2	water, wood, gulls
+colonos_pueblo	33.03	199196	198764	-inf	-15.1	wind, wood, birds
+colonos_camino	28.71	173276	172844	-inf	-12.7	dry, birds, grit
+colonos_umbral	38.86	234188	233756	-inf	-13.7	wind, wood, drips
+colonos_cripta	33.61	202686	202220	-inf	-10.2	cave, drips, rumble
+colonos_santuario	31.41	189506	189044	-inf	-10.4	cave, breeze, drips
+colonos_bodega	28.17	170070	169604	-inf	-11.6	water, wood, drips
