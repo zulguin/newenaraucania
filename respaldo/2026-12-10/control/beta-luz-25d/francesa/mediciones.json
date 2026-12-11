@@ -1,0 +1,56 @@
+{
+  "original_bytes": 344876,
+  "master_bytes": 920140,
+  "pixels_editados": 64686,
+  "metricas": "RGB y luma ponderados 0..255 por cobertura alfa; p95 en alfa > 90%; compara con master sin pérdida",
+  "variants": [
+    {
+      "q": 88,
+      "nbytes": 324426,
+      "delta_original": -20450,
+      "sha256": "823428a4136935e0bac19727979c82511c0f3ac5c5fb58658d462f18792e5e3a",
+      "alpha_exact": true,
+      "mae_rgb": 2.549,
+      "mae_visible_edit": 2.898,
+      "psnr_visible_db": 37.36,
+      "mae_luma": 1.851,
+      "p95_rgb_opaco": 5.333
+    },
+    {
+      "q": 90,
+      "nbytes": 339196,
+      "delta_original": -5680,
+      "sha256": "6210bf42a50c1a769335c492746c9fafa8f0f544e2089880fb8816936255fad8",
+      "alpha_exact": true,
+      "mae_rgb": 2.532,
+      "mae_visible_edit": 2.848,
+      "psnr_visible_db": 37.57,
+      "mae_luma": 1.816,
+      "p95_rgb_opaco": 5.0
+    },
+    {
+      "q": 92,
+      "nbytes": 353746,
+      "delta_original": 8870,
+      "sha256": "e74ac1eec07fe51dcc7dbccad716684fe2dd50ba9a3bc0e7176f286e823e544c",
+      "alpha_exact": true,
+      "mae_rgb": 2.465,
+      "mae_visible_edit": 2.691,
+      "psnr_visible_db": 37.77,
+      "mae_luma": 1.673,
+      "p95_rgb_opaco": 5.0
+    },
+    {
+      "q": 95,
+      "nbytes": 386816,
+      "delta_original": 41940,
+      "sha256": "bba5d306169a765ccefbe121134aad222aa200b28ecb02a18aa35917a7a8110c",
+      "alpha_exact": true,
+      "mae_rgb": 2.05,
+      "mae_visible_edit": 2.242,
+      "psnr_visible_db": 39.14,
+      "mae_luma": 1.226,
+      "p95_rgb_opaco": 4.0
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+launch http://127.0.0.1:42877/
+browser
+goto true
+loaded
+entry
+start {
+  zone: 'europe',
+  draws: 70,
+  triangles: 4529,
+  px: [ 1139, 526 ],
+  x: 15.866666666666667,
+  z: 20.15833333333333,
+  hp: 100,
+  houses: 8,
+  near: 'corona',
+  name: 'Villa de la Corona',
+  id: 'corona',
+  active: true,
+  site: {
+    id: 'corona',
+    x: 17.166666666666668,
+    z: 18.958333333333332,
+    r: 7.8,
+    buildings: 8
+  }
+}
+{"device":"android viewport","stats":{"old":{"zone":"europe","draws":69,"triangles":4081,"px":[1139,526],"x":15.866666666666667,"z":20.15833333333333,"hp":100,"houses":8,"near":"corona"},"new":{"zone":"europe","draws":70,"triangles":4529,"px":[1139,526],"x":15.866666666666667,"z":20.15833333333333,"hp":100,"houses":8,"near":"corona"}},"softwareOnlyMs":{"old":[0.3999999985098839,1.7000000029802322],"new":[0.3999999985098839,0.9000000059604645]},"saveSame":true,"errors":[]}
+goto false
+loaded
+entry
+start {
+  zone: 'europe',
+  draws: 66,
+  triangles: 4521,
+  px: [ 1200, 660 ],
+  x: 15.866666666666667,
+  z: 20.15833333333333,
+  hp: 100,
+  houses: 8,
+  near: 'corona',
+  name: 'Villa de la Corona',
+  id: 'corona',
+  active: true,
+  site: {
+    id: 'corona',
+    x: 17.166666666666668,
+    z: 18.958333333333332,
+    r: 7.8,
+    buildings: 8
+  }
+}
+{"device":"pc viewport","stats":{"old":{"zone":"europe","draws":65,"triangles":4073,"px":[1200,660],"x":15.866666666666667,"z":20.15833333333333,"hp":100,"houses":8,"near":"corona"},"new":{"zone":"europe","draws":66,"triangles":4521,"px":[1200,660],"x":15.866666666666667,"z":20.15833333333333,"hp":100,"houses":8,"near":"corona"}},"softwareOnlyMs":{"old":[0.30000000447034836,1.1999999955296516],"new":[0.30000000447034836,0.8000000044703484]},"saveSame":true,"errors":[]}
