@@ -1,0 +1,3 @@
+{"id":"arena-latigo-verde","price":500,"after":{"release":1,"hit":1,"last":{"phase":"hit","color":6946771,"pA":0.4666666666666666},"hp":90},"stable":true}
+{"id":"arena-castillo-violeta","price":500,"after":{"release":1,"hit":1,"last":{"phase":"hit","color":14781439,"pA":0.4666666666666666},"hp":90},"stable":true}
+{"id":"arena-subsuelo-azul","price":500,"after":{"release":1,"hit":1,"last":{"phase":"hit","color":8183807,"pA":0.4666666666666666},"hp":90},"stable":true}

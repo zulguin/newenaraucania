@@ -1,0 +1,4 @@
+# Forja HD
+Sobre Forja de Duelo del candidato; no sustituye .370. Render de armas 576 × 768 (antes 384 × 512), sin empaquetar hojas nuevas: metal cepillado, más contraste en jade, violeta y azul, costuras y reflejos pintados y recortados contra la silueta. El destello sale del arma propia al lanzar; el segundo efecto se produce exclusivamente con impacto confirmado por la lógica local de arena. Los efectos adicionales se omiten con movimiento reducido o FX apagado y tienen presupuesto bajo/alto. No cambia defensa, daño, apariencia base, alcance, ni costo de 500.
+
+Chromium, tres 1v1 con CPU y blancos colocados para QA: mismo conjunto de poderes y mismo daño 100→90, una emisión al lanzar y una al acertar por diseño. En movimiento reducido el bastón llegó a 80 tras el siguiente impacto sin emitir las capas nuevas. Clip real del candidato con acercamientos de las texturas.

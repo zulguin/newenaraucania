@@ -1,0 +1,4 @@
+# Tribuna de Newen: Estadio estéreo
+Misma melodía, arreglo armónico y coro de vocales del himno original (no tenía letra). Ahora usa trompa, cuerdas, caja y timbal grabados de [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) bajo CC0; muestras fijadas a 28092772094b2d9f1148d84cea97f4545b8c687d, consignadas en muestras.tsv. El coro original es sintético, se conserva. Nueva mezcla estéreo: relación lateral/centro pasó de -15,4 a -10,2 dB; pico decodificado -1,85 dBFS. MP3 estéreo de 44,49 s y 623.292 bytes, sin empaquetar muestras fuente.
+
+Probado en Chromium: decodificación, inicio en arenas 1v1/3v3/5v5, vuelta a música del mapa, apagado/reactivación desde menú. No altera beta .370. Renderizable con numpy, scipy y ffmpeg; descarga muestras según el listado oficial, no se incluye pista UEFA ni melodías ajenas. El clip de armas acompaña con esta misma pista.
