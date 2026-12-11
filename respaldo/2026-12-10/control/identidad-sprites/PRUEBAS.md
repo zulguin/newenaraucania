@@ -1,0 +1,4 @@
+# Identidad visual consistente en el selector de Newen
+Prueba aislada sobre HTML nativo exacto de 317.18.371. Al elegir personaje se genera el retrato recortando el cuerpo del mismo render base, sin traer ilustraciones externas. La vista inicial del selector conserva ropa, cabeza y rasgos y oculta arma, armadura y alas; el botón de progresión deja ver las capas que ya existían. No cambia qué equipo inicia equipado en el juego, inventario, estadísticas, guardados ni animaciones de la beta pública.
+Chromium: Guerrero Mapuche y Francesa mostraron retratos distintos; se conservó el retrato de cada uno al alternar las capas y no hubo cambios al guardado de cosméticos. Reproducir: python identidad.py BASE_NATIVA /tmp/newen-identity-test.html; node probar.cjs; python lamina.py.
+Pendiente artístico: armonizar detalle de rostros/textiles de los sprites más antiguos, sobre todo Colonos. No se incorporan capturas ni gráficos de otros juegos.
