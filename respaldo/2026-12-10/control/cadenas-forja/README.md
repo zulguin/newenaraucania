@@ -1,0 +1,10 @@
+# Prueba aislada de progresión (sin UI ni publicación)
+Incluye Odrán / Daga de Salmuera y Aljibe / Cimitarra de la Media Luna. JavaScript puro UMD (browser: `NewenChains`; Node: `require('./core.js')`).
+
+1. Un solo escritor del progreso por pestaña. Instanciar con `NewenChains.create(localStorage)` o implementar `getItem/setItem` para la prueba. El único archivo lógico que modifica es `newen-cadenas-pve-demo-v1`, por héroe y cadena.
+2. Antes de procesar el golpe final con el código original, capturar si el héroe ya había vencido. Tras una victoria realmente confirmada (Odrán KO, Aljibe KO de guardianes completos), llamar `victory(heroId, chainId, stableBattleId, {previousVictory})`. Generar un ID único al iniciar la batalla y conservarlo durante esa ronda. No reutilizar el ID en otra ronda que sí se complete. La primera victoria registra el hito pero no añade material; la revancha nueva añade uno; los avisos repetidos no escriben ni otorgan.
+3. Mostrar receta con `status(heroId, chainId)`. En el botón de mejorar, llamar `craft(heroId, chainId, {hasOriginal})`. Este booleano debe venir del inventario real; el módulo no consume el arma original ni modifica el inventario, atributos, moneda, guardado original o ruta. `state.upgraded` es una autorización local del acabado/previsualización: la capa UI puede ofrecerlo al equipar el arma original; no entrega una segunda arma.
+4. Si la transacción pasa, una sola escritura del estado agrega recibo/materiales o consume dos materiales y desbloquea la guía (`state.nextObjective`). Cambia solo la guía; no altera portales/historias/niveles. No publicar ni habilitar economía online con este adaptador de navegador. Fallas/versión de guardado desconocidas se reportan sin sobrescribir datos. No se intenta coordinar escrituras simultáneas entre pestañas.
+5. Resultado `{ok,kind,state?}`. Estados útiles: `first`, `material`, `duplicate`, `crafted`, `already-crafted`, o errores explícitos. `heroId/battleId` no vacíos hasta 128 caracteres de letra, número, _, ., :, -.
+
+Pruebas: `node --test /tmp/newen-cadenas/test.cjs`.

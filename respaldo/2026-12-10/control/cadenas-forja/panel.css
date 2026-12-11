@@ -1,0 +1,25 @@
+#cadOpen{padding:.45rem .7rem;margin:.45rem auto;border:1px solid #86bbb3;border-radius:.45rem;background:#243b42;color:#f3e2be;font-weight:750}
+#cadPanel{color:#f4ead6;background:#14232d;max-width:min(820px,92vw);width:820px;max-height:92dvh;overflow:auto;padding:clamp(9px,2.2vw,23px);border:1px solid #718b91;border-radius:15px}
+#cadPanel::backdrop{background:#0a141cbd}
+#cadPanel header{display:flex;align-items:center;justify-content:space-between;gap:1rem;position:static;background:none;padding:0;width:auto;max-width:none;border:0}
+#cadPanel h2,#cadPanel h3,#cadPanel p{margin:0;text-align:left}
+#cadPanel h2{font-size:clamp(21px,3.7vw,30px)}
+#cadPanel header small{color:#ebbd73;letter-spacing:.12em;font-weight:800}
+#cadPanel #cadIntro{margin:.5em 0 .85em;color:#b7cacb;font-size:14px}
+#cadCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#cadPanel .cadCard{padding:12px;background:#1e323b;border:1px solid #466468;border-radius:11px;min-width:0}
+#cadPanel .cadFocus{border-color:#dabb7f}
+#cadPanel .cadTop{display:grid;grid-template-columns:57px auto;gap:7px;align-items:center}
+#cadPanel .cadBlade{width:52px;height:52px;border-radius:10px;background:#0c2632}
+#cadPanel h3{font-size:clamp(14px,2.4vw,19px);line-height:1.12}
+#cadPanel .cadTop p,#cadPanel .cadHint{font-size:12px;color:#bfdad9;margin-top:4px}
+#cadPanel .cadBadge{color:#efce8e;letter-spacing:.065em;font-size:10px;font-weight:900}
+#cadPanel ol{font-size:13px;margin:.7em 0 .7em;padding-left:1.4em;line-height:1.35}
+#cadPanel li.cadOn{color:#96e1c9}
+#cadPanel .cadEffect{color:#bfc8be;font-size:12px;margin:.5em 0}
+#cadPanel .cadActions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+#cadPanel button{color:#fce7bf;border:1px solid #89a9a4;background:#29454d;border-radius:6px;font-weight:750;padding:7px 9px;min-height:33px}
+#cadPanel button:disabled{opacity:.5}
+#cadPanel #cadNotice{min-height:20px;margin-top:8px;color:#ffdfa0;font-size:13px}
+@media(max-width:570px) and (orientation:portrait){#cadCards{grid-template-columns:1fr}}
+@media(max-height:475px){#cadPanel{padding:9px}#cadPanel #cadIntro{margin:2px 0 7px}#cadPanel .cadCard{padding:7px}#cadPanel ol{margin:5px 0}}
