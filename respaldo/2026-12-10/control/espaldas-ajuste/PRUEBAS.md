@@ -1,0 +1,3 @@
+# Anclaje a medida y plumas espectrales
+Adaptación sobre espaldas-phantom/usar.py. Sigue el hombro y el ancho del cuerpo en la pose real; cuatro perfiles de facción/cuerpo, ajustes por armadura, tela desde el hombro y ruedo proporcionado. Plumas superpuestas con nervaduras dentro de la silueta y paleta originales. Sin cambios a las ranuras ni al guardado.
+Chromium: 48 renders en cuatro personajes (m_h, m_f, spanish_h y spanish_f), tres piezas, tres ángulos y una segunda pose con armadura. Sin errores. QA: adaptar.py BASE_QA /tmp/newen-espaldas-ajuste-qa.html --qa; probar.cjs; lamina.py. La vista conserva la cámara 2.5D. No publicado.
