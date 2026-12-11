@@ -1,0 +1,138 @@
+--- a/candidato.html
++++ b/candidato.html
+@@ -620,6 +620,48 @@
+ @media(max-height:475px){#cadPanel{padding:9px}#cadPanel #cadIntro{margin:2px 0 7px}#cadPanel .cadCard{padding:7px}#cadPanel ol{margin:5px 0}}
+ </style>
+ <script>
++/* Calce de vestuario 2D. Sin escalar el cuerpo, los agarres ni la altura. */
++window.NewenCalceColona=(()=>{
++ const perfiles={
++  spanish_f:{cuello:6.5,hombro:1.04,cintura:7.6,cadera:12.0,punta:4.2,vuelo:1.00,asim:3.0},
++  english_f:{cuello:4.6,hombro:.93,cintura:8.1,cadera:10.1,punta:1.8,vuelo:.88,asim:.8},
++  french_f:{cuello:3.4,hombro:1.11,cintura:10.5,cadera:14.0,punta:.7,vuelo:1.12,asim:3.9},
++  dutch_f:{cuello:2.6,hombro:1.00,cintura:10.9,cadera:12.9,punta:1.2,vuelo:.96,asim:4.0},
++  italian_f:{cuello:7.3,hombro:.97,cintura:7.2,cadera:12.7,punta:4.9,vuelo:1.06,asim:6.0},
++ };
++ function medidas(id,p){
++  const q=perfiles[id];if(!q||!p?.left||!p?.shoulder)return null;
++  const dist=Math.hypot(p.shoulder[0]-p.left[0],p.shoulder[1]-p.left[1]);
++  return {...q,ancho:Math.max(8.2,Math.min(12.1,dist*.49*q.hombro)),
++    caida:Math.max(-1.9,Math.min(1.9,(p.shoulder[1]-p.left[1])*.27))};
++ }
++ function torso(q,b,t){
++  const w=q.ancho, z=q.cintura, h=q.cadera, a=q.caida,k=q.cuello,p=q.punta;
++  return `M${b-w} ${t-a} Q${b-w*.49} ${t-3-a} ${b} ${t+k}
++   Q${b+w*.56} ${t-2+a} ${b+w} ${t+a}
++   C${b+w+1.5} ${t+10} ${z+1.1} -17 ${z} -10
++   Q${z+.4} -6 ${h} -2 Q${h*.56} .6 0 ${p}
++   Q${-h*.58} .8 ${-h} -2 Q${-z-.8} -6 ${-z} -10
++   C${-z-1.1} -17 ${b-w-1.5} ${t+10} ${b-w} ${t-a}Z`;
++ }
++ function faldon(q,w,h,m){
++  const hip=q.cadera, delta=q.asim, back=-w+m,front=w+m*.46;
++  return `M${-hip} -3Q${-hip-1} 8 ${back+2} ${h-11}
++   Q${back-1} ${h-7} ${back} ${h-5+delta*.35}
++   C${back+10} ${h-1+delta} ${front-10} ${h+2} ${front} ${h-6-delta*.25}
++   Q${hip+2} 11 ${hip} -3 Q0 3 ${-hip} -3Z`;
++ }
++ function panel(q,s,w,h,m){
++  const a=s*(q.cadera-.5),v=s*w+m,h1=h+(s<0?q.asim:-.75*q.asim);
++  const u=s*(w*.42)+m*.67;
++  return `M${s*1.5} -1.8 Q${s*7} -4 ${a} .8
++   C${a+s*3} 8 ${v-s*3} ${h1-13} ${v} ${h1-6}
++   Q${v-s*3} ${h1+2} ${u} ${h1-2}
++   C${s*8+m*.3} ${h1-11} ${s*5} 12 ${s*1.5} -1.8Z`;
++ }
++ return {medidas,torso,faldon,panel};
++})();
++
+ /* Identidades adultas: dibujo vectorial sobre la misma cuadrícula de animación 2D. */
+ window.NewenIdentidadColona=(()=>{
+  const looks={
+@@ -673,25 +715,25 @@
+   const [x,y]=pose.hip;const b=((pose.shoulder[0]+pose.left[0])*.5-x)*.55;
+   const t=(pose.shoulder[1]+pose.left[1])*.5-y+8;
+   const sw=row===1?Math.sin(col*Math.PI*.25)*3:row===2?Math.sin(col*Math.PI*.25)*1.5:0;
+-  const free=l.cut==='libre', p=l.head;
++  const free=l.cut==='libre', p=l.head, fit=window.NewenCalceColona, q=fit.medidas(id,pose);
+   c.save();c.translate(x,y);c.lineCap='round';c.lineJoin='round';
+   const fabric=grad(c,-22,0,26,15,['#231d31',l.tone,l.bright,l.tone,'#1a2230']);
+   const silk=grad(c,-17,t,17,0,['#302634','#e3c9bc',l.bright,'#faf0d7',l.tone]);
+   const hem=p==='ribbon'?42:p==='scarf'?32:p==='braid'?37:p==='bob'?19:28;
+-  const w=free?l.width-3:p==='braid'?20:15;
++  const w=(free?l.width-3:p==='braid'?21:17)*q.vuelo;
+   if(free){
+-   style(c,`M-12 -5Q-15 7 ${-w+sw} ${hem-5}Q${sw} ${hem+5} ${w+sw} ${hem-6}Q17 11 12 -5Z`,fabric,'#272332');
++   style(c,fit.faldon(q,w,hem,sw),fabric,'#272332');
+    style(c,`M${-w+sw} ${hem-6}Q${sw-2} ${hem+4} ${w+sw-1} ${hem-7}`,null,l.gold,1.15);
+    for(let k=-2;k<=2;k++){const xx=k*4;style(c,`M${xx} 0Q${xx+sw*.24} 13 ${xx*1.9+sw} ${hem-4}`,null,k%2?l.gold+'70':'#241c357f',.85);}
+-   style(c,`M${b-11} ${t-2}Q${b-1} ${t+7} ${b+12} ${t-2}Q14 -18 13 -7Q1 -3 -12 -6Z`,silk,'#3e3248');
++   style(c,fit.torso(q,b,t-3),silk,'#3e3248');
+    style(c,`M${b-10} ${t-2}Q${b} ${t+9} ${b+12} ${t-2} M-12 -6Q0 -3 13 -7`,null,l.gold,1.55);
+   }else{
+    for(const s of [-1,1]){
+     const end=hem+(s===-1?5:-3);
+-    style(c,`M${s*2} -3Q${s*15} -5 ${s*15} 4L${s*w+sw} ${end}Q${s*9+sw} ${end+4} ${s*5+sw} ${end-1}L${s*2} 2Z`,fabric,'#221822');
+-    style(c,`M${s*12} 2Q${s*13} 10 ${s*w+sw} ${end-1}L${s*5+sw} ${end-1}`,null,l.gold,.85);
++    style(c,fit.panel(q,s,w,hem+5,sw),fabric,'#221822');
++    style(c,fit.panel(q,s,w,hem+5,sw),null,l.gold,.72);
+    }
+-   style(c,`M${b-10} ${t}Q${b-5} ${t-4} ${b} ${t+3}Q${b+5} ${t-3} ${b+11} ${t}C${b+16} ${t+9} 11 -12 9 -4Q4 0 0 1Q-7 -1 -9 -4C-11 -13 ${b-15} ${t+10} ${b-10} ${t}Z`,fabric,l.gold,1.1);
++   style(c,fit.torso(q,b,t-2),fabric,l.gold,1.1);
+    style(c,`M${b-8} ${t+3}Q${b-4} -16 -6 -5 M${b+8} ${t+3}Q${b+6} -16 6 -5`,null,l.gold+'bd',.85);
+    for(let k=0;k<4;k++){const yy=-7-k*4;style(c,`M-3 ${yy} 3 ${yy-2} M3 ${yy} -3 ${yy-2}`,null,l.gold,.68);}
+   }
+@@ -6832,11 +6874,11 @@
+   const [shadow,mid,high]=p.colors;
+   const tones=cut===0?["#192f3a",mid,"#e1d7be"]:cut===1?["#202730","#536875",high]:["#281e31",mid,"#ead3a0"];
+   const [low,lit,edge]=tones;
+-  const look=window.NewenIdentidadColona?.get(id);
++  const look=window.NewenIdentidadColona?.get(id), fit=window.NewenCalceColona, q=look?fit.medidas(id,pose):null;
+   const loose=look?look.cut==='libre':cut===0;
+   const split=look?!loose:cut===1||cut===2;
+   const len=look?(cut===0?39:cut===1?32:47)+look.length:(cut===0?42:cut===1?35:52);
+-  const wide=look?look.width+(cut===2?5:0):(cut===0?27:cut===1?22:33);
++  const wide=look?(look.width+(cut===2?5:0))*q.vuelo:(cut===0?27:cut===1?22:33);
+   c.save();c.translate(x,y);c.lineCap="round";c.lineJoin="round";
+   function ink(s,a="#1a202a",w=.79){c.strokeStyle=a;c.lineWidth=w;c.stroke(s);}
+   function ribbon(panel,side,back=false){
+@@ -6886,21 +6928,24 @@
+     a.bezierCurveTo(S(19),15,S(wide-3)+phase,len-12,S(wide)+phase,len-9);
+     a.bezierCurveTo(S(wide-2)+phase,len-1,S(12)+phase,len+2,S(6)+phase,len-1);
+     a.bezierCurveTo(S(8)+s*turnout,len-16,S(3),16,S(1.8),-2);a.closePath();
+-    ribbon(a,s);hemEdge(s,S(wide)+phase,len);
++    const bill=q?new Path2D(fit.panel(q,s,wide,len,phase)):a;
++    ribbon(bill,s);if(q)ink(bill,edge,.87);else hemEdge(s,S(wide)+phase,len);
+    }
+   }else{
+    const a=new Path2D();a.moveTo(-10,-5);a.bezierCurveTo(-13,8,-24+phase,22,-wide+phase,len-5);
+    a.bezierCurveTo(-12+phase,len+4,14+phase,len+6,wide+phase,len-5);
+    a.bezierCurveTo(23+phase,15,15,6,10,-5);a.closePath();
+-   ribbon(a,-1);const st=new Path2D();st.moveTo(-wide+phase,len-6);st.quadraticCurveTo(3+phase,len+4,wide+phase,len-7);
+-   ink(st,edge,1.7);ink(st,"#cbb9a3",.70);
++   const bill=q?new Path2D(fit.faldon(q,wide,len,phase)):a;
++   ribbon(bill,-1);const st=new Path2D();st.moveTo(-wide+phase,len-6);st.quadraticCurveTo(3+phase,len+4,wide+phase,len-7);
++   if(q)ink(bill,edge,.95);else {ink(st,edge,1.7);ink(st,"#cbb9a3",.70);}
+   }
+   const top=new Path2D();top.moveTo(bend-10,chest+.2);top.quadraticCurveTo(bend,chest+(loose?4:8),bend+11,chest+.4);
+   top.bezierCurveTo(bend+15,chest+8,loose?15:8,-10,loose?13:9.5,-1.4);top.quadraticCurveTo(3,loose?1:4,loose?-13:-9,-1.7);
+   top.bezierCurveTo(loose?-15:-8,-11,bend-14,chest+9,bend-10,chest+.2);top.closePath();
+   const f=c.createLinearGradient(-14,0,13,0);f.addColorStop(0,low);f.addColorStop(.25,lit);f.addColorStop(.55,shadow);f.addColorStop(.81,lit);f.addColorStop(1,low);
+-  c.fillStyle=f;c.fill(top);ink(top,edge,.78);
+-  c.save();c.clip(top);
++  const bodice=q?new Path2D(fit.torso(q,bend,chest+1)):top;
++  c.fillStyle=f;c.fill(bodice);ink(bodice,edge,.78);
++  c.save();c.clip(bodice);
+   const neck=new Path2D();neck.moveTo(bend-12,chest+3);neck.quadraticCurveTo(bend-1,chest+11,bend+13,chest+3);
+   ink(neck,loose?"#eadfca":edge,loose?2.25:1.13);
+   for(let j=-1;j<=1;j++){
+@@ -6919,7 +6964,8 @@
+    for(let j=0;j<4;j++)for(const s of [-1,1]){c.beginPath();c.ellipse(s*(4.4+j*.85),-5-j*3.5,.78,.64,0,0,Math.PI*2);c.fill();}
+   }
+   c.restore();
+-  const belt=new Path2D();belt.moveTo(-10,-2);belt.quadraticCurveTo(1,2,11,-2);
++  const belt=new Path2D();const beltW=q?(loose?q.cadera-.3:q.cintura+.8):10.5;
++  belt.moveTo(-beltW,-2);belt.quadraticCurveTo(1,q?q.punta+1:2,beltW,-2);
+   ink(belt,low,2.3);ink(belt,edge,1.24);
+   c.fillStyle=edge;c.strokeStyle=low;c.lineWidth=.65;c.beginPath();c.ellipse(.8,.25,1.65,1.03,0,0,Math.PI*2);c.fill();c.stroke();
+   // Small cap sleeves sit over shoulder anchors; never paint over the forearm or hand.
