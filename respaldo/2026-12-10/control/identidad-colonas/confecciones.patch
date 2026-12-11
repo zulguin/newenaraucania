@@ -1,0 +1,151 @@
+--- a/candidato.html
++++ b/candidato.html
+@@ -620,6 +620,99 @@
+ @media(max-height:475px){#cadPanel{padding:9px}#cadPanel #cadIntro{margin:2px 0 7px}#cadPanel .cadCard{padding:7px}#cadPanel ol{margin:5px 0}}
+ </style>
+ <script>
++/* Newen: prendas de un solo corte con volumen y costuras. No viven sobre la coraza anterior. */
++window.NewenConfeccion=(()=>{
++ const P={
++  spanish_f:{low:'#311f29',mid:'#833c48',light:'#bd6770',edge:'#d2a172',lining:'#57424b',b:13,w:8,hip:13,len:30,flap:23},
++  english_f:{low:'#1c2435',mid:'#354867',light:'#7794ad',edge:'#adbfc5',lining:'#283145',b:10,w:7,hip:10,len:25,flap:17},
++  french_f:{low:'#342b44',mid:'#715480',light:'#ab89ac',edge:'#e2ccbf',lining:'#756187',b:11,w:9,hip:13,len:44,flap:25},
++  dutch_f:{low:'#1c3032',mid:'#386a63',light:'#7dac97',edge:'#c3a174',lining:'#283e40',b:13,w:9,hip:13,len:29,flap:22},
++  italian_f:{low:'#25332c',mid:'#496346',light:'#7da484',edge:'#d8ba7d',lining:'#7d7354',b:11,w:7,hip:13,len:47,flap:19},
++ };
++ const allowed=!new URLSearchParams(location.search).has('confeccion-anterior');
++ function get(id,w){const fit=w?.parts?.armor||(!w?.parts?w:null);return allowed&&P[id]&&fit&&Number.isInteger(fit.layout)?fit:null;}
++ function draw(c,id,rig,grip,frame,col,t,part,kit){
++  const q=P[id];if(!allowed||!q||!rig?.left||!rig?.hip||!rig?.shoulder)return false;
++  const [hx,hy]=rig.hip;
++  const [lx,ly]=rig.left; const [rx,ry]=rig.shoulder;
++  const x=((lx+rx)/2-hx)*.86,y=(ly+ry)/2-hy;
++  const w=q.w,h=q.hip;
++  const motion=frame===1?Math.sin(col*Math.PI/4)*3.3:frame===2?Math.sin(col*Math.PI/7)*4.5:0;
++  const drift=motion+Math.sin(t*4.1)*.4;
++  const len=q.len+(kit?.layout===2?7:0);
++  const kitTone=kit?.colors?.[1], dark=q.low, mid=q.mid, light=q.light, edge=q.edge;
++  c.save();c.translate(hx,hy);c.lineJoin='round';c.lineCap='round';
++  const g=(x,y,xx,yy,stops)=>{const g=c.createLinearGradient(x,y,xx,yy);stops.forEach((v,i)=>g.addColorStop(i/(stops.length-1),v));return g;};
++  const stroke=(p,col,size=.78)=>{c.strokeStyle=col;c.lineWidth=size;c.stroke(p);};
++  const fill=(a,s,e=dark,width=1)=>{const p=new Path2D(a);c.fillStyle=s;c.fill(p);if(e)stroke(p,e,width);return p;};
++  const line=(a,col=edge,n=.73)=>stroke(new Path2D(a),col,n);
++  const cloth=g(-22,1,19,15,[dark,mid,light,mid,dark]), shade=g(-19,-2,4,len,[mid,light,q.lining,dark]);
++  const accent=g(-11,-25,10,-6,[dark,kitTone||mid,light,mid]);
++  if(part==='back'){
++   if(id==='spanish_f')fill(`M${x-10} ${y+2}Q-20 -10 ${-33+drift} 19Q${-29+drift} 28 ${-25+drift} 31Q-14 31 -6 13Q0 -9 ${x-3} ${y+5}Z`,shade);
++   if(id==='english_f')fill(`M${x-7} ${y+3}Q-18 -2 ${-26+drift} 30L${-18+drift} 38 -5 28 3 1Z`,shade);
++   if(id==='dutch_f')fill(`M${x-7} ${y+10}Q-17 -11 ${-30+drift} 4Q${-36+drift} 11 ${-44+drift} 8L${-39+drift} 16Q${-28+drift} 17 -24 11Q-14 2 ${x-5} ${y+15}Z`,cloth);
++   if(id==='italian_f')fill(`M${x-7} ${y+3}Q-16 -11 -17 14Q-19 38 ${-34+drift} 50Q${-29+drift} 57 ${-20+drift} 55Q-9 42 -9 20Q-4 -4 ${x+3} ${y+4}Z`,shade,edge,.78);
++   c.restore();return true;
++  }
++  // Preserve the original grip pixels when a swinging wrist overlaps the material.
++  const mask=new Path2D();mask.rect(-145,-170,290,340);
++  const holes=[];
++  for(const a of [grip.hand,grip.other])if(a&&!holes.some(b=>Math.hypot(a[0]-b[0],a[1]-b[1])<11)){holes.push(a);mask.moveTo(a[0]-hx+5.5,a[1]-hy);mask.ellipse(a[0]-hx,a[1]-hy,5.5,6,0,0,Math.PI*2);}
++  c.clip(mask,'evenodd');
++  if(id==='french_f'||id==='dutch_f'){
++   const wide=q.flap, right=wide+(id==='french_f'?4:0), left=-(wide+(id==='dutch_f'?2:0));
++   const p=fill(`M${-h} -5 Q-18 10 ${left+drift} ${len-6} Q${drift-6} ${len+5} ${right+drift*.5} ${len-7}
++    Q17 11 ${h} -5Z`,cloth);
++   c.save();c.clip(p);
++   for(let k=-3;k<=3;k++){let a=k*3,z=k*6.3+drift;
++    line(`M${a} -4 Q${a*1.3} 13 ${z} ${len-2}`,dark+'a0',1.9);
++    line(`M${a+1.4} 1 Q${a*1.47+1.4} 15 ${z+1.5} ${len-4}`,light,.55);
++   }c.restore();
++   line(`M${left+drift+2} ${len-7}Q${drift-5} ${len+1} ${right+drift*.5-2} ${len-8}`,edge,1);
++  }else{
++   for(const side of [-1,1]){
++    const end=len+(side<0?5:-3), outer=side*q.flap+drift, inner=side*(id==='english_f'?5:8)+drift*.65;
++    const p=fill(`M${side*1.3} -4Q${side*7} -5 ${side*h} -1 Q${side*(h+3)} 13 ${outer} ${end-6}
++     Q${outer-side*2} ${end+1} ${inner} ${end-1} Q${side*5} ${end-18} ${side*1.3} -4Z`,cloth);
++    c.save();c.clip(p);
++    line(`M${side*7} 1 Q${side*12} 17 ${outer-side*2.5} ${end-6}`,light+'aa',.66);
++    line(`M${inner} ${end-2} Q${outer-side*3} ${end} ${outer-side*2} ${end-7}`,edge,.97);
++    c.restore();
++   }
++  }
++  const A=lx-hx,B=rx-hx, so=y-1,qw=q.b;
++  const neck=id==='spanish_f'?8:id==='english_f'?3:id==='french_f'?7:id==='dutch_f'?4:8;
++  const p=fill(`M${x-qw} ${so} Q${x-qw*.55} ${so-2} ${x} ${so+neck} Q${x+qw*.66} ${so-2} ${x+qw} ${so}
++   C${x+qw+1} ${so+9} ${w+1} -17 ${w} -9 Q${w-.5} -5 ${h} -2 Q4 4 0 4 Q-7 2 ${-h} -2
++   Q${-w} -7 ${-w} -12 C${-w-1} -19 ${x-qw-1} ${so+9} ${x-qw} ${so}Z`,accent,dark,1.03);
++  c.save();c.clip(p);
++  if(id==='spanish_f'||id==='english_f'||id==='italian_f'){
++   for(const k of [-1,1])line(`M${x+k*(qw-2)} ${so+2}Q${k*(w+4)} -22 ${k*(w-1.5)} -10L${k*(h-2)} -3`,edge,.8);
++   for(let i=0;i<4;i++){const yy=-6-i*3.3;line(`M-2.2 ${yy}L2.7 ${yy-2} M2.1 ${yy}L-2.6 ${yy-2}`,edge,.65);}
++   if(id==='spanish_f')line(`M${x-qw} ${so+5}Q${x} ${so+16} ${x+qw} ${so+5}`,'#f0ca89',1.25);
++   if(id==='english_f')line(`M${x-7} ${so} ${x} ${so+13} ${x+7} ${so}`,'#a4bcc7',1.18);
++  }else{
++   line(`M${x-qw} ${so+2}Q${x+4} ${so+11} ${h-1} -3`,edge,id==='dutch_f'?2.5:1.8);
++   line(`M${x+qw-2} ${so+3}Q6 -15 -9 -4`,light,.98);
++  }
++  c.restore();
++  // Sleeves wrap the proximal arms at their actual shoulder anchors.
++  for(const [a,z] of [[A,ly-hy],[B,ry-hy]]){
++   const plume=id==='french_f'?6.2:id==='spanish_f'?5.3:id==='dutch_f'?4.8:3.2,s=a<x?-1:1;
++   const f=g(a-5,z-6,a+3,z+7,[dark,id==='french_f'?'#e0c9bd':mid,light,dark]);
++   fill(`M${a-s*4.8} ${z-2} Q${a+s*1.5} ${z-6.5} ${a+s*plume} ${z-2} Q${a+s*(plume+1.5)} ${z+1.7} ${a+s*plume} ${z+4} Q${a+s} ${z+7} ${a-s*3.7} ${z+2}Z`,f);
++   if(id==='french_f'||id==='spanish_f')line(`M${a-s} ${z-3} Q${a+s*1.9} ${z+.7} ${a+s*3.2} ${z+3.8}`,edge,.72);
++  }
++  const belt=id==='dutch_f'?2.6:1.35;
++  line(`M${-h+1} -3Q1 1 ${h-1} -3`,dark,belt+1.1);
++  line(`M${-h+1} -3Q1 1 ${h-1} -3`,edge,belt);
++  if(id==='italian_f')fill(`M${x-1} ${so+6}l1.8 2.7-1.8 2.2-1.8-2.2Z`,'#9dd4a6','#c7a66c',.62);
++  c.restore();return true;
++ }
++ return {get,draw,has:id=>allowed&&!!P[id]};
++})();
++
+ /* Newen: perfiles corporales de las cinco adultas, en unidad del atlas 2D original.
+    Son alteraciones de dibujo: no cambian posiciones del jugador, daño ni colisiones. */
+ window.NewenFiguraColona=(()=>{
+@@ -2345,6 +2438,10 @@
+    const fit=polished==='new'?fittedArmor(d.body,d.armor,bt,sourceArmor,col,row):sourceArmor;
+    const wardrobePose=window.NewenFiguraColona?.anclas(id,pose,row,col)||pose;
+    const wardrobe=bioLook?.wardrobe,tx=window.NewenWardrobe?.material(colorArmor(fit,bioLook?.bioArmor),wardrobe,'armor')||fit;
++   const confeccion=window.NewenConfeccion;
++   const kit=confeccion?.get(id,wardrobe);
++   const confeccionar=!!kit||(!d.armor&&!!bt&&confeccion?.has(id));
++   const art=(p,part)=>confeccion.draw(p,id,wardrobePose,pose,row,col,wardrobeTime,part,kit);
+    const variant=slots?.weapon?bioLook?.bioWeapon:null;
+    const weapon=variant?.geom||(d.weapon&&atlas[weaponOverride]?weaponOverride:d.weapon);
+    const im=layer==='body'||layer==='back'?null:variant?.image||atlas[weapon];
+@@ -2357,8 +2454,9 @@
+    const pair=(!variant||row>=2)&&plan?.support&&pose.left&&Math.hypot(plan.support[0]-pose.other[0],plan.support[1]-pose.other[1])>3;
+    function body(p){
+     if(bt)p.drawImage(bt,0,0,rig.w,rig.h);else frame(p,d.body,col,row);
+-    if(!d.armor && bt)window.NewenIdentidadColona?.base(p,id,wardrobePose,row,col);
+-    if(d.armor){p.save();p.shadowColor=polished?'#0c140dd1':'#10191490';p.shadowBlur=polished?1.85:1.15;p.shadowOffsetY=polished?.95:.62;
++    if(confeccionar)art(p,'front');
++    else if(!d.armor && bt)window.NewenIdentidadColona?.base(p,id,wardrobePose,row,col);
++    if(d.armor&&!kit){p.save();p.shadowColor=polished?'#0c140dd1':'#10191490';p.shadowBlur=polished?1.85:1.15;p.shadowOffsetY=polished?.95:.62;
+      if(tx)p.drawImage(tx,0,0,rig.w,rig.h);else frame(p,d.armor,col,row);p.restore();}
+    }
+    function clearArm(p){p.setTransform(2,0,0,2,0,0);p.clearRect(0,0,rig.w,rig.h);}
+@@ -2366,11 +2464,12 @@
+     clearArm(armSourceCtx);body(armSourceCtx);
+    }
+    if(layer!=='weapon'){
+-    if(!d.armor&&layer!=='body')window.NewenSelloColona?.tela(c,id,wardrobePose,row,col);
++    if(confeccionar&&layer!=='body')art(c,'back');
++    else if(!d.armor&&layer!=='body')window.NewenSelloColona?.tela(c,id,wardrobePose,row,col);
+     if((d.back||slots?.back&&bioLook?.bioBack)&&layer!=='body'){
+      c.save();c.globalAlpha*=backAlpha;
+      const cape=slots?.back?bioLook?.bioBack:null;
+-     if(wardrobe){const [a,b]=pose.shoulder||pose.left;if(!window.NewenVestidos?.paint(c,id,wardrobe,wardrobePose,row,col,wardrobeTime,'back'))window.NewenWardrobe.back(c,wardrobe,a-4,b,rig.h*.78,wardrobeTime);}
++     if(wardrobe){const [a,b]=pose.shoulder||pose.left;if((!kit||wardrobe.parts?.back)&&!window.NewenVestidos?.paint(c,id,wardrobe,wardrobePose,row,col,wardrobeTime,'back'))window.NewenWardrobe.back(c,wardrobe,a-4,b,rig.h*.78,wardrobeTime);}
+      else if(cape?.image&&(pose?.shoulder||pose?.left)){
+       const [x,y]=pose.shoulder||pose.left, h=rig.h*.61,w=h*cape.image.width/cape.image.height;
+       c.drawImage(newenEquipoHD.asset(cape.image,'capa','cape'),x-w*.55-4,y-3,w,h);
+@@ -2392,8 +2491,8 @@
+      c.drawImage(armBody,0,0,rig.w,rig.h);
+     }
+    }
+-   if(layer!=='back'&&layer!=='weapon'&&d.armor)window.NewenVestidos?.paint(c,id,wardrobe,wardrobePose,row,col,wardrobeTime,'armor');
+-   if(layer!=='back'&&layer!=='weapon'&&!d.armor)window.NewenSelloColona?.insignia(c,id,wardrobePose);
++   if(layer!=='back'&&layer!=='weapon'&&d.armor&&!kit)window.NewenVestidos?.paint(c,id,wardrobe,wardrobePose,row,col,wardrobeTime,'armor');
++   if(layer!=='back'&&layer!=='weapon'&&!d.armor&&!confeccionar)window.NewenSelloColona?.insignia(c,id,wardrobePose);
+    const shield=bioLook?.bioOffhand;
+    if(shield?.image&&layer!=="back"&&layer!=="body"&&pose.other){
+     const p=pose.other, k=row>=2?.31:.26;
