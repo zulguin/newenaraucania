@@ -1,0 +1,4 @@
+# Pelea de prueba en una calle de la Villa de la Corona
+Escena QA construida sobre el candidato con casa Sculta. Coloca a una Francesa arquera cerca del camino del mercado y reutiliza el estado e IA de un Ladrón de caminos con el sprite animado del Francés y su sable para la muestra. Sin sala PvP, sin cambios de guardado ni rollback de mapas. La cámara 2.5D sigue la posición del personaje como en la partida normal; la casa de prueba aparece en el fondo.
+Tres disparos y tres respuestas, vida de arquera 100→67 y rival 14→11; se registraron avisos previos a sus ataques. Audio generado con señales reales de la prueba y la pista del poblado a bajo volumen. Los 15 fps corresponden a la captura, no al rendimiento del juego. No publicado.
+Reproducción: ejecutar antes la prueba sculta-casa/; python escena.py BASE_SCULTA_QA /tmp/newen-villa-duelo-qa.html; SHOTS=1 node probar.cjs; python video.py.
