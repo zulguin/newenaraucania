@@ -1,0 +1,18 @@
+[
+  {
+    "id": "c_f",
+    "pixels_changed_threshold_10": 9264
+  },
+  {
+    "id": "spanish_f",
+    "pixels_changed_threshold_10": 21663
+  },
+  {
+    "id": "m_h",
+    "pixels_changed_threshold_10": 5450
+  },
+  {
+    "id": "spanish_h",
+    "pixels_changed_threshold_10": 17918
+  }
+]
