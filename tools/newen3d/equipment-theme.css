@@ -1,0 +1,23 @@
+/* Newen Survival — experimental inventory theme, not attached to production UI.
+   Scoped to .newen-equipment; no remote images, fonts or dependencies. */
+.newen-equipment {
+  --newen-panel: #1c1715; --newen-edge: #967044; --newen-gold: #f5d69b;
+  --newen-text: #f3e9da; --newen-muted: #c6b5a2;
+  color: var(--newen-text); background: var(--newen-panel);
+  border: 1px solid var(--newen-edge); border-radius: .5rem;
+  display: grid; grid-template-columns: minmax(8rem,1fr) minmax(12rem,2fr) minmax(8rem,1fr);
+  gap: .75rem; padding: .75rem; box-sizing: border-box;
+}
+.newen-equipment :is(button,[role="button"]) {min-height:44px; min-width:44px; color:inherit; background:#302522; border:1px solid var(--newen-edge); border-radius:.25rem;}
+.newen-equipment :is(button,[role="button"]):focus-visible {outline:2px solid var(--newen-gold); outline-offset:2px;}
+.newen-equipment .equipment-title {color:var(--newen-gold); font-weight:700;}
+.newen-equipment .equipment-stats {color:var(--newen-muted); font-variant-numeric:tabular-nums;}
+.newen-equipment .equipment-preview {min-height:12rem; min-width:0; background:radial-gradient(ellipse at center,#3c302a,#171311 75%);}
+.newen-equipment .equipment-preview canvas {display:block; width:100%; height:auto; max-width:100%;}
+.newen-equipment .equipment-slots {display:grid; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:.375rem; align-content:start;}
+.newen-equipment [data-rarity="rare"] {border-color:#64a9ef;}
+.newen-equipment [data-rarity="epic"] {border-color:#c89aff;}
+.newen-equipment [data-rarity="legendary"] {border-color:#f5d69b;}
+.newen-equipment [aria-pressed="true"] {box-shadow:inset 0 0 0 2px var(--newen-gold);}
+@media(max-width:640px){.newen-equipment{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}.newen-equipment .equipment-preview{grid-column:1/-1;grid-row:1;}}
+@media(prefers-reduced-motion:reduce){.newen-equipment *{animation:none!important;transition:none!important;}}
