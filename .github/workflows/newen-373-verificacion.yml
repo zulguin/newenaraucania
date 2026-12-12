@@ -1,0 +1,258 @@
+name: Newen .373 · Validación previa sin publicar
+on:
+  push:
+    branches: [qa/newen-aviso-20261212]
+    paths:
+      - '.github/workflows/newen-373-verificacion.yml'
+      - 'respaldo/2026-12-10/control/aviso-20261212/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: newen-373-qa
+  cancel-in-progress: true
+env:
+  ARCHIVE: respaldo/2026-12-10/control
+  SOURCE_SHA: 432f0d5bdeb681c7d38d9c983d6a4fccdca3a50c1f7f0aa58389c021bdecba8d
+  MARKER: newen-aviso-android-317.18.373
+  BUILD_VERSION: 317.18.373
+  TAG: v317.18.373
+  OLD_APK: https://github.com/zulguin/newenaraucania/releases/download/v317.18.372/Newen-Araucania-317.18.372-beta-debug.apk
+  CERT: b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
+  DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
+  BRAND_TOOLS_REF: 45ed4b0163aa8709b885a7bbf78ce09f69f3ee83
+  BASE_WEB_SHA: 8b2f6edb7341ec32f94f4dd1468c733a7d039397686a4511e197b1774fd5ffa7
+  QA_DIR: respaldo/2026-12-10/control/aviso-20261212
+jobs:
+  fuente:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - name: Reconstruir la revisión exacta desde la beta pública
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa/web
+          curl -fsSL --retry 3 "$DOWNLOAD/v317.18.372/Newen_Survival_317.18.372_Web.zip" -o qa/baseline.zip
+          echo "$BASE_WEB_SHA  qa/baseline.zip" | sha256sum -c
+          python -m zipfile -e qa/baseline.zip qa/web
+          python "$QA_DIR/aplicar-aviso.py" qa/web/index.html "$QA_DIR/nuevo-aviso-android.js"
+          test "$(find qa/web -type f | wc -l)" -eq 500
+          echo "$SOURCE_SHA  qa/web/index.html" | sha256sum -c
+          (cd qa/web && zip -q -r -4 "../Newen_Survival_${BUILD_VERSION}_Web.zip" .)
+          python -m zipfile -t "qa/Newen_Survival_${BUILD_VERSION}_Web.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newen-373-source
+          path: qa/Newen_Survival_317.18.373_Web.zip
+          retention-days: 14
+  apk:
+    needs: fuente
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen-aviso-20261212'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-373-source
+          path: qa
+      - name: Preparar la fuente y el proyecto nativo original
+        run: |
+          set -euo pipefail
+          mkdir -p qa/descargas qa/herramientas qa/web
+          unzip -q qa/Newen_Survival_317.18.373_Web.zip -d qa/web
+          cp qa/web/index.html qa/index.html
+          curl -fsSL --retry 3 'https://github.com/zulguin/newenaraucania/releases/download/v316.0.0/Newen_Araucania_V316_Beta_Proyecto.zip' -o qa/descargas/native.zip
+          for f in newen361/prepare_fixed_android.py newen361/apply-brand.py newen361/newen-icon.png.b64 prepare_v317.py; do
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/zulguin/newenaraucania/45ed4b0163aa8709b885a7bbf78ce09f69f3ee83/tools/$f" -o "qa/herramientas/${f##*/}"
+          done
+          python3 -m pip install --break-system-packages Pillow==13.0.0
+          echo "$SOURCE_SHA  qa/index.html" | sha256sum -c
+          python3 qa/herramientas/prepare_fixed_android.py --base qa/descargas/native.zip --output qa/proyecto --payload qa/index.html --sha256 "$SOURCE_SHA" --marker "$MARKER" --version "$BUILD_VERSION"
+          game=$(find qa/proyecto -path '*/modo-25d/index.html' -print)
+          test -n "$game" && test -f "$game"
+          cp -R qa/web/. "$(dirname "$game")/"
+          cd qa/proyecto
+          npm install --no-audit --no-fund --ignore-scripts --save-exact @capacitor/cli@8.6.3 @capacitor/core@8.6.3 @capacitor/android@8.6.3
+          npx cap add android
+          npx cap sync android
+          python3 ../herramientas/apply-brand.py . android
+          python3 ../herramientas/prepare_v317.py --android "v$BUILD_VERSION"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36"
+      - name: Compilar y firmar con el mismo certificado que .371
+        env:
+          OFFICIAL_BUILD_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$OFFICIAL_BUILD_KEY" || { echo 'No está habilitada la firma oficial para el runner.'; exit 1; }
+          install -d -m 700 "$HOME/.android"
+          key="$HOME/.android/debug.keystore"
+          test ! -e "$key"
+          trap 'rm -f -- "$key"' EXIT
+          umask 077
+          printf '%s' "$OFFICIAL_BUILD_KEY" | base64 -d > "$key"
+          unset OFFICIAL_BUILD_KEY
+          test "$(keytool -exportcert -keystore "$key" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)" = "$CERT"
+          cd qa/proyecto/android
+          chmod +x gradlew
+          set +e
+          ./gradlew :app:assembleDebug --no-daemon --no-parallel --max-workers=2 > build.log 2>&1
+          code=$?
+          set -e
+          tail -100 build.log
+          if [ "$code" -ne 0 ]; then
+            grep -Eq '429|502|503|Connection timed out|Read timed out' build.log || exit "$code"
+            sleep 30
+            ./gradlew :app:assembleDebug --no-daemon --no-parallel --max-workers=2
+          fi
+      - name: Verificar paquete, certificado, ícono y HTML exacto
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          candidate=qa/proyecto/android/app/build/outputs/apk/debug/app-debug.apk
+          python3 "$ARCHIVE/qa-20261212/verificar_apk_assets.py" "$candidate" "$bt" "$BUILD_VERSION" "$SOURCE_SHA" --staged-res qa/proyecto/android/app/src/main/res
+          mkdir -p stage
+          name="Newen-Araucania-$BUILD_VERSION-beta-debug.apk"
+          cp "$candidate" "stage/$name"
+          (cd stage && sha256sum "$name" > "$name.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newen-373-android-firmada
+          path: stage/*
+          retention-days: 7
+  guardado:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-373-android-firmada
+          path: stage
+      - name: Preparar prueba de sobreinstalación sin desinstalar
+        run: |
+          set -euo pipefail
+          mkdir qa
+          curl -fsSL --retry 3 "$OLD_APK" -o qa/base.apk
+          echo '0183b8c6ad5b40d169d615c2fd8d89b7c359f903b07ec08619496d52e23dbd6e  qa/base.apk' | sha256sum -c
+          (cd stage && sha256sum -c -- *.sha256)
+          cp "$QA_DIR/probar-sobreinstalacion.cjs" qa/upgrade.cjs
+          grep -Fq "'317.18.355':'317.18.372'" qa/upgrade.cjs
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          sudo chmod a+rw /dev/kvm
+      - name: Sobreinstalar sobre .372 y comprobar la partida
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu lavapipe -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          script: bash respaldo/2026-12-10/control/android-369/probar-sobreinstalacion.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newen-373-android-guardado
+          path: qa/sobreinstalacion.log
+          if-no-files-found: ignore
+  windows:
+    needs: fuente
+    permissions:
+      contents: read
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen-aviso-20261212'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      NEWEN_PYTHON: python
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-373-source
+          path: qa
+      - name: Reconstruir el mismo juego y preparar Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa/descargas qa/herramientas qa/web
+          python -m zipfile -e qa/Newen_Survival_317.18.373_Web.zip qa/web
+          cp qa/web/index.html qa/index.html
+          curl -fsSL --retry 3 "$DOWNLOAD/v317.18.372/Newen-Araucania-317.18.372-Setup.exe" -o qa/descargas/old360.exe
+          curl -fsSL --retry 3 "$DOWNLOAD/v317.18.372/windows-installer.sha256" -o qa/descargas/base-windows.sha256
+          printf '%s  %s\n' "$(cut -d' ' -f1 qa/descargas/base-windows.sha256)" qa/descargas/old360.exe | sha256sum -c
+          curl -fsSL --retry 3 "$DOWNLOAD/v316.0.0/Newen_Araucania_V316_Beta_Proyecto.zip" -o qa/descargas/native.zip
+          echo "$SOURCE_SHA  qa/index.html" | sha256sum -c
+          for f in newen361/stage-fixed.py newen361/apply-brand.py newen361/newen-icon.png.b64 newen_windows_updater.cjs; do
+            curl -fLsS --retry 3 "https://raw.githubusercontent.com/zulguin/newenaraucania/$BRAND_TOOLS_REF/tools/$f" -o "qa/herramientas/${f##*/}"
+          done
+          sed -i 's/^VERSION = "317\.18\.361"$/VERSION = "317.18.373"/' qa/herramientas/stage-fixed.py
+          python --version
+          python -m pip install --disable-pip-version-check Pillow
+          python qa/herramientas/stage-fixed.py --base qa/descargas/native.zip --updater qa/herramientas/newen_windows_updater.cjs --project qa/proyecto --payload qa/index.html --sha256 "$SOURCE_SHA" --marker "$MARKER" --manifest qa/stage.json
+          cp -R qa/web/. qa/proyecto/web/modo-25d/
+          python qa/herramientas/apply-brand.py qa/proyecto windows
+      - name: Compilar instalador nativo sin publicarlo
+        shell: pwsh
+        working-directory: qa/proyecto
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CSC_IDENTITY_AUTO_DISCOVERY = 'false'
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'Dependencias Windows no instaladas' }
+          npm exec --offline -- electron-builder --win nsis --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { throw 'No se generó Setup.exe' }
+          $installers = @(Get-ChildItem dist -Filter '*.exe' -File)
+          if ($installers.Count -ne 1 -or $installers[0].Length -lt 75MB -or $installers[0].Length -gt 275MB) { throw 'Setup.exe incompleto o fuera de presupuesto' }
+          node -e 'const a=require("@electron/asar"),c=require("node:crypto"),p="dist/win-unpacked/resources/app.asar"; if(c.createHash("sha256").update(a.extractFile(p,require("node:path").join("web","modo-25d","index.html"))).digest("hex")!==process.env.SOURCE_SHA)process.exit(1);'
+          if ($LASTEXITCODE -ne 0) { throw 'El juego empaquetado Windows no coincide byte por byte' }
+          node -e 'const a=require("@electron/asar"),f=require("node:fs"),p=require("node:path");let root=p.resolve("../web");for(const t of f.readdirSync(root,{recursive:true})){const n=p.join(root,t);if(f.statSync(n).isFile()&&!a.extractFile("dist/win-unpacked/resources/app.asar",p.join("web","modo-25d",t)).equals(f.readFileSync(n)))throw Error(t);}'
+          if ($LASTEXITCODE -ne 0) { throw 'Faltan archivos web en Windows' }
+          Get-FileHash -LiteralPath $installers[0].FullName -Algorithm SHA256
+      - name: Instalar encima de la beta Windows y comprobar el guardado
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $candidate = (Get-ChildItem -Path qa/proyecto/dist -Filter '*.exe' -File).FullName
+          & "./$env:ARCHIVE/ci-nativa/probar_sobreinstalacion_windows.ps1" -Original 'qa/descargas/old360.exe' -Candidate $candidate -Marker $env:MARKER
+          'Prueba de sobreinstalación Windows terminada. Setup.exe verificado como artefacto de prueba, sin publicar.' >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: newen-373-windows
+          path: |
+            qa/proyecto/dist/*-Setup.exe
+            qa/proyecto/dist/*-Setup.exe.blockmap
+            qa/proyecto/dist/latest.yml
+          retention-days: 14
