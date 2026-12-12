@@ -610,8 +610,19 @@ jobs:
           tag=os.environ['RELEASE_TAG']
           version=tag.removeprefix('v')
           base='https://github.com/zulguin/newenaraucania/releases/download/'+tag+'/'
+          notice=''
+          if version=='317.18.373':
+              notice=(
+                '<aside id="newen-aviso-manual-373" aria-labelledby="newen-aviso-manual-titulo" '
+                'style="margin:0 0 1rem;padding:.85rem 1rem;border:1px solid #b9893f;'
+                'border-radius:.65rem;background:#272013;color:#fff1d6;line-height:1.5">'
+                '<strong id="newen-aviso-manual-titulo">Android: actualización manual por única vez</strong>'
+                '<p style="margin:.35rem 0 0">Si ya tienes Newen, descarga la APK 317.18.373 de abajo. '
+                'Abre el archivo y toca <strong>Actualizar</strong>. Instálala encima de tu versión, '
+                '<strong>sin desinstalar</strong>. Desde la .373, el juego volverá a avisarte cuando haya otra versión.</p>'
+                '</aside>')
           links=(
-            f'<div id="newen-downloads-light" style="padding:1rem" aria-label="Descargas de Newen Survival {version}">'
+            f'<div id="newen-downloads-light" style="padding:1rem" aria-label="Descargas de Newen Survival {version}">{notice}'
             f'<a class="btn primary" href="{base}Newen-Araucania-{version}-beta-debug.apk">Android · APK liviana</a> '
             f'<a class="btn" href="{base}Newen-Araucania-{version}-Setup.exe">Windows</a> '
             '<a class="btn" href="modo-25d/">Jugar en web / iPhone</a></div>')
