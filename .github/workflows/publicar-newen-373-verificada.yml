@@ -1,0 +1,105 @@
+name: Newen .373 · Publicar paquetes verificados
+on:
+  push:
+    branches: [qa/newen-aviso-20261212]
+    paths: ['.github/workflows/publicar-newen-373-verificada.yml']
+permissions:
+  contents: read
+concurrency:
+  group: newen-373-version-publica
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen-aviso-20261212'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QA_RUN: '48991186432'
+      QA_COMMIT: '9a1cd12ba928bce0e5f576a0b313a9dcafc8d1ad'
+      GAME_SHA: '432f0d5bdeb681c7d38d9c983d6a4fccdca3a50c1f7f0aa58389c021bdecba8d'
+      GUARD_RUN: "48991927464"
+      GUARD_COMMIT: "6dc9d75bf242444558b31d34c499e492770c1475"
+      TAG: v317.18.373
+    steps:
+      - name: Validar la ejecución y descargar únicamente artefactos exactos
+        shell: bash
+        run: |
+          set -euo pipefail
+          v="repos/$GITHUB_REPOSITORY/actions/runs/$QA_RUN"
+          gh api "$v" | jq -e --arg sha "$QA_COMMIT" --arg repo "$GITHUB_REPOSITORY" '.head_sha==$sha and .head_repository.full_name==$repo and .head_branch=="qa/newen-aviso-20261212" and .path==".github/workflows/newen-373-verificacion.yml" and .status=="completed"'
+          gh api "$v/jobs?filter=latest&per_page=50" | jq -e '([.jobs[]|select(.conclusion=="success")|.name]|sort)==["apk","fuente","windows"]'
+          guard="repos/$GITHUB_REPOSITORY/actions/runs/$GUARD_RUN"
+          gh api "$guard" | jq -e --arg sha "$GUARD_COMMIT" --arg repo "$GITHUB_REPOSITORY" '.head_sha==$sha and .head_repository.full_name==$repo and .head_branch=="qa/newen-aviso-20261212" and .path==".github/workflows/newen-373-sobreinstalacion.yml" and .conclusion=="success"'
+          gh api "$guard/jobs?filter=latest&per_page=50" | jq -e '([.jobs[]|select(.conclusion=="success")|.name]|sort)==["guardado"]'
+          gh api "$v/artifacts?per_page=30" > aprobs.json
+          gh api "$guard/artifacts?per_page=30" > aguard.json
+          jq -s '{artifacts: (.[0].artifacts+.[1].artifacts)}' aprobs.json aguard.json > index.json
+          mkdir zips stage
+          while read -r name id digest; do
+            jq -e --arg nm "$name" --arg sha "sha256:$digest" --argjson id "$id" 'any(.artifacts[]; .name==$nm and .digest==$sha and .id==$id and (.expired==false))' index.json
+            curl --fail --location --silent --show-error --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "zips/$name.zip"
+            echo "$digest  zips/$name.zip" | sha256sum -c
+          done <<'ARTIFACTS'
+          newen-373-source 16623388411 92354aef71d2e9c542429828895d7bf9bcd2ecbc4e104383c368455d50545aba
+          newen-373-android-firmada 16623722979 43c6a8f1a676d98929145805b32f2cd88eed14be02533a7cc004d3b4019f2860
+          newen-373-windows 16624157093 54f4e2d60442ef73588b67e4384105cc40865fe6632d149fffb7505c0c7109f2
+          newen-373-android-guardado-verificado 16623864144 e482c89e1545786677ec46a24e0d39e1761cb6fa6443e51fe82adf9764d9e989
+          ARTIFACTS
+      - name: Comprobar firma, guardado y contenidos antes de crear borrador
+        shell: bash
+        run: |
+          set -euo pipefail
+          o=zips/newen-373-android-guardado-verificado.zip
+          unzip -p "$o" sobreinstalacion.log > upgrade.log
+          grep -F '"old": "317.18.372"' upgrade.log
+          grep -F '"next": "317.18.373"' upgrade.log
+          grep -F '"passed": true' upgrade.log
+          grep -F '"officialSignature": true' upgrade.log
+          grep -F '"originalRecordsIntact": true' upgrade.log
+          grep -F '"phase":"skin-rendered"' upgrade.log
+          grep -F '"phase":"actualizacion-aviso","visible":true,"dismissed":true,"syntheticFuture":true' upgrade.log
+          apk=Newen-Araucania-317.18.373-beta-debug.apk
+          win=Newen-Araucania-317.18.373-Setup.exe
+          web=Newen_Survival_317.18.373_Web.zip
+          unzip -jo zips/newen-373-android-firmada.zip "$apk" "$apk.sha256" -d stage
+          unzip -jo zips/newen-373-source.zip "$web" -d stage
+          unzip -jo zips/newen-373-windows.zip "$win" "$win.blockmap" latest.yml -d stage
+          cd stage
+          sha256sum -c "$apk.sha256"
+          echo 'e3254a4ce751fe126c7305557020183b1d5b647d686c929d3a78aa0b210aeb41  Newen-Araucania-317.18.373-Setup.exe' > windows-installer.sha256
+          sha256sum -c windows-installer.sha256
+          sha256sum "$web" > "$web.sha256"
+          test "$(stat -c %s "$apk")" = 97648458
+          unzip -p "$apk" assets/public/modo-25d/index.html > index.android
+          unzip -p "$web" index.html > index.web
+          printf '%s  index.android\n%s  index.web\n' "$GAME_SHA" "$GAME_SHA" | sha256sum -c -
+          rm index.android index.web
+          tr -d '\r' < latest.yml | grep -Eq '^version: 317\.18\.372$'
+          grep -Fq "$win" latest.yml
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 8
+      - name: Verificar el borrador y habilitar esta actualización
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > desc.md <<'NOTES'
+          Android recupera el aviso flotante «Descargar actualización». Instala esta versión encima de la anterior, sin desinstalar. Para las próximas versiones el aviso enlazará la APK publicada y Android pedirá confirmar la instalación.
+
+          No cambia el juego. Se verificó una sobreinstalación con una partida sintética y se simuló una versión futura para probar que apareciera el aviso.
+          NOTES
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft > state.json; then
+            jq -e .isDraft state.json
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$QA_COMMIT" --draft --prerelease --latest=false --title 'Newen Survival 317.18.373 · Aviso de actualización en Android' --notes-file desc.md
+          fi
+          gh release upload "$TAG" stage/* --clobber --repo "$GITHUB_REPOSITORY"
+          mkdir download
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' --dir download
+          (cd stage && sha256sum *) > exact.sha256
+          (cd download && sha256sum -c ../exact.sha256)
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets | jq -e '.isDraft and ([.assets[]|select(.state=="uploaded")]|length)==8'
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,url,assets | jq -e 'select(.isDraft==false) | {url,assets:[.assets[]|{name,size,state}]}'
