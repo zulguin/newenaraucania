@@ -588,6 +588,19 @@ jobs:
               cp -a "$tmp/beta372/." _site/modo-25d/
               active=v317.18.372
             fi
+            if gh release view v317.18.373 --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft == false' | grep -qx true; then
+              package=Newen_Survival_317.18.373_Web.zip
+              gh release download v317.18.373 --repo "$GITHUB_REPOSITORY" --pattern "$package" --pattern "$package.sha256" --dir "$tmp"
+              (cd "$tmp" && sha256sum -c "$package.sha256" && echo '91d5d8f2a68d781e58df5e48569aebd6239c99be12f9a2709f623ee52a71eb23  '"$package" | sha256sum -c -)
+              mkdir "$tmp/beta373"
+              unzip -q "$tmp/$package" -d "$tmp/beta373"
+              echo '432f0d5bdeb681c7d38d9c983d6a4fccdca3a50c1f7f0aa58389c021bdecba8d  '"$tmp/beta373/index.html" | sha256sum -c -
+              echo 'de0892151ba4a1601392288cccaecf3b369caa330a86e2753f7f0321ef131954  '"$tmp/beta373/nuevo-aviso-android.js" | sha256sum -c -
+              test "$(find "$tmp/beta373" -type f | wc -l)" -eq 500
+              rm -rf _site/modo-25d/newen-media
+              cp -a "$tmp/beta373/." _site/modo-25d/
+              active=v317.18.373
+            fi
             RELEASE_TAG="$active" python3 - <<'PY2'
           from pathlib import Path
           import os
