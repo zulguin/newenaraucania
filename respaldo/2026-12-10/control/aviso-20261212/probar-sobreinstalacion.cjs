@@ -63,10 +63,9 @@ async function withWebView(callback, expectedPath=null) {
   }
 }
 async function enter(ev,level) {
+  await until(()=>ev('!!window.NewenWorldTour && !!document.querySelector("#entryPlay:not([disabled])")'),'Controles del selector no listos');
   await ev('document.querySelector("#entryPlay").click()');
-  await sleep(650);
-  await ev('document.querySelector("#cineSkip")?.click()');
-  await until(()=>ev('document.querySelector("#newenEntry")?.hidden && document.querySelector("#hudLevel")?.textContent.trim()=== '+JSON.stringify('Nv. '+level)),'El HUD no mostró el nivel '+level);
+  await until(()=>ev('(()=>{const b=document.querySelector("#cineSkip");if(b?.getClientRects().length)b.click();return document.querySelector("#newenEntry")?.hidden && document.querySelector("#hudLevel")?.textContent.trim()=== '+JSON.stringify('Nv. '+level)+'})()'),'El HUD no mostró el nivel '+level);
 }
 async function main() {
   assert.ok(marker && ['clasica','dos5'].includes(lane) && /^emulator-\d+$/.test(serial),

@@ -246,7 +246,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $candidate = (Get-ChildItem -Path qa/proyecto/dist -Filter '*.exe' -File).FullName
-          & "./$env:ARCHIVE/ci-nativa/probar_sobreinstalacion_windows.ps1" -Original 'qa/descargas/old360.exe' -Candidate $candidate -Marker $env:MARKER
+          & "./$env:QA_DIR/probar_sobreinstalacion_windows.ps1" -Original 'qa/descargas/old360.exe' -Candidate $candidate -Marker $env:MARKER
           'Prueba de sobreinstalación Windows terminada. Setup.exe verificado como artefacto de prueba, sin publicar.' >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
