@@ -22,3 +22,11 @@ Lokio muestra diseño sonoro sobre efectos visuales que pueden ser de otros auto
 5. **Coste:** capa 2D/2.5D ligada al jefe, sin migrar motor. Limitar partículas y flashes en Android y probar que se lean las señales con una party.
 
 Más adelante: trasladar el ritmo aviso → carga → golpe → remate a uno o dos eventos, no a todas las habilidades jugables.
+
+## Referencias adicionales: combos y arranque
+
+- [Efectos de combate](https://www.tiktok.com/@lokio289/video/7714979759423278367?_r=1&_t=ZS-9CAJHPem9Q2).
+- [Fluidez del combo](https://www.tiktok.com/@lokio289/video/7714581334047378718?_r=1&_t=ZS-9CAJIlJ2WcK).
+- [Sonido al arrancar el ataque](https://www.tiktok.com/@lokio289/video/7705906875203669279?_r=1&_t=ZS-9CAJUPBXinU). El vídeo acredita el VFX a Motzify.
+
+Al probar un jefe de Newen, sincronizar un sonido de preparación con el primer gesto, un sonido corto con la salida y un impacto distinto solo donde haya contacto. Enlazar las transiciones del combo sin ocultar el aviso de cada ataque. Esto no autoriza cambios a las ultis de los personajes.
