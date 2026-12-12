@@ -574,6 +574,20 @@ jobs:
               cp -a "$tmp/beta371/." _site/modo-25d/
               active=v317.18.371
             fi
+            if gh release view v317.18.372 --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft == false' | grep -qx true; then
+              package=Newen_Survival_317.18.372_Web.zip
+              gh release download v317.18.372 --repo "$GITHUB_REPOSITORY" --pattern "$package" --pattern "$package.sha256" --dir "$tmp"
+              (cd "$tmp" && sha256sum -c "$package.sha256" && echo '8b2f6edb7341ec32f94f4dd1468c733a7d039397686a4511e197b1774fd5ffa7  '"$package" | sha256sum -c -)
+              mkdir "$tmp/beta372"
+              unzip -q "$tmp/$package" -d "$tmp/beta372"
+              echo '9ad06d591123dbe177870e6bf06a3cab9f4d0f7ad2c7176d324057a729060338  '"$tmp/beta372/index.html" | sha256sum -c -
+              test "$(find "$tmp/beta372" -type f | wc -l)" -eq 499
+              test -f "$tmp/beta372/newen-arte-sur/k_h-combate-cabeza.webp"
+              test -f "$tmp/beta372/newen-inicio-media/marcha-tambores-estereo.mp3"
+              rm -rf _site/modo-25d/newen-media
+              cp -a "$tmp/beta372/." _site/modo-25d/
+              active=v317.18.372
+            fi
             RELEASE_TAG="$active" python3 - <<'PY2'
           from pathlib import Path
           import os
