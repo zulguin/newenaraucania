@@ -33,7 +33,7 @@ jobs:
           gh api "$v/artifacts?per_page=30" > index.json
           mkdir zips stage
           while read -r name id digest; do
-            jq -e --arg nm "$name" --arg sha "sha256:$digest" --argjson id "$id" 'any(.artifacts[]; .name==$nm and .digest==$sha and .id==$id and not .expired)' index.json
+            jq -e --arg nm "$name" --arg sha "sha256:$digest" --argjson id "$id" 'any(.artifacts[]; .name==$nm and .digest==$sha and .id==$id and (.expired==false))' index.json
             curl --fail --location --silent --show-error --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "zips/$name.zip"
             echo "$digest  zips/$name.zip" | sha256sum -c
           done <<'ARTIFACTS'
