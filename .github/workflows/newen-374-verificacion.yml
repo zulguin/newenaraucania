@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 env:
   ARCHIVE: respaldo/2026-12-10/control
-  SOURCE_SHA: 667ca96d645812776bc9a616484fe5b478f1c2461191c128fd2a6f10ff005dc2
+  SOURCE_SHA: 3962cafa4170676dafcf9346621e3a388592d4f483a0dc9802d4c0a8468cba94
   MARKER: newen-movil-qa-317.18.374
   BUILD_VERSION: 317.18.374
   TAG: v317.18.374
@@ -41,7 +41,7 @@ jobs:
           echo "$BASE_WEB_SHA  qa/baseline.zip" | sha256sum -c
           python -m zipfile -e qa/baseline.zip qa/web
           python "$QA_DIR/compose.py" qa/web/index.html qa/final.html
-          mv qa/final.html qa/web/index.html
+          python "$QA_DIR/motion/apply_multitouch.py" qa/final.html qa/web/index.html
           test "$(find qa/web -type f | wc -l)" -eq 500
           echo "$SOURCE_SHA  qa/web/index.html" | sha256sum -c
           (cd qa/web && zip -q -r -4 "../Newen_Survival_${BUILD_VERSION}_Web.zip" .)
