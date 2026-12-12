@@ -1,0 +1,68 @@
+name: Newen .374 · Reprueba de sobreinstalación sin recompilar
+on:
+  push:
+    branches: [qa/newen-movil-20261212]
+    paths: ['.github/workflows/newen-374-sobreinstalacion.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: newen-374-sobreinstalacion
+  cancel-in-progress: false
+env:
+  ARCHIVE: respaldo/2026-12-10/control
+  SOURCE_SHA: 3962cafa4170676dafcf9346621e3a388592d4f483a0dc9802d4c0a8468cba94
+  MARKER: newen-movil-qa-317.18.374
+  BUILD_VERSION: 317.18.374
+  TAG: v317.18.374
+  OLD_APK: https://github.com/zulguin/newenaraucania/releases/download/v317.18.373/Newen-Araucania-317.18.373-beta-debug.apk
+  CERT: b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
+  DOWNLOAD: https://github.com/zulguin/newenaraucania/releases/download
+  BRAND_TOOLS_REF: 45ed4b0163aa8709b885a7bbf78ce09f69f3ee83
+  BASE_WEB_SHA: 91d5d8f2a68d781e58df5e48569aebd6239c99be12f9a2709f623ee52a71eb23
+  QA_DIR: respaldo/2026-12-10/control/movil-20261212
+jobs:
+  guardado:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: respaldo/2026-12-10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: newen-374-android-firmada
+          run-id: 48994339123
+          github-token: ${{ github.token }}
+          path: stage
+      - name: Preparar prueba de sobreinstalación sin desinstalar
+        run: |
+          set -euo pipefail
+          mkdir qa
+          curl -fsSL --retry 3 "$OLD_APK" -o qa/base.apk
+          echo '152cc7f93f31aaebd26004b033940814268fe536209d552f2519191986367643  qa/base.apk' | sha256sum -c
+          (cd stage && sha256sum -c -- *.sha256)
+          cp "$ARCHIVE/retest-movil-20261212/probar-sobreinstalacion.cjs" qa/upgrade.cjs
+          grep -Fq "'317.18.355':'317.18.373'" qa/upgrade.cjs
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          sudo chmod a+rw /dev/kvm
+      - name: Sobreinstalar sobre .373 y comprobar la partida
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu lavapipe -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          script: bash respaldo/2026-12-10/control/android-369/probar-sobreinstalacion.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newen-374-android-guardado-verificado
+          path: qa/sobreinstalacion.log
+          if-no-files-found: ignore
