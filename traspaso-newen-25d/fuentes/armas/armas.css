@@ -1,0 +1,30 @@
+#heroPanel .arsenalAhora{min-height:56px;display:flex;align-items:center;gap:.55rem;padding:.26rem .56rem;border:1px solid #b1894e80;border-radius:7px;background:linear-gradient(110deg,#594225a0,#231c18 67%);margin:.3rem 0 .5rem;color:#fff1cf}
+#heroPanel .arsenalAhora>.newenArmaIcono,#heroPanel .arsenalLado>.newenArmaIcono,#heroPanel .arsenalFunda{flex:0 0 2.5rem;width:2.5rem;height:2.5rem;display:grid;place-items:center}
+#heroPanel .arsenalFunda svg{width:1.75rem;height:1.75rem}
+#heroPanel .arsenalAhora .newenArmaIcono img,#heroPanel .arsenalLado .newenArmaIcono img{max-width:100%;max-height:100%;object-fit:contain}
+#heroPanel .arsenalAhora>div,#heroPanel .arsenalLadoTxt{min-width:0;display:flex;flex-flow:column;align-items:flex-start;gap:.14rem}
+#heroPanel .arsenalAhora small,#heroPanel .arsenalLado small{font-size:10px;color:#edc58a;letter-spacing:.04em;font-weight:650}
+#heroPanel .arsenalAhora strong,#heroPanel .arsenalLado strong{overflow-wrap:anywhere}
+#heroPanel .arsenalComparativo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.34rem;margin:.15rem 0 .55rem}
+#heroPanel .arsenalLado{display:flex;align-items:center;gap:.38rem;min-width:0;background:#38281ee8;border:1px solid #a5764b80;border-radius:6px;padding:.35rem;color:#fff0d4}
+#heroPanel .arsenalLado:first-child{background:#4d3928d9;border-color:#ba945ca8}
+#heroPanel .arsenalLadoTxt>span:not(.compararRareza){color:#d7bea0;font-size:11px}
+#heroPanel .arsenalCompararAviso,#heroPanel .arsenalCompararDanio{margin:0;grid-column:1/-1;font-size:12px;padding:.28rem .5rem;color:#fff0cf}
+#heroPanel .arsenalCompararAviso{border-radius:4px;border:1px solid #795d44;background:#453025}
+#heroPanel .arsenalCompararAviso[data-tone=ready],#heroPanel .arsenalCompararAviso[data-tone=equipped]{color:#c7f5cd;background:#24362a;border-color:#628e70}
+#heroPanel .arsenalCompararDanio{color:#d9c4a8;padding:.15rem .38rem}
+#heroPanel .arsenalConfirmar{display:block;position:sticky;bottom:0;margin:.45rem 0 .12rem;min-height:44px;width:100%;z-index:2;background:linear-gradient(#6b4923,#503719);border:1px solid #f1bb6b;border-radius:7px;color:#fff4d4;font-weight:700}
+#heroPanel .arsenalConfirmar:disabled{opacity:.65}
+#heroPanel .arsenalEstado{min-height:1.22em;font-size:12px;color:#d9fad7;padding:.25rem .12rem}
+#heroPanel .mochilaVisualCelda[data-arma-uso=true]{box-shadow:inset 0 0 0 2px #c7e9a3}
+#heroPanel .arsenalSello{position:absolute;left:3px;top:3px;max-width:calc(100% - 20px);z-index:1;font-size:8px;line-height:1.2;color:#13230f;background:#ccebac;padding:1px 3px;border-radius:2px;font-weight:800;pointer-events:none}
+@media(max-width:520px){#heroPanel .arsenalLado>.newenArmaIcono,#heroPanel .arsenalLado>.arsenalFunda{flex-basis:1.6rem;width:1.6rem;height:1.8rem}#heroPanel .arsenalLado{align-items:flex-start;padding:.27rem}#heroPanel .arsenalLado strong{font-size:12px}}
+#heroPanel.newenBitacora .mochilaVisual>.bitacoraEtiqueta{grid-row:1}
+#heroPanel.newenBitacora .mochilaVisual>.skinHeading,#heroPanel.newenBitacora .mochilaVisual>.mochilaVisualCapacidad{grid-row:2}
+#heroPanel.newenBitacora .mochilaVisual>.arsenalAhora{grid-row:3;grid-column:1/-1;min-width:0}
+#heroPanel.newenBitacora .mochilaVisual>.newenNotasRareza,#heroPanel.newenBitacora .mochilaVisual>h3:nth-of-type(2){grid-row:4}
+#heroPanel.newenBitacora .mochilaVisual>.mochilaVisualCeldas{grid-row:5}
+#heroPanel.newenBitacora .mochilaVisual>h3:first-of-type,#heroPanel.newenBitacora .mochilaVisual>.mochilaVisualPaginacion{grid-row:6}
+#heroPanel.newenBitacora .mochilaVisual>.mochilaVisualEquipadas{grid-row:7}
+#heroPanel .arsenalComparativo>.arsenalLado:only-of-type{grid-column:1/-1}
+#heroPanel.newenBitacora .mochilaVisual>.newenLoteBarra{grid-row:8}

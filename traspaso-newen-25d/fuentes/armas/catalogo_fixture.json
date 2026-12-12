@@ -1,0 +1,121 @@
+[
+  {
+    "id": "topo-3-jefe-arma",
+    "name": "Arma de Rey de Cristal Abisal",
+    "kind": "arma"
+  },
+  {
+    "id": "umbral-mitico-originarios-0",
+    "name": "Sable de la Ribera",
+    "kind": "arma"
+  },
+  {
+    "id": "cerbero-latigo-4",
+    "name": "Látigo de Lava Mítico",
+    "kind": "arma"
+  },
+  {
+    "id": "topo-0-jefe-arma",
+    "name": "Arma de Titán de Roca",
+    "kind": "arma"
+  },
+  {
+    "id": "topo-4-jefe-arma",
+    "name": "Arma de Demonio del Vitral Roto",
+    "kind": "arma"
+  },
+  {
+    "id": "castillo-normal-5-arma",
+    "name": "Escudo del Sello",
+    "kind": "equipo"
+  },
+  {
+    "id": "castillo-normal-0-arma",
+    "name": "Alabarda del Bastión",
+    "kind": "arma"
+  },
+  {
+    "id": "castillo-normal-1-arma",
+    "name": "Cimitarra del Velo",
+    "kind": "arma"
+  },
+  {
+    "id": "castillo-normal-3-arma",
+    "name": "Espada del Bosque",
+    "kind": "arma"
+  },
+  {
+    "id": "castillo-normal-4-arma",
+    "name": "Espada del Trueno",
+    "kind": "arma"
+  },
+  {
+    "id": "castillo-normal-6-arma",
+    "name": "Alabarda Rompedragones",
+    "kind": "arma"
+  },
+  {
+    "id": "castillo-normal-7-arma",
+    "name": "Martillo del Hierro",
+    "kind": "arma"
+  },
+  {
+    "id": "umbral-mitico-colonos-3",
+    "name": "Arco del Bosque Húmedo",
+    "kind": "arma"
+  },
+  {
+    "id": "umbral-mitico-originarios-3",
+    "name": "Maza de la Atalaya",
+    "kind": "arma"
+  },
+  {
+    "id": "pirate-saber",
+    "name": "Sable del Último Fondeo",
+    "kind": "arma"
+  },
+  {
+    "id": "pirate-hook",
+    "name": "Garfio de la Amarra Negra",
+    "kind": "arma"
+  },
+  {
+    "id": "pirate-salt-dagger",
+    "name": "Daga de Salmuera",
+    "kind": "arma"
+  },
+  {
+    "id": "vigilia-Arma-Legendario",
+    "name": "Legendario · Arma de la Vigilia",
+    "kind": "equipo"
+  },
+  {
+    "id": "vigilia-Armadura-Legendario",
+    "name": "Legendario · Armadura de la Vigilia",
+    "kind": "equipo"
+  },
+  {
+    "id": "vigilia-Manto-Legendario",
+    "name": "Legendario · Manto de la Vigilia",
+    "kind": "equipo"
+  },
+  {
+    "id": "tridente-1",
+    "name": "Tridente de Coral",
+    "kind": "arma",
+    "grade": 1
+  },
+  {
+    "id": "tridente-3",
+    "name": "Tridente del Abismo",
+    "kind": "arma",
+    "grade": 3
+  },
+  {
+    "id": "backpack:camping",
+    "name": "Mochila Camping",
+    "kind": "mochila",
+    "bagTier": "camping",
+    "slots": 30
+  }
+]
