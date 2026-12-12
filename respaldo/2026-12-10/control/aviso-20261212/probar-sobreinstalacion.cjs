@@ -116,9 +116,14 @@ async function main() {
       assert.match(await ev('document.querySelector("#shopBalance").textContent'),/364 monedas/);
       assert.equal(await ev('localStorage.getItem("newen_survival_v7")'),rawClassic,'Se sobrescribió el original clásico');
     } else {
-      await until(()=>ev('!!document.querySelector("#entrySkin") && !!document.querySelector("#entryFigure")'),'Falta selector de skin');
+      await until(()=>ev('!!window.NewenWorldTour && !!document.querySelector("#entryCharacter")?.dataset.sprite && !!document.querySelector("#entrySkin")?.getClientRects().length'),'El selector no terminó de dibujar su sprite base');
       await ev('document.querySelector("#entrySkin").click()');
-      await until(()=>ev('document.querySelector("#entryCharacter")?.dataset.look==="ancestral" && document.querySelector("#entryCharacter")?.width>0'),'No se dibujó la skin ancestral en WebView');
+      try {
+        await until(()=>ev('document.querySelector("#entryCharacter")?.dataset.look==="ancestral" && document.querySelector("#entryCharacter")?.width>0'),'No se dibujó la skin ancestral en WebView');
+      } catch(err) {
+        const state=await ev('JSON.stringify({look:document.querySelector("#entryCharacter")?.dataset.look,figure:document.querySelector("#entryFigure")?.dataset.character,skin:document.querySelector("#entrySkin")?.outerHTML.slice(0,300)})').catch(()=>null);
+        throw Error(err.message+': '+state);
+      }
       const sprite=await ev('document.querySelector("#entryCharacter").dataset.sprite');
       assert.ok(typeof sprite==='string' && sprite.length>1,'Falta el personaje visible');
       console.log(JSON.stringify({phase:'skin-rendered',sprite}));
