@@ -1,0 +1,108 @@
+name: Newen .372 · Publicar paquetes verificados
+on:
+  push:
+    branches: [qa/newen-actualizacion-20261212]
+    paths: ['.github/workflows/publicar-newen-372-verificada.yml']
+permissions:
+  contents: read
+concurrency:
+  group: newen-372-version-publica
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen-actualizacion-20261212'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QA_RUN: '48986169574'
+      QA_COMMIT: '07ed7c4abae26bd7293b5398ff7f79148dd7d41f'
+      GAME_SHA: '9ad06d591123dbe177870e6bf06a3cab9f4d0f7ad2c7176d324057a729060338'
+      TAG: v317.18.372
+    steps:
+      - name: Validar la ejecución y descargar únicamente artefactos exactos
+        shell: bash
+        run: |
+          set -euo pipefail
+          v="repos/$GITHUB_REPOSITORY/actions/runs/$QA_RUN"
+          gh api "$v" | jq -e --arg sha "$QA_COMMIT" --arg repo "$GITHUB_REPOSITORY" '.head_sha==$sha and .head_repository.full_name==$repo and .head_branch=="qa/newen-actualizacion-20261212" and .path==".github/workflows/newen-372-verificacion.yml" and .conclusion=="success"'
+          gh api "$v/jobs?filter=latest&per_page=50" | jq -e '([.jobs[]|select(.conclusion=="success")|.name]|sort)==["apk","fuente","guardado","windows"]'
+          gh api "$v/artifacts?per_page=30" > index.json
+          mkdir zips stage
+          while read -r name id digest; do
+            jq -e --arg nm "$name" --arg sha "sha256:$digest" --argjson id "$id" 'any(.artifacts[]; .name==$nm and .digest==$sha and .id==$id and not .expired)' index.json
+            curl --fail --location --silent --show-error --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "zips/$name.zip"
+            echo "$digest  zips/$name.zip" | sha256sum -c
+          done <<'ARTIFACTS'
+          newen-372-source 16621821512 92622907dd610998d4936b0f85f5f529fa2973e4466da64eb5c499bcf466e85c
+          newen-372-android-firmada 16621228936 1f538d6d8553757665361ad09aceef4e3cf7ff6457d8ef3d69b20c367a9c2d2d
+          newen-372-android-guardado 16622300664 62cc7eab834d8cbefafff6c3a2f5c7522807dfd5f4d5271857ddaee2392521ad
+          newen-372-windows 16621249232 482936fc90b61b455d0ddb3bef15ddee72ac07df48ad5681f68c3babe7e408ae
+          ARTIFACTS
+      - name: Comprobar firma, guardado y contenidos antes de crear borrador
+        shell: bash
+        run: |
+          set -euo pipefail
+          o=zips/newen-372-android-guardado.zip
+          unzip -p "$o" sobreinstalacion.log > upgrade.log
+          grep -F '"old": "317.18.371"' upgrade.log
+          grep -F '"next": "317.18.372"' upgrade.log
+          grep -F '"passed": true' upgrade.log
+          grep -F '"officialSignature": true' upgrade.log
+          grep -F '"originalRecordsIntact": true' upgrade.log
+          grep -F '"phase":"skin-rendered"' upgrade.log
+          apk=Newen-Araucania-317.18.372-beta-debug.apk
+          win=Newen-Araucania-317.18.372-Setup.exe
+          web=Newen_Survival_317.18.372_Web.zip
+          unzip -jo zips/newen-372-android-firmada.zip "$apk" "$apk.sha256" -d stage
+          unzip -jo zips/newen-372-source.zip "$web" -d stage
+          unzip -jo zips/newen-372-windows.zip "$win" "$win.blockmap" latest.yml -d stage
+          cd stage
+          sha256sum -c "$apk.sha256"
+          echo 'a21af559fe0c879dba097943ccce7c6467fe825c776ead4a42826a4b1b0af6ff  Newen-Araucania-317.18.372-Setup.exe' > windows-installer.sha256
+          sha256sum -c windows-installer.sha256
+          sha256sum "$web" > "$web.sha256"
+          test "$(stat -c %s "$apk")" = 97646271
+          unzip -p "$apk" assets/public/modo-25d/index.html > index.android
+          unzip -p "$web" index.html > index.web
+          printf '%s  index.android\n%s  index.web\n' "$GAME_SHA" "$GAME_SHA" | sha256sum -c -
+          rm index.android index.web
+          tr -d '\r' < latest.yml | grep -Eq '^version: 317\.18\.372$'
+          grep -Fq "$win" latest.yml
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 8
+      - name: Verificar el borrador y habilitar esta actualización
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > desc.md <<'NOTES'
+          Actualización beta 2.5D: sprites y skins nuevos, selector renovado e intro con tambores en estéreo. Incluye las nueve arenas para práctica local y una nueva capa visual para la oleada del Elemental del Mar.
+
+          Android: descarga solo el archivo APK e instálalo encima de la 317.18.371, sin desinstalar. La sobreinstalación conservó una partida de prueba en emulador. Windows: se probó la instalación encima con una partida de prueba. Las pruebas en teléfonos y el PvP en línea no forman parte de esta verificación.
+          NOTES
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft > state.json; then
+            jq -e .isDraft state.json
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$QA_COMMIT" --draft --prerelease --latest=false --title 'Newen Survival 317.18.372 · Sprites, inicio y arenas' --notes-file desc.md
+          fi
+          gh release upload "$TAG" stage/* --clobber --repo "$GITHUB_REPOSITORY"
+          mkdir download
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' --dir download
+          (cd stage && sha256sum *) > exact.sha256
+          (cd download && sha256sum -c ../exact.sha256)
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets | jq -e '.isDraft and ([.assets[]|select(.state=="uploaded")]|length)==8'
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,url,assets | jq -e 'select(.isDraft==false) | {url,assets:[.assets[]|{name,size,state}]}'
+  pages:
+    needs: release
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Actualizar el sitio oficial con el flujo estable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-web-game.yml --repo "$GITHUB_REPOSITORY" --ref main
