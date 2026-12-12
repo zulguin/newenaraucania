@@ -1,0 +1,18 @@
+#skinOther .establoIntro{margin:.15rem 0 .6rem;font-size:.88rem;color:#dacfb9}
+#skinOther .establoEstado{margin:.15rem 0 .5rem;color:#e6cd92;font-size:.85rem}
+#skinOther .establoEstado:empty{display:none}
+#skinOther .establoGrid{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));gap:8px;align-items:stretch}
+#skinOther .establoFicha{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:6px;background:#1d272a;border:1px solid #5d645d;border-radius:9px}
+#skinOther .establoActiva{border:2px solid #f5d081;background:#30362d}
+#skinOther .establoMarco{width:100%;aspect-ratio:216/116;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 65%,#4e5750,#171f21 75%);border-radius:6px;overflow:hidden}
+#skinOther .establoRetrato{display:block;width:100%;height:100%;object-fit:contain}
+#skinOther .establoRetrato[hidden],#skinOther .establoSinFoto[hidden]{display:none}
+#skinOther .establoSinFoto{padding:4px;font-size:.73rem;text-align:center}
+#skinOther .establoNombre{min-width:0;line-height:1.18;overflow-wrap:anywhere;color:#fff2d3;font-size:.86rem}
+#skinOther .establoEtiqueta{width:fit-content;max-width:100%;padding:1px 5px;border-radius:4px;color:#dcdbd1;background:#333d3d;font-size:.72rem}
+#skinOther .establoActiva .establoEtiqueta{color:#1b240e;background:#e7d38e;font-weight:800}
+#skinOther .establoElegir{min-height:44px;margin-top:auto;width:100%;touch-action:manipulation}
+#skinOther .establoBloqueadas{margin-top:10px;color:#e7dabb}
+#skinOther .establoBloqueadas summary{padding:6px 0;cursor:pointer}
+#skinOther .establoBloqueadas li span{font-size:.8rem;color:#d2c8b9}
+@media(max-width:480px){#skinOther .establoGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),1fr));gap:6px}}
