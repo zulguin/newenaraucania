@@ -1,2 +1,2 @@
 # Entrega para Doty
-Rama exclusiva de intercambio. Contiene ZIP experimental de las tres ramas de desarrollo. No fusionar esta rama con main. Consultar README-DOTY.md dentro del ZIP y la issue #11. No es una build.
+Usar el ZIP v2, que incluye la entrega anterior y el poblado experimental. Rama exclusiva de intercambio, no fusionar con main. No es build ni juego integrado. Consultar README-DOTY.md dentro del ZIP e issue #11.
