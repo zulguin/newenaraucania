@@ -1,2 +1,2 @@
 # Entrega para Doty
-Usar el ZIP v2, que incluye la entrega anterior y el poblado experimental. Rama exclusiva de intercambio, no fusionar con main. No es build ni juego integrado. Consultar README-DOTY.md dentro del ZIP e issue #11.
+Usar ZIP V3. V1 y V2 conservadas. Rama de intercambio, no fusionar con main. No es build ni juego integrado. Consultar README-DOTY.md e issue #11.
