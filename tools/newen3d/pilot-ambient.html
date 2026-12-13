@@ -1,0 +1,43 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Newen Survival | Prueba de terreno 3D</title>
+<style>body{margin:0;background:#171c1b;color:#eee7d6;font:16px system-ui}header{padding:14px 20px;border-bottom:1px solid #a88b56}h1{font-size:20px;margin:0}p{margin:6px 0;color:#c9c2b1;font-size:13px}canvas{width:100%;height: min(70vh,650px);display:block;touch-action:none}footer{padding:12px 20px}button{background:#302a21;color:#f0d9ac;border:1px solid #aa8c55;border-radius:4px;min-width:44px;min-height:44px;margin:2px}#status{font-size:13px}</style>
+<header><h1>Newen Survival · Prueba técnica 3D</h1><p>Terreno y edificios genéricos experimentales, no mapa oficial ni personaje final.</p></header><canvas id="view" aria-label="Terreno tridimensional"></canvas><footer><button data-dir="up">↑</button><button data-dir="left">←</button><button data-dir="down">↓</button><button data-dir="right">→</button> <span id="status">Iniciando WebGL…</span><p>WASD, flechas o controles táctiles. La cámara sigue al marcador.</p></footer>
+<script type="module">
+import {terrain} from './terrain.mjs';
+import {fixedCamera} from './fixed-camera.mjs';
+import {vegetation} from './vegetation.mjs';
+import {groundDetail} from './ground-detail.mjs';
+import {village} from './village.mjs';
+import {ambient} from './ambient.mjs';
+const canvas=document.querySelector('#view'),status=document.querySelector('#status');
+const gl=canvas.getContext('webgl',{antialias:true,alpha:false});
+if(!gl){status.textContent='WebGL no disponible';throw Error('WebGL unavailable');}
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+const program=gl.createProgram();
+gl.attachShader(program,shader(gl.VERTEX_SHADER,`attribute vec3 p,n,c;uniform mat4 vp;uniform vec3 offset;varying vec3 world,normal,tint;void main(){world=p+offset;normal=n;tint=c;gl_Position=vp*vec4(world,1.);}`));
+gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 world,normal,tint;uniform float kind;void main(){vec3 col;float grain=fract(sin(dot(floor(world.xz*18.),vec2(12.9898,78.233)))*43758.5453);float path=1.-smoothstep(1.3,2.3,abs(world.x-2.4*sin(world.z*.14)));if(kind<.5){col=mix(vec3(.19,.32,.15),vec3(.53,.39,.23),path);col*=.88+.24*grain;}else if(kind<1.5){col=vec3(.94,.67,.22);}else{col=tint;}float sun=.38+.62*max(0.,dot(normalize(normal),normalize(vec3(-.6,1.,.4))));gl_FragColor=vec4(col*sun,1.);}`));
+gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+const loc={p:gl.getAttribLocation(program,'p'),n:gl.getAttribLocation(program,'n'),c:gl.getAttribLocation(program,'c'),vp:gl.getUniformLocation(program,'vp'),offset:gl.getUniformLocation(program,'offset'),kind:gl.getUniformLocation(program,'kind')};
+function buffer(target,data){const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b;}
+function mesh(p,n,i,c=new Float32Array(p.length).fill(1)){return {p:buffer(gl.ARRAY_BUFFER,p),n:buffer(gl.ARRAY_BUFFER,n),c:buffer(gl.ARRAY_BUFFER,c),i:buffer(gl.ELEMENT_ARRAY_BUFFER,i),count:i.length};}
+const land=terrain({cells:64,spacing:.5});const ground=mesh(land.positions,land.normals,land.indices);
+function coloredMesh(data){const p=data.positions,n=new Float32Array(p.length),ids=data.indices;
+ for(let i=0;i<ids.length;i+=3){const a=ids[i]*3,b=ids[i+1]*3,c=ids[i+2]*3;const ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2];const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const k of [a,b,c]){n[k]+=nx;n[k+1]+=ny;n[k+2]+=nz;}}
+ for(let k=0;k<n.length;k+=3){const len=Math.hypot(n[k],n[k+1],n[k+2]);if(len>1e-8){n[k]/=len;n[k+1]/=len;n[k+2]/=len;}else n[k+1]=1;}
+ return mesh(p,n,ids,data.colors);}
+const settlement=village(land),buildings=coloredMesh(settlement),ambientBase=ambient(land),effects=coloredMesh(ambientBase);
+const plantingLand={...land,groundHeight:(x,z)=>(settlement.blocked(x,z,1.25)||ambientBase.blocked(x,z,1.25))?null:land.groundHeight(x,z)};
+const detailLand={...land,groundHeight:(x,z)=>(settlement.blocked(x,z,.45)||ambientBase.blocked(x,z,.45))?null:land.groundHeight(x,z)};
+const trees=coloredMesh(vegetation(plantingLand)),details=coloredMesh(groundDetail(detailLand));
+const triangleCount=(ground.count+trees.count+details.count+buildings.count+effects.count)/3;
+let lastEffect=-Infinity;
+function animateEffects(now){if(now-lastEffect<100)return;lastEffect=now;const f=ambient(land,now/1000);gl.bindBuffer(gl.ARRAY_BUFFER,effects.p);gl.bufferSubData(gl.ARRAY_BUFFER,0,f.positions);gl.bindBuffer(gl.ARRAY_BUFFER,effects.c);gl.bufferSubData(gl.ARRAY_BUFFER,0,f.colors);}
+function moveSafe(x,z,dx,dz){const next=settlement.move(x,z,dx,0);if(!ambientBase.blocked(next.x,next.z,.35))x=next.x;const n=settlement.move(x,z,0,dz);if(!ambientBase.blocked(n.x,n.z,.35))z=n.z;return {x,z};}
+const mp=[],mn=[],mi=[];
+for(let i=0;i<12;i++){const a=i*Math.PI/6,b=(i+1)*Math.PI/6;const pts=[[0,.65,0],[.38*Math.cos(b),0,.38*Math.sin(b)],[.38*Math.cos(a),0,.38*Math.sin(a)]];const u=pts[1].map((x,j)=>x-pts[0][j]),v=pts[2].map((x,j)=>x-pts[0][j]);const normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const len=Math.hypot(...normal);for(const p of pts){mi.push(mp.length/3);mp.push(...p);mn.push(...normal.map(x=>x/len));}}
+const marker=mesh(new Float32Array(mp),new Float32Array(mn),new Uint16Array(mi));
+function draw(m,offset,kind){for(const key of ['p','n','c']){gl.bindBuffer(gl.ARRAY_BUFFER,m[key]);gl.enableVertexAttribArray(loc[key]);gl.vertexAttribPointer(loc[key],3,gl.FLOAT,false,0,0);}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);gl.uniform3fv(loc.offset,offset);gl.uniform1f(loc.kind,kind);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);}
+let x=0,z=0;const keys=new Set();const mapping={w:'up',ArrowUp:'up',a:'left',ArrowLeft:'left',s:'down',ArrowDown:'down',d:'right',ArrowRight:'right'};
+window.addEventListener('keydown',e=>{if(mapping[e.key]){e.preventDefault();keys.add(mapping[e.key]);}});window.addEventListener('keyup',e=>keys.delete(mapping[e.key]));window.addEventListener('blur',()=>keys.clear());
+for(const b of document.querySelectorAll('[data-dir]')){b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.dir);});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(b.dataset.dir));}
+let prev=performance.now();function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;let dx=Number(keys.has('right'))-Number(keys.has('left')),dz=Number(keys.has('down'))-Number(keys.has('up'));const mag=Math.hypot(dx,dz)||1;const a=Math.PI/4;({x,z}=moveSafe(x,z,(dx*Math.cos(a)+dz*Math.sin(a))*dt*4/mag,(-dx*Math.sin(a)+dz*Math.cos(a))*dt*4/mag));const dpr=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.clearColor(.075,.105,.10,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const y=land.groundHeight(x,z);const cam=fixedCamera({target:[x,y,z],halfHeight:Math.max(10,14*h/w),aspect:w/h});gl.uniformMatrix4fv(loc.vp,false,cam.matrix);draw(ground,[0,0,0],0);draw(trees,[0,0,0],2);draw(details,[0,0,0],2);draw(buildings,[0,0,0],2);animateEffects(now);draw(effects,[0,0,0],2);draw(marker,[x,y+.03,z],1);status.textContent=`WebGL · ${triangleCount} triángulos · X ${x.toFixed(1)} / Z ${z.toFixed(1)}`;window.newenPilot={x,z,y,triangles:triangleCount,buildings:settlement.obstacles.length,error:gl.getError()};requestAnimationFrame(frame);}requestAnimationFrame(frame);
+</script></html>
