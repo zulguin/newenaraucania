@@ -1,8 +1,0 @@
-Newen Survival · Inicio orquestal · Prueba web 2.5D
-Extrae el ZIP y abre index.html en Chrome o Firefox con WebGL. No necesita internet.
-Elige Originarios o Colonos, luego personaje. Pulsa Entrar al mundo.
-Al elegir un personaje verás su sprite. La introducción por origen se puede saltar y Guía reabre los tres pasos de controles.
-Para oír Entre bosque y tambores, toca Activar música o elige un origen antes de entrar. La música se pausa al entrar a jugar; los efectos del combate tienen su propio control.
-El HUD pequeño muestra retrato, vida, EXP y nivel. En esta prueba, las misiones de historia y las primeras victorias dan EXP local.
-El último personaje y la preferencia de música quedan en este navegador. Esta pantalla no solicita usuario ni contraseña.
-En el juego puedes volver por Mapas → Menú de inicio. No se modifica el APK ni la versión publicada.

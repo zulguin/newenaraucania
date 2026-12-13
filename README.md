@@ -1,13 +1,2 @@
-# Newen Survival
-
-RPG de aventura inspirado en la mitología ancestral de Sudamérica. Beta pública en preparación para Windows y Android, con modo individual y guardado local.
-
-## Descargas
-
-Consulta [Versiones y descargas](https://github.com/zulguin/newenaraucania/releases). Los instaladores aparecerán allí cuando termine la primera compilación. No hay todavía una beta instalable publicada.
-
-## Próxima beta
-
-Base V315.1: corrección del menú duplicado en PC y restauración del selector de monturas en Android. Las pruebas en dispositivos reales siguen pendientes. Exporta tu partida antes de actualizar.
-
-El multijugador y las cuentas en la nube todavía no están activos.
+# Entrega para Doty
+Rama exclusiva de intercambio. Contiene ZIP experimental de las tres ramas de desarrollo. No fusionar esta rama con main. Consultar README-DOTY.md dentro del ZIP y la issue #11. No es una build.
