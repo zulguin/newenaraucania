@@ -64,7 +64,8 @@ with zipfile.ZipFile(a.archive) as z:
         total += i.file_size
     if total > 850_000_000:
         raise SystemExit("Game too large for GitHub Pages")
-    if "index.html" not in files or not any(n.startswith("assets/") for n in files):
+    canvas_bundle = {"index.html", "version.json", "motor-host.js", "falso3d-render.js", "terreno-falso3d.js"} <= files.keys()
+    if "index.html" not in files or (not canvas_bundle and not any(n.startswith("assets/") for n in files)):
         raise SystemExit("Expected a complete web game with index.html and assets/ at the ZIP root")
     if z.testzip() is not None:
         raise SystemExit("Corrupt game ZIP")
@@ -104,11 +105,11 @@ if keep_runtime:
         target = (game / name).resolve()
         if not target.is_relative_to(game.resolve()) or not target.is_file():
             raise SystemExit("Missing or unsafe runtime script: " + name)
-    required = ("newen1865_mounts.js", "newen1867_kyma.js", "newen1868_interface.js")
+    required = () if canvas_bundle else ("newen1865_mounts.js", "newen1867_kyma.js", "newen1868_interface.js")
     for name in required:
         if not (game / "assets" / name).is_file() or not any(Path(src).name == name for src in refs.paths):
             raise SystemExit("Missing integrated runtime: " + name)
-    for name in ("newen1867_kyma_human.png", "newen1867_kyma_serpent.png", "newen1867_serpent_shrine.png", "newen1868_interface.css"):
+    for name in (() if canvas_bundle else ("newen1867_kyma_human.png", "newen1867_kyma_serpent.png", "newen1867_serpent_shrine.png", "newen1868_interface.css")):
         if not (game / "assets" / name).is_file():
             raise SystemExit("Missing integrated asset: " + name)
     interface_1868 = True

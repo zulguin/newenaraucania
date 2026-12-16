@@ -108,7 +108,17 @@ if not (project / "package.json").is_file():
 stage = Path("updated_web")
 with zipfile.ZipFile(web) as z:
     z.extractall(stage)
-required = ["index.html", "assets/newen31718_niebla.js", "assets/newen308_cacu.js", "assets/newen323_cinema.js"]
+# Canvas bundles start at the web root, unlike the classic game.
+canvas_required = ["index.html", "version.json", "motor-host.js", "falso3d-render.js", "terreno-falso3d.js"]
+canvas = (stage / "motor-host.js").exists()
+if canvas:
+    if tuple(map(int, v.split("."))) < (317,18,374):
+        raise SystemExit("The Canvas bundle needs its first compatible native release")
+    required = canvas_required
+    # Native updater expects this directory even when the Canvas assets live at root.
+    (stage / "assets").mkdir(exist_ok=True)
+else:
+    required = ["index.html", "assets/newen31718_niebla.js", "assets/newen308_cacu.js", "assets/newen323_cinema.js"]
 for f in required:
     if not (stage / f).is_file():
         raise SystemExit("Missing required updated web file: " + f)
@@ -233,14 +243,21 @@ for p in project.rglob("index.html"):
 for p in sorted(targets):
     p.mkdir(parents=True, exist_ok=True)
     shutil.copytree(stage, p, dirs_exist_ok=True)
-    # Android uses an update notice and opens the APK in a browser, not silent installation.
-    shutil.copy2(tools_dir / "newen_update_notice.js", p / "assets" / "newen_update_notice.js")
+    # Only one Android updater per game root. The .373+ Canvas notice checks at startup
+    # and when returning to the app; keep that updater and its exact packaged version.
     html = p / "index.html"
     page = html.read_text(encoding="utf-8")
-    hook = '<script src="assets/newen_update_notice.js" data-version="' + v + '"></script>'
-    if "</body>" not in page:
-        raise SystemExit("Cannot insert update notice: missing body")
-    html.write_text(page.replace("</body>", hook + "\n</body>", 1), encoding="utf-8")
+    if canvas:
+        canvas_notice = p / "nuevo-aviso-android.js"
+        valid_notice = r'<script\b(?=[^>]*\bsrc="(?:\./)?nuevo-aviso-android\.js")(?=[^>]*\bdata-version="' + re.escape(v) + r'")[^>]*>'
+        if not canvas_notice.is_file() or not re.search(valid_notice, page):
+            raise SystemExit("Canvas package is missing its version-matched Android updater")
+    else:
+        shutil.copy2(tools_dir / "newen_update_notice.js", p / "assets" / "newen_update_notice.js")
+        hook = '<script src="assets/newen_update_notice.js" data-version="' + v + '"></script>'
+        if "</body>" not in page:
+            raise SystemExit("Cannot insert update notice: missing body")
+        html.write_text(page.replace("</body>", hook + "\n</body>", 1), encoding="utf-8")
     for f in required:
         if not (p / f).is_file():
             raise SystemExit("Overlay verification failed: " + str(p / f))

@@ -601,6 +601,24 @@ jobs:
               cp -a "$tmp/beta373/." _site/modo-25d/
               active=v317.18.373
             fi
+            # Keep the official .373 route until APK and EXE of the approved .374 are both uploaded.
+            t374=v317.18.374
+            if gh release view "$t374" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets > "$tmp/v374-state.json" &&               jq -e '(.isDraft|not) and (.isPrerelease|not) and ([.assets[]|select(.state=="uploaded" and .size>0)|.name] as $a | $a|contains(["Newen_Araucania_V317_18_374_Web.zip","Newen_Araucania_V317_18_374_Web.zip.sha256","Newen-Araucania-317.18.374-Setup.exe","Newen-Araucania-317.18.374-beta-debug.apk"]))' "$tmp/v374-state.json" >/dev/null; then
+              package=Newen_Araucania_V317_18_374_Web.zip
+              gh release download "$t374" --repo "$GITHUB_REPOSITORY" --pattern "$package" --pattern "$package.sha256" --dir "$tmp"
+              (cd "$tmp" && sha256sum -c "$package.sha256")
+              mkdir "$tmp/beta374"
+              unzip -q "$tmp/$package" -d "$tmp/beta374"
+              jq -e '.version=="v317.18.374"' "$tmp/beta374/version.json" >/dev/null
+              test -s "$tmp/beta374/falso3d-render.js"
+              test -s "$tmp/beta374/lobo-caceria/lobo-montura-hd.webp"
+              test -s "$tmp/beta374/lobo-caceria/lobo-montura-europa-hd.webp"
+              rm -rf _site/modo-25d/newen-media
+              cp -a "$tmp/beta374/." _site/modo-25d/
+              rm -rf _site/juego
+              cp -a "$tmp/beta374" _site/juego
+              active="$t374"
+            fi
             RELEASE_TAG="$active" python3 - <<'PY2'
           from pathlib import Path
           import os

@@ -46,3 +46,9 @@ Beta gratuita para probar diversión, estabilidad, retención y costes. Mantener
 
 ## 7. Situación actual
 README consultado el 11-12-2026: indica base V315.1, beta instalable aún no publicada, pruebas físicas pendientes, multijugador y cuentas nube inactivos. Puede estar desactualizado; verificar código, servidor, builds y releases. Esta actualización agrega gobernanza, no demuestra nuevos assets, juego ejecutable, CI, monetización o activación online.
+
+## 8. Aviso de actualización en Android y Windows
+
+Al preparar cada versión nueva, conservar los identificadores de los dos clientes, la carpeta de guardado y la firma Android fijada. Publicar con versión ascendente y mantener el instalador Windows, su `latest.yml` y el `.blockmap` en la misma release. Primero compilar y verificar en un borrador; hacerlo público únicamente cuando estén disponibles los dos instaladores completos. No borrar partidas ni exigir desinstalar para actualizar.
+
+Prueba de aceptación: abrir una versión anterior con conexión, verificar que ignora borradores y que detecta la entrega nueva. Android muestra «Descargar actualización» y deja que el sistema confirme la instalación. Windows descarga con el actualizador, pide confirmación y reinicia después de guardar. Comprobar que el progreso se mantiene y que la última partida elegida se puede continuar desde el menú principal.

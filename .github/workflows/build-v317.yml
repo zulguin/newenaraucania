@@ -21,6 +21,11 @@ on:
         required: false
         default: ''
         type: string
+      allow_draft:
+        description: Compilar y adjuntar sólo al borrador sin publicar (requiere ZIP completo)
+        required: false
+        default: false
+        type: boolean
       platform:
         description: Plataformas
         required: true
@@ -60,7 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || 'main' }}
       - name: Probar reconstrucción de parches
         run: python tools/test_resolve_web_release.py
       - name: Localizar ZIP web de la versión
@@ -72,6 +77,7 @@ jobs:
           REQUESTED: ${{ inputs.web_zip }}
           PLATFORM: ${{ inputs.platform || 'both' }}
           EVENT: ${{ github.event_name }}
+          ALLOW_DRAFT: ${{ inputs.allow_draft }}
         run: |
           set -euo pipefail
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -87,7 +93,13 @@ jobs:
           sys.path.insert(0, 'tools')
           from resolve_web_release import select_asset
           selected = select_asset(os.environ['TAG'], names, requested)
-          valid = not release['isDraft'] and bool(selected)
+          draft_allowed = (os.environ['EVENT'] == 'workflow_dispatch' and os.environ.get('ALLOW_DRAFT') == 'true')
+          # Require a full ZIP for a manual draft build: never promote a draft
+          # or reconstruct legacy patch data on this path.
+          valid = bool(selected) and (
+              (release['isDraft'] and draft_allowed and not selected.endswith('_parche.zip')) or
+              (not release['isDraft'] and not draft_allowed)
+          )
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write('ready=' + ('true' if valid else 'false') + '\n')
               if valid:
@@ -141,7 +153,7 @@ jobs:
       - uses: actions/checkout@v4
         if: env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == matrix.platform
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || 'main' }}
       - uses: actions/setup-node@v4
         if: env.REQUESTED_PLATFORM == 'both' || env.REQUESTED_PLATFORM == matrix.platform
         with:
@@ -186,8 +198,18 @@ jobs:
         shell: pwsh
         run: |
           $files = @(Get-ChildItem project/dist -Filter *.exe -File)
-          if (!$files.Count) { throw "No se produjo instalador EXE" }
-          $files += @(Get-ChildItem project/dist -File | Where-Object { $_.Name -like "*.blockmap" -or $_.Name -eq "latest.yml" })
+          if ($files.Count -ne 1) { throw "Debe producirse un solo instalador EXE" }
+          $setup = $files[0]
+          $updateInfo = Get-Item -LiteralPath "project/dist/latest.yml" -ErrorAction Stop
+          $blockMap = Get-Item -LiteralPath "$($setup.FullName).blockmap" -ErrorAction Stop
+          if (!$updateInfo.Length -or !$blockMap.Length) { throw "Metadatos de actualización incompletos" }
+          $info = Get-Content -LiteralPath $updateInfo.FullName -Raw
+          $version = $env:RELEASE_TAG.TrimStart('v')
+          $digest = [Convert]::ToBase64String([Convert]::FromHexString((Get-FileHash -Algorithm SHA512 -LiteralPath $setup.FullName).Hash))
+          if ($info -notmatch ('(?m)^version:\s*' + [regex]::Escape($version) + '\s*$') -or !$info.Contains($setup.Name) -or !$info.Contains($digest)) {
+            throw "latest.yml no coincide con este instalador"
+          }
+          $files += @($blockMap, $updateInfo)
           $existing = (gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" --json assets | ConvertFrom-Json).assets.name
           if ($LASTEXITCODE -ne 0) { throw "Error consultando release" }
           foreach ($f in $files) {

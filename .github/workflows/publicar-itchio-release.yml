@@ -1,0 +1,120 @@
+name: Publicar versión verificada en itch.io
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Etiqueta pública de GitHub Releases (ejemplo v317.18.374)
+        required: true
+        type: string
+      web_zip:
+        description: Nombre exacto del ZIP web completo, no parche
+        required: true
+        type: string
+      sha256:
+        description: SHA-256 verificado del ZIP web
+        required: true
+        type: string
+      push_live:
+        description: Publicar en canal HTML5 existente (sin marcar, solo valida)
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+concurrency:
+  group: newen-itchio-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      WEB_ZIP: ${{ inputs.web_zip }}
+      EXPECTED_SHA256: ${{ inputs.sha256 }}
+      ITCH_PROJECT: zulguin/newen-survival-chile
+    steps:
+      - name: Descargar solo el activo verificado de la etiqueta publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$WEB_ZIP" =~ ^Newen_[A-Za-z0-9_]+\.zip$ && "$WEB_ZIP" != *_parche.zip ]]
+          [[ "$EXPECTED_SHA256" =~ ^[[:xdigit:]]{64}$ ]]
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets > release.json
+          jq -e --arg name "$WEB_ZIP" '(.isDraft | not) and ([.assets[] | select(.name == $name and .state == "uploaded")] | length == 1)' release.json >/dev/null
+          mkdir -p release
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$WEB_ZIP" --dir release
+          printf '%s  %s\n' "${EXPECTED_SHA256,,}" "release/$WEB_ZIP" | sha256sum -c -
+
+      - name: Validar y extraer ZIP para HTML5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile, BadZipFile
+          import os, stat, unicodedata
+          source = Path('release') / os.environ['WEB_ZIP']
+          invalid = set('<>:"\\|?*')
+          with ZipFile(source) as z:
+              entries = [i for i in z.infolist() if not i.is_dir()]
+              names = [i.filename for i in entries]
+              assert 'index.html' in names, 'Falta index.html en la raíz'
+              assert len(entries) <= 1000, 'Más de 1.000 archivos: no publicar como HTML5'
+              assert sum(i.file_size for i in entries) <= 500_000_000, 'Más de 500 MB extraídos'
+              assert max(i.file_size for i in entries) <= 200_000_000, 'Un archivo supera 200 MB'
+              assert len(names) == len(set(names)), 'Rutas duplicadas'
+              case_names = {unicodedata.normalize('NFC', n).casefold() for n in names}
+              assert len(names) == len(case_names), 'Rutas que colisionan en Windows o por Unicode'
+              for i in entries:
+                  name = i.filename
+                  path = PurePosixPath(name)
+                  assert not path.is_absolute() and '..' not in path.parts and str(path) == name, name
+                  assert len(name) <= 240 and not any(c in invalid or ord(c) < 32 for c in name), name
+                  assert not stat.S_ISLNK(i.external_attr >> 16), 'Enlace simbólico: ' + name
+                  assert not (i.flag_bits & 1), 'Archivo cifrado: ' + name
+              bad = z.testzip()
+              if bad: raise BadZipFile(bad)
+              site = Path('site')
+              site.mkdir()
+              for i in entries:
+                  z.extract(i, site)
+          print(f'Archivo HTML5 validado: {len(entries)} archivos.')
+          PY
+
+      - name: Confirmar credencial sin exponerla
+        if: inputs.push_live
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BUTLER_API_KEY:-}" ]; then
+            echo '::error::No está configurado BUTLER_API_KEY en los secretos de GitHub Actions.'
+            exit 1
+          fi
+
+      - name: Obtener Butler oficial
+        if: inputs.push_live
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --max-time 120 'https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default' -o butler.zip
+          unzip -q butler.zip -d butler-bin
+          chmod +x butler-bin/butler
+          ./butler-bin/butler version
+
+      - name: Publicar solo en el canal HTML5 establecido y comprobar estado
+        if: inputs.push_live
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./butler-bin/butler push site "$ITCH_PROJECT:html5" --userversion "${RELEASE_TAG#v}"
+          ./butler-bin/butler status "$ITCH_PROJECT"

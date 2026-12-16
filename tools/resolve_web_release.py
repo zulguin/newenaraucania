@@ -107,7 +107,12 @@ def resolve(repo,tag,asset,output):
         if asset != patch_name(tag):
             with zipfile.ZipFile(source) as z:
                 f=entries(z)
-                if "index.html" not in f or not any(n.startswith("assets/") for n in f):
+                canvas_core = {"index.html", "version.json", "motor-host.js", "falso3d-render.js", "terreno-falso3d.js"}
+                classic = "index.html" in f and "motor-host.js" not in f and any(n.startswith("assets/") for n in f)
+                canvas = canvas_core <= f.keys() and tuple(map(int, tag.removeprefix("v").split("."))) >= (317,18,374)
+                if canvas and json.loads(z.read("version.json")).get("version") != tag:
+                    raise ValueError("La versión del juego Canvas no coincide con la etiqueta")
+                if not (classic or canvas):
                     raise ValueError("No es un juego web completo")
             shutil.copyfile(source,output)
             return
