@@ -66,6 +66,9 @@ if sys.argv[1] == "--android":
     code = major * 1000000 + minor * 1000 + patch
     if minor >= 1000 or patch >= 1000 or code > 2100000000:
         raise SystemExit("Invalid Android versionCode")
+    android_web = Path("android/app/src/main/assets/public")
+    if (android_web / "motor-host.js").is_file() and (android_web / "game").exists():
+        raise SystemExit("Android refuses to package the obsolete duplicate Canvas tree")
     gradle = Path("android/app/build.gradle")
     if not gradle.exists():
         gradle = Path("android/app/build.gradle.kts")
@@ -236,11 +239,22 @@ for cfg in project.glob("capacitor.config.*"):
         break
 if not targets:
     raise SystemExit("Capacitor webDir not found; inspect base configuration")
-# Update the native project web directory and any existing game root used by Electron.
-for p in project.rglob("index.html"):
-    if not {"node_modules", "android", "dist", ".git"}.intersection(p.relative_to(project).parts) and (p.parent / "assets").is_dir():
-        targets.add(p.parent.resolve())
+# The complete Canvas package replaces the old web tree, rather than
+# overlaying the classic launcher and its separate, obsolete game folder.
+# Both Capacitor and the V316 Electron entry start at web/index.html.
+# Keep the entry path to preserve the installed app and old save origins.
+if canvas:
+    if targets != {(project / "web").resolve()}:
+        raise SystemExit("Unexpected Canvas web root; verify both native launchers")
+    if (stage / "game").exists():
+        raise SystemExit("Canvas ZIP unexpectedly contains the legacy game tree")
+else:
+    for p in project.rglob("index.html"):
+        if not {"node_modules", "android", "dist", ".git"}.intersection(p.relative_to(project).parts) and (p.parent / "assets").is_dir():
+            targets.add(p.parent.resolve())
 for p in sorted(targets):
+    if canvas and p.exists():
+        shutil.rmtree(p)
     p.mkdir(parents=True, exist_ok=True)
     shutil.copytree(stage, p, dirs_exist_ok=True)
     # Only one Android updater per game root. The .373+ Canvas notice checks at startup
