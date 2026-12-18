@@ -601,6 +601,26 @@ jobs:
               cp -a "$tmp/beta373/." _site/modo-25d/
               active=v317.18.373
             fi
+            # .378 is deployed from the immutable, tested release rather than the legacy overlay.
+            release378=v317.18.378
+            if gh release view "$release378" --repo "$GITHUB_REPOSITORY" --json isDraft,assets > "$tmp/release378.json" &&
+               jq -e '.isDraft == false and ([.assets[]|select(.state=="uploaded")|.name] | index("Newen_Araucania_V317_18_378_Web.zip")!=null and index("Newen_Araucania_V317_18_378_Web.zip.sha256")!=null)' "$tmp/release378.json" >/dev/null; then
+              package=Newen_Araucania_V317_18_378_Web.zip
+              mkdir -p "$tmp/beta378"
+              gh release download "$release378" --repo "$GITHUB_REPOSITORY" --pattern "$package" --pattern "$package.sha256" --dir "$tmp/beta378"
+              (cd "$tmp/beta378" && sha256sum -c "$package.sha256" && unzip -q "$package" -d game)
+              echo '5cfa6343c875b04bfae7eaf3c609e383444d5621035b841a0be68f1cb288b3ab  '"$tmp/beta378/game/index.html" | sha256sum -c -
+              test "$(jq -r .version "$tmp/beta378/game/version.json")" = "$release378"
+              mv _site/modo-25d "$tmp/rollback-mode"
+              mv "$tmp/beta378/game" _site/modo-25d
+              # Do not advertise a download before GitHub marks both builds as uploaded.
+              if jq -e '([.assets[]|select(.state=="uploaded" and .size>1000000)|.name] | index("Newen-Araucania-317.18.378-beta-debug.apk")!=null and index("Newen-Araucania-317.18.378-Setup.exe")!=null)' "$tmp/release378.json" >/dev/null; then
+                active="$release378"
+              elif gh release view v317.18.377 --repo "$GITHUB_REPOSITORY" --json assets |
+                   jq -e '([.assets[]|select(.state=="uploaded" and .size>1000000)|.name] | index("Newen-Araucania-317.18.377-beta-debug.apk")!=null and index("Newen-Araucania-317.18.377-Setup.exe")!=null)' >/dev/null; then
+                active=v317.18.377
+              fi
+            fi
             RELEASE_TAG="$active" python3 - <<'PY2'
           from pathlib import Path
           import os
