@@ -46,3 +46,16 @@
     }));
   }
 })();
+(() => {
+  const group=document.querySelector("[data-looks]");
+  const grid=document.querySelector("[data-looks-grid]");
+  if (!group || !grid) return;
+  group.hidden=false;
+  group.addEventListener("click", event => {
+    const button=event.target.closest("button[data-look]");
+    const look=button?.dataset.look;
+    if (look!=="base" && look!=="gear") return;
+    for (const other of group.querySelectorAll("button[data-look]")) other.setAttribute("aria-pressed",String(other===button));
+    for (const image of grid.querySelectorAll("img[data-base][data-gear]")) image.src=image.dataset[look];
+  });
+})();

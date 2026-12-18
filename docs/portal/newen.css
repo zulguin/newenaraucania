@@ -30,3 +30,8 @@ h1,h2,h3,p{margin-top:0}h1,h2,h3{font-family:Georgia,serif;line-height:1.05}h1{f
 @media(max-width:760px){.top-in .nav{gap:4px 12px}.top-in .nav a{font-size:12px}.hero-layout{gap:18px}.hero-art img{aspect-ratio:auto}}
 /* Keep the published illustration, but crop the decorative title and loading UI out of the scroll backdrop. */
 body:before{inset:-20% 0;background-position:center 47%}
+.hd-character img{height:auto;aspect-ratio:1/1.15;padding:3px 4px 5px}
+.hd-character figcaption{min-height:3.55em;display:grid;place-items:center}
+.hd-roster{gap:10px}
+.outfit-tabs{margin-top:2px}
+.outfit-tabs button[aria-pressed=true]{background:var(--fern);border-color:#cfebb4;color:#172317}
