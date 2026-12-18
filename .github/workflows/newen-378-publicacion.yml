@@ -1,0 +1,138 @@
+name: Newen .378 · Publicación multiplataforma
+on:
+  push:
+    branches: [release/newen-317-18-378]
+    paths: ['.github/workflows/newen-378-publicacion.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: newen-release-378
+  cancel-in-progress: false
+env:
+  EXPECTED_REPO: zulguin/newenaraucania
+  TAG: v317.18.378
+  WEB: Newen_Araucania_V317_18_378_Web.zip
+  APK: Newen-Araucania-317.18.378-beta-debug.apk
+  EXE: Newen-Araucania-317.18.378-Setup.exe
+jobs:
+  publish:
+    if: github.repository == 'zulguin/newenaraucania'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: releases/newen-378
+          persist-credentials: false
+      - name: Reconstruir desde la beta de respaldo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=Newen_Araucania_V317_18_377_Web.zip
+          gh release download v317.18.377 --repo "$GITHUB_REPOSITORY" --pattern "$base"
+          cat releases/newen-378/pack.* > delta.tgz
+          python3 releases/newen-378/materialize.py "$base" delta.tgz releases/newen-378/mobile-entry.css "$WEB"
+      - name: Publicar la beta con el ZIP verificado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft > existing.json; then
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$WEB" --dir prior
+            cmp <(unzip -p "$WEB" index.html) <(unzip -p "prior/$WEB" index.html)
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx false
+          else
+            gh release create "$TAG" "$WEB" "$WEB.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Newen Survival · Beta 317.18.378' --notes-file releases/newen-378/notas.md --prerelease --latest=false
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets,isDraft
+      - name: Iniciar compilación nativa con la rama probada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref=staging/newen-317.18.374
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$ref" --jq .object.sha)
+          test "$sha" = 8a7e8d2a9d38a9e60c32d78a2a2d608d1cde645d
+          gh workflow run build-v317.yml --repo "$GITHUB_REPOSITORY" --ref "$ref" -f tag="$TAG" -f web_zip="$WEB" -f platform=both
+  itch-web:
+    needs: publish
+    if: always() && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Publicar HTML5 conservando la ficha existente
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo 'Itch.io no publicado: falta la credencial Butler.' >>"$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$WEB" --pattern "$WEB.sha256"
+          sha256sum -c "$WEB.sha256"
+          unzip -q "$WEB" -d site
+          grep -q 'content="317.18.378"' site/index.html
+          curl -fsSL --retry 3 https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o butler.zip
+          unzip -q butler.zip -d butler-bin
+          chmod +x butler-bin/butler
+          ./butler-bin/butler push site zulguin/newen-survival-chile:html5 --userversion "${TAG#v}"
+          ./butler-bin/butler status zulguin/newen-survival-chile
+  wait-native:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    permissions:
+      contents: read
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      ready: ${{ steps.verify.outputs.ready }}
+    steps:
+      - name: Verificar que estén los dos artefactos nativos
+        id: verify
+        run: |
+          set -euo pipefail
+          echo ready=false >>"$GITHUB_OUTPUT"
+          for _ in {1..50}; do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets > assets.json
+            if jq -e --arg apk "$APK" --arg exe "$EXE" '([.assets[]|select(.state=="uploaded" and .size>1000000)|.name] | index($apk)!=null and index($exe)!=null) and any(.assets[]; .name=="latest.yml" and .state=="uploaded") and any(.assets[]; .name==($exe+".blockmap") and .state=="uploaded")' assets.json >/dev/null; then
+              echo ready=true >>"$GITHUB_OUTPUT"
+              break
+            fi
+            sleep 20
+          done
+      - name: Actualizar la página pública
+        run: gh workflow run deploy-web-game.yml --repo "$GITHUB_REPOSITORY" --ref main
+  itch-native:
+    needs: [wait-native, itch-web]
+    if: needs.wait-native.outputs.ready == 'true' && needs.itch-web.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Publicar los instaladores que pasaron por CI
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$BUTLER_API_KEY"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK" --pattern "$EXE"
+          unzip -tq "$APK"
+          test "$(head -c 2 "$EXE")" = MZ
+          zip -q "Newen_Survival_317.18.378_Windows.zip" "$EXE"
+          curl -fsSL --retry 3 https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o butler.zip
+          unzip -q butler.zip -d butler-bin
+          chmod +x butler-bin/butler
+          ./butler-bin/butler push "Newen_Survival_317.18.378_Windows.zip" zulguin/newen-survival-chile:windows --userversion "${TAG#v}"
+          ./butler-bin/butler push "$APK" zulguin/newen-survival-chile:android --userversion "${TAG#v}"
+          ./butler-bin/butler status zulguin/newen-survival-chile

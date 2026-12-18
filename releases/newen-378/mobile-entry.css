@@ -1,0 +1,6 @@
+/* Keep the final action inside the visible scroll area, even after leaving the nickname field. */
+@media (max-width:680px) and (orientation:portrait) {
+ #newenEntry {height:100dvh;max-height:100dvh;box-sizing:border-box;scroll-padding-bottom:36px;overscroll-behavior-y:contain}
+ #newenEntry .entryContent {padding-bottom:44px}
+ #newenEntry #entryPlay {position:relative;z-index:1;scroll-margin-bottom:32px;touch-action:manipulation}
+}
