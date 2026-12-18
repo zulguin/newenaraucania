@@ -1,0 +1,23 @@
+name: Comprobar base de Newen 317.18.378
+on:
+  push:
+    branches: [release/newen-317-18-378]
+    paths: ['.github/workflows/newen-378-base.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verificar el ZIP público de respaldo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=Newen_Araucania_V317_18_377_Web.zip
+          gh release download v317.18.377 --repo "$GITHUB_REPOSITORY" --pattern "$file" --pattern "$file.sha256"
+          sha256sum -c "$file.sha256"
+          python3 -m zipfile -t "$file"
