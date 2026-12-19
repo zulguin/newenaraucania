@@ -224,7 +224,46 @@ def upgrade_065(output: Path, temp: Path, delta: Path | None = None):
     )
     (output / "index.html").write_text(page, encoding="utf-8")
 
-def install(site_root: Path, archive: Path | None = None, delta: Path | None = None, delta_062: Path | None = None, delta_063: Path | None = None, delta_065: Path | None = None):
+DELTA_066_URL = 'https://raw.githubusercontent.com/zulguin/newenaraucania/adaeb43d430b4ada6e4f3c2ec5fd07794d2f30ec/paquetes/0.6.6/Newen_066_Web_Delta.zip'
+DELTA_066_BYTES = 80578
+DELTA_066_SHA = '8b9b5d335b10b3134a4e4ffa25c8f27731c9ed193ed8f0eb072a9939c35b36a8'
+FINAL_066_SHA = {'index.pck': '5b69d6d43ab0284dd9578c33063b36e7e7f5a8aedbe4be42ba13d5885ef4c936', 'index.html': '669a0cf81300b05fb1079dacc6b272ab4e792d016654135bf16926dff0021224'}
+
+def upgrade_066(output: Path, temp: Path, delta: Path | None = None):
+    base = output / "jugar"
+    verify(base / "index.pck", FINAL_065_SHA["index.pck"])
+    temp.mkdir()
+    if delta is None:
+        delta = temp / "delta.zip"
+        with urlopen(DELTA_066_URL, timeout=22) as response:
+            data = response.read(DELTA_066_BYTES + 1)
+        if len(data) != DELTA_066_BYTES:
+            raise ValueError("Longitud inesperada del paquete 0.6.6")
+        delta.write_bytes(data)
+    verify(delta, DELTA_066_SHA)
+    with ZipFile(delta) as z:
+        files = {"index.pck.zst", "index.html"}
+        if len(z.namelist()) != 2 or set(z.namelist()) != files:
+            raise ValueError("Archivos no válidos en paquete 0.6.6")
+        if sum(i.file_size for i in z.infolist()) > 1000000:
+            raise ValueError("Paquete 0.6.6 demasiado grande")
+        for name in files:
+            (temp / name).write_bytes(z.read(name))
+    subprocess.run(["zstd", "-d", "-q", "-f", "--memory=256MB",
+                    "--patch-from=" + str(base / "index.pck"), str(temp / "index.pck.zst"),
+                    "-o", str(temp / "index.pck")], check=True, timeout=30)
+    for name, expected in FINAL_066_SHA.items():
+        verify(temp / name, expected)
+    for name in FINAL_066_SHA:
+        (temp / name).replace(base / name)
+    page = (output / "index.html").read_text(encoding="utf-8").replace(
+        "Beta 3D 0.6.5", "Beta 3D 0.6.6"
+    ).replace("Beta de navegador 0.6.5", "Beta de navegador 0.6.6").replace(
+        "La beta prueba mejores rutas", "La Arena de Brasas vuelve a estar abierta, sin columnas. La beta prueba mejores rutas"
+    )
+    (output / "index.html").write_text(page, encoding="utf-8")
+
+def install(site_root: Path, archive: Path | None = None, delta: Path | None = None, delta_062: Path | None = None, delta_063: Path | None = None, delta_065: Path | None = None, delta_066: Path | None = None):
     output = site_root / "prueba-3d"
     if output.exists():
         return False
@@ -254,6 +293,11 @@ def install(site_root: Path, archive: Path | None = None, delta: Path | None = N
                             upgrade_065(cache / "staged", cache / "065", delta_065)
                         except (URLError, TimeoutError, OSError, ValueError, BadZipFile, subprocess.SubprocessError) as error:
                             print("::warning::Newen 3D 0.6.5 no actualizado; se conserva la prueba 0.6.3:", error)
+                        else:
+                            try:
+                                upgrade_066(cache / "staged", cache / "066", delta_066)
+                            except (URLError, TimeoutError, OSError, ValueError, BadZipFile, subprocess.SubprocessError) as error:
+                                print("::warning::Newen 3D 0.6.6 no actualizado; se conserva la prueba 0.6.5:", error)
             (cache / "staged").rename(output)
     except (URLError, TimeoutError, OSError, ValueError, BadZipFile) as error:
         print("::warning::Newen 3D preview not refreshed; stable /juego/ unaffected:", error)
