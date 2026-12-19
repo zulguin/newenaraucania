@@ -1,0 +1,32 @@
+name: Newen 3D isolated Android emulator support
+on:
+  push:
+    branches: [qa/newen3d-android-063-probe]
+    paths: ['.github/workflows/newen3d-android-063-emuprobe.yml']
+permissions:
+  contents: read
+jobs:
+  boot:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen3d-android-063-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Boot official Emulator without changing license state
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          test -s "$ANDROID_HOME/licenses/android-sdk-license"
+          sudo chgrp "$(id -gn)" /dev/kvm
+          pkg='system-images;android-34;google_apis;x86_64'
+          sdk=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
+          avd="$(dirname "$sdk")/avdmanager"
+          "$sdk" --sdk_root="$ANDROID_HOME" --install emulator "$pkg" < /dev/null
+          printf 'no\n' | "$avd" create avd -n newen-qa-image -k "$pkg" --force
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          "$ANDROID_HOME/emulator/emulator" -avd newen-qa-image -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect >/tmp/newen-emulator.log 2>&1 &
+          proc=$!
+          trap 'cat /tmp/newen-emulator.log; kill "$proc" 2>/dev/null || true' EXIT
+          timeout 100 adb wait-for-device
+          timeout 120 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell getprop ro.build.version.sdk
+          adb shell getprop ro.product.cpu.abi
