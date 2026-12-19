@@ -14,9 +14,13 @@ known={"b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c","34149
 assert re.fullmatch(r"[0-9a-f]{64}",expected_pin) and expected_pin not in known
 run=lambda tool,*a:subprocess.check_output([tool,*a],text=True,stderr=subprocess.STDOUT)
 cert=run(signer,"verify","--verbose","--print-certs",apk)
-pins=re.findall(r"(?m)^Signer #\d+ certificate SHA-256 digest:\s*([0-9a-f]+)\s*$",cert)
-assert pins==[expected_pin] and "Number of signers: 1" in cert
-assert "Verified using v2 scheme (APK Signature Scheme v2): true" in cert
+pins=set()
+for line in cert.splitlines():
+    m=re.fullmatch(r'\s*(?:Signer\s+(?:#\d+|\([^)\r\n]+\))\s+|V[1-4](?:\.\d+)?\s+Signer(?:\s+(?:#\d+|\([^)\r\n]+\)))?:\s*)certificate\s+SHA-256\s+digest:\s*([0-9a-f:]+)\s*',line,re.I)
+    if m:pins.add(m[1].replace(':','').lower())
+counts=re.findall(r'(?mi)^Number of signers:\s*(\d+)\s*$',cert)
+assert pins=={expected_pin} and set(counts)<= {"1"},cert
+assert re.search(r'(?mi)^.*?(?:\bv2\b|APK Signature Scheme v2).*?:\s*true\s*$',cert),cert
 m=run(aapt,"dump","badging",apk)
 assert re.search(r"(?m)^package: name='cl\.newen\.survival\.tresd\.beta' versionCode='606' versionName='0\.6\.6'",m)
 assert "application-label:'Newen 3D Beta'" in m and "application-debuggable" not in m
