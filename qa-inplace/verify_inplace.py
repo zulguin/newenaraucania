@@ -71,8 +71,8 @@ with zipfile.ZipFile(old) as z,zipfile.ZipFile(new) as w:
             assert tuple(int.from_bytes(raw[o:o+4],'big') for o in (16,20))==(int(dim*unit),)*2
             template=matches[0].replace('newen_launcher','ic_launcher')
             assert template not in z.namelist() or z.read(template)!=raw
-            print(f'BANDADA_NATIVE {matches[0]} {int(dim*unit)}x{int(dim*unit)} {hashlib.sha256(raw).hexdigest()}')
-    print('BANDADA_MANIFEST_OK: legacy + round references and Android adaptive background/foreground.')
+            print(f'GOLDEN_N_NATIVE {matches[0]} {int(dim*unit)}x{int(dim*unit)} {hashlib.sha256(raw).hexdigest()}')
+    print('GOLDEN_N_MANIFEST_OK: legacy + round references and Android adaptive background/foreground.')
     assert w.testzip() is None
 with new.open('rb') as f: sha=hashlib.file_digest(f,'sha256').hexdigest()
 print(f'Verified QA APK: {app}, code 317018380, official matching signer, unchanged config/plugins/permissions, only 3D local web assets, no updater. {new.stat().st_size} bytes SHA256 {sha}')
