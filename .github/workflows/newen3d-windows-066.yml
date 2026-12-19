@@ -1,0 +1,110 @@
+name: Newen 0.6.6 Windows QA Golden N
+on:
+  push:
+    branches: [qa/newen3d-windows-066]
+    paths: ['.github/workflows/newen3d-windows-066.yml']
+permissions:
+  contents: read
+jobs:
+  windows-qa:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen3d-windows-066'
+    runs-on: windows-2022
+    timeout-minutes: 27
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reconstruir fuente Windows aislada y verificar emblema
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force build, result | Out-Null
+          python -m pip install --disable-pip-version-check --quiet Pillow==11.3.0
+          if ($LASTEXITCODE) { throw "Pillow no disponible" }
+          python qa-063/reconstruir.py unpack qa-063/Newen_063_Source_Overlay.zip game --sha 2597f3e6867eb0be7d6b7a258d7ca67a39d25a444f3a0be9bdbfbd3803d2d136
+          if ($LASTEXITCODE) { throw "Fuente base inválida" }
+          python qa-066/prepare-win.py game result
+          if ($LASTEXITCODE) { throw "Fuente .066 o marca original inválidas" }
+      - name: Herramientas oficiales verificadas y emblema PE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $u = 'https://github.com/godotengine/godot/releases/download/4.8-stable'
+          $e = 'Godot_v4.8-stable_win64.exe.zip'
+          curl.exe -fLsS --retry 2 --max-time 240 "$u/$e" -o "$env:RUNNER_TEMP/engine.zip"
+          if ($LASTEXITCODE -or (Get-FileHash "$env:RUNNER_TEMP/engine.zip").Hash.ToLower() -ne 'a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001') { throw "Motor inválido" }
+          Expand-Archive "$env:RUNNER_TEMP/engine.zip" "$env:RUNNER_TEMP/godot"
+          $templates = "$env:APPDATA/Godot/export_templates/4.8.stable"
+          python qa-063/windows-template.py "$u/Godot_v4.8-stable_export_templates.tpz" $templates
+          if ($LASTEXITCODE) { throw "Plantilla inválida" }
+          $rc = "$env:RUNNER_TEMP/rcedit-x64.exe"
+          curl.exe -fLsS --retry 2 --max-time 70 https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe -o $rc
+          if ($LASTEXITCODE -or (Get-FileHash $rc).Hash.ToLower() -ne '3e7801db1a5edbec91b49a24a094aad776cb4515488ea5a4ca2289c400eade2a') { throw "Rcedit inválido" }
+          & $rc "$templates/windows_release_x86_64.exe" --set-icon "$PWD/game/newen-N-golden.ico" --set-file-version "0.6.6.0" --set-product-version "0.6.6.0" --set-version-string "FileDescription" "Newen Survival 3D 0.6.6" --set-version-string "ProductName" "Newen Survival 3D"
+          if ($LASTEXITCODE) { throw "No se reemplazó la marca PE" }
+          python qa-066/verify-pe-icon.py "$templates/windows_release_x86_64.exe" game/newen-N-golden.ico
+          if ($LASTEXITCODE) { throw "Plantilla sin N original" }
+      - name: Compilar ejecutable y probar arranque y partidas en Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ed = "$env:RUNNER_TEMP/godot/Godot_v4.8-stable_win64_console.exe"
+          $exe = "$PWD/build/Newen_3D_0.6.6_Windows_x64.exe"
+          & $ed --headless --path "$PWD/game" --editor --import *> result/import.log
+          if ($LASTEXITCODE -or (Get-Content result/import.log -Raw) -match 'SCRIPT ERROR|Parse Error') { Get-Content result/import.log -Tail 25; throw "Importación inválida" }
+          & $ed --headless --path "$PWD/game" --export-release Windows "$exe" *> result/export.log
+          if ($LASTEXITCODE -or !(Test-Path $exe)) { Get-Content result/export.log -Tail 25; throw "Exportación inválida" }
+          python qa-066/verify-pe-icon.py $exe game/newen-N-golden.ico result/icono-ejecutable.png | Tee-Object result/icono-ejecutable.log
+          if ($LASTEXITCODE) { throw "Ejecutable sin la N original embebida" }
+          $len = (Get-Item $exe).Length
+          if ($len -lt 50000000 -or $len -gt 2000000000) { throw "Peso inválido" }
+          $run = Start-Process $exe -ArgumentList @('--headless','--quit-after','180','--log-file',"$PWD/result/ejecutable.log") -Wait -PassThru
+          if ($run.ExitCode -ne 0 -or !(Test-Path result/ejecutable.log) -or (Get-Content result/ejecutable.log -Raw) -match 'SCRIPT ERROR|Parse Error|ERROR:') { throw "Falló el arranque del binario" }
+          & $ed --headless --path "$PWD/game" --script "$PWD/qa-066/windows-save.gd" *> result/partida.log
+          if ($LASTEXITCODE -or !(Select-String -Path result/partida.log -Pattern 'WINDOWS_SAVE_PASS' -Quiet)) { Get-Content result/partida.log; throw "Guardado Windows no comprobado" }
+          foreach ($name in @('Godot-LICENSE.txt','Godot-COPYRIGHT.txt','CREDITOS_Inicio_CJK.txt','Licencia_CJK.txt')) { Copy-Item "game/$name" build/ }
+          "$( (Get-FileHash $exe).Hash.ToLower() )  $(Split-Path $exe -Leaf)  $len bytes" | Set-Content result/SHA256-portable.txt
+          Write-Host "WINDOWS_066_EXE_PASS $len bytes; Windows runner headless, native save both factions"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Newen-0.6.6-Windows-x64-portable-QA
+          path: |
+            build/Newen_3D_0.6.6_Windows_x64.exe
+            build/*.txt
+            result/SHA256-portable.txt
+          retention-days: 7
+      - name: Instalador de prueba independiente, verificación y arranque instalado
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ns = "${env:ProgramFiles(x86)}/NSIS/makensis.exe"
+          if (!(Test-Path $ns)) { $ns = (Get-Command makensis.exe -ErrorAction Stop).Source }
+          & $ns /V3 "$PWD/qa-066/setup.nsi" *> result/instalador.log
+          if ($LASTEXITCODE) { Get-Content result/instalador.log -Tail 25; throw "NSIS falló" }
+          $setup="$PWD/build/Newen_3D_0.6.6_Setup_QA.exe"
+          python qa-066/verify-pe-icon.py $setup result/newen-N-installer.ico result/icono-instalador.png | Tee-Object result/icono-instalador.log
+          if ($LASTEXITCODE) { throw "Instalador sin la N original embebida" }
+          $dest="$env:RUNNER_TEMP/Newen_066_Setup_Install_QA"
+          $res=Start-Process $setup -ArgumentList "/S /D=$dest" -Wait -PassThru
+          $installed="$dest/Newen_3D_0.6.6_Windows_x64.exe"
+          if ($res.ExitCode -ne 0 -or !(Test-Path $installed) -or (Get-FileHash $installed).Hash -ne (Get-FileHash "$PWD/build/Newen_3D_0.6.6_Windows_x64.exe").Hash) { throw "Instalación aislada inválida" }
+          python qa-066/verify-pe-icon.py "$dest/Desinstalar_Newen_3D_QA.exe" result/newen-N-installer.ico result/icono-desinstalador.png | Tee-Object result/icono-desinstalador.log
+          if ($LASTEXITCODE) { throw "Desinstalador sin la N original embebida" }
+          $run=Start-Process $installed -ArgumentList @('--headless','--quit-after','180','--log-file',"$PWD/result/instalado-arranque.log") -Wait -PassThru
+          if ($run.ExitCode -ne 0 -or !(Test-Path result/instalado-arranque.log) -or (Get-Content result/instalado-arranque.log -Raw) -match 'SCRIPT ERROR|Parse Error|ERROR:') { throw "La copia instalada no arrancó" }
+          $len=(Get-Item $setup).Length
+          "$( (Get-FileHash $setup).Hash.ToLower() )  $(Split-Path $setup -Leaf)  $len bytes" | Set-Content result/SHA256-installer.txt
+          Write-Host "WINDOWS_066_INSTALLER_PASS $len bytes; per-user install and boot; no classic upgrade, no uninstall performed"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Newen-0.6.6-Windows-x64-installer-QA
+          path: |
+            build/Newen_3D_0.6.6_Setup_QA.exe
+            result/SHA256-installer.txt
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Newen-0.6.6-Windows-resultados-QA
+          path: result/
+          retention-days: 7
