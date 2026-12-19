@@ -1,0 +1,24 @@
+name: Newen QA · evitar compilación duplicada por cambio solo de prueba
+on:
+  push:
+    branches: [qa/newen-066-standalone-golden-beta]
+    paths: ['.github/workflows/newen-cancel-standalone-doc-duplicate.yml']
+permissions:
+  actions: write
+jobs:
+  cancel-doc-trigger:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen-066-standalone-golden-beta'
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=zulguin/newenaraucania
+          run=50550685132
+          status=$(gh api "repos/$repo/actions/runs/$run" --jq 'select(.head_sha=="0888ea9a5e054b621da72faea77b7de1747f3bd9" and .head_branch=="qa/newen-066-standalone-golden-beta")|.status')
+          case "$status" in
+            pending|queued|in_progress) gh api --method POST "repos/$repo/actions/runs/$run/cancel";;
+            completed) echo 'Duplicate already completed, never selected for distribution.';;
+            *) echo 'Run not verified, do not change.';exit 1;;
+          esac
