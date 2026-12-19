@@ -1,0 +1,626 @@
+--- a/game/Main.gd
++++ b/game/Main.gd
+@@ -469,6 +469,7 @@
+  fx.hits.clear()
+  enemies.clear()
+  friendly=null
++ royal_company.clear()
+  friendly_name="Yolén"
+  fruit=null
+  zone=Zone.new()
+@@ -517,10 +518,13 @@
+  elif has_castilla() and not arena and w==castilla.w and i==castilla.bandits and s.castilla in [2,3]:
+   guide="Encuentro despejado · Sigue la ruta de "+castilla.region.badge
+  elif not arena and data.tipo_nodo=="npc" and data.especie_id==null:
+-  friendly=Actor.new()
+-  zone.add_child(friendly)
+-  var role=(12+abs(hash(here.id))%10 if world.id in ["europe","marcha"] else abs(hash(here.id))%12)
+-  friendly.build(role,arms[classes[role].id].family,1)
++  if here.id in ["rosa-victoria","castillo-victoria","castillo-rey"]:
++   friendly=CorteReal.citizen(zone,"king" if here.id=="castillo-rey" else "child","castilla",false)
++  else:
++   friendly=Actor.new()
++   zone.add_child(friendly)
++   var role=(12+abs(hash(here.id))%10 if world.id in ["europe","marcha"] else abs(hash(here.id))%12)
++   friendly.build(role,arms[classes[role].id].family,1)
+   friendly_name=here.nombre
+   friendly.position=Vector3(-1.45,0,-.65)
+   guide="Habla con "+friendly_name
+@@ -982,6 +986,8 @@
+  hero.rotation.z=sin(elapsed*11.)*.015*d.length()+evade.dot(Vector3.RIGHT.rotated(Vector3.UP,facing))*.21
+  if zone.seal:zone.seal.rotation.y=elapsed*1.7
+  if friendly:friendly.tick(dt,false,false)
++ for member in royal_company:
++  if is_instance_valid(member):member.tick(dt,false,false)
+  ai(dt)
+  camera(dt)
+  if not qa and mode=="play":
+@@ -1305,6 +1311,8 @@
+  if fruit and s.quest in [1,2] and s.herbs==0:return fruit.position
+  return null
+ 
++const CorteReal=preload("res://CorteReal.gd")
++var royal_company:Array=[]
+ func royal():return has_castilla() and village and world.id=="europe" and here.id in ["castilla","corona","lirio","molino","olivo"]
+ func signpost(label,at):
+  var o=Label3D.new()
+@@ -1317,7 +1325,16 @@
+  o.modulate=Color("ffe3a3")
+  o.pixel_size=.006
+ func office_scene():
+- var royal_hall=s.office==2
++ if s.office==2:
++  friendly.free()
++  var court:=CorteReal.palace(zone,here.id,here.id=="castilla")
++  friendly=court[0]
++  friendly_name="Rey"
++  royal_company=[court[1],court[2]]
++  signpost("Rey",friendly.position+Vector3.UP*1.94)
++  signpost("Reina",court[1].position+Vector3.UP*1.94)
++  if is_instance_valid(court[2]):signpost("Victoria",court[2].position+Vector3.UP*1.43)
++  return
+  var tint=zone.material(Color(["334e9d","921f3b","694290","187980","3c7042"][s.point]))
+  zone.plate(Vector3(2.8,.08,7.4),tint,Vector3(0,.028,-.4))
+  for side in [-1,1]:
+@@ -1327,23 +1344,12 @@
+  friendly.free()
+  friendly=Actor.new()
+  zone.add_child(friendly)
+- friendly.build(12 if royal_hall else 17,"espada",1)
+- friendly_name="Rey" if royal_hall else "Gremio"
++ friendly.build(17,"espada",1,false,false)
++ friendly_name="Gremio"
+  friendly.position=Vector3(-1.18,0,-2.65)
+  signpost(friendly_name,friendly.position+Vector3.UP*2.25)
+- if royal_hall:
+-  for j in (2 if here.id=="castilla" else 1):
+-   var ally=Actor.new()
+-   zone.add_child(ally)
+-   ally.build(13+j*2,"espada",1)
+-   ally.position=Vector3(1.3 if j==0 else .02,0,-2.65 if j==0 else -1.35)
+-   signpost("Reina" if j==0 else "Victoria",ally.position+Vector3.UP*(2.18 if j==0 else 1.87))
+-  for x in [-1.18,1.3]:
+-   zone.plate(Vector3(.92,2.5,.2),zone.gold,Vector3(x,1.25,-3.27))
+-   zone.plate(Vector3(.76,2.3,.2),tint,Vector3(x,1.25,-3.14))
+- else:
+-  zone.plate(Vector3(2.3,1.8,.19),zone.beam,Vector3(1.42,1.47,-2.75))
+-  for j in 3:zone.plate(Vector3(.51,.78,.05),zone.wall,Vector3(.7+.7*j,1.55,-2.62)).rotation.z=.1*(j-1)
++ zone.plate(Vector3(2.3,1.8,.19),zone.beam,Vector3(1.42,1.47,-2.75))
++ for j in 3:zone.plate(Vector3(.51,.78,.05),zone.wall,Vector3(.7+.7*j,1.55,-2.62)).rotation.z=.1*(j-1)
+ func job_key(town):return "europe/"+str(town)
+ func contract():
+  if s.castilla<4:return ["Termina el encargo inicial y visita "+maps[castilla.w].nodos[castilla.pasture].nombre+".",false]
+--- a/game/Zone.gd
++++ b/game/Zone.gd
+@@ -1,6 +1,7 @@
+ extends "res://Paisaje.gd"
+ const IdentidadEntorno=preload("res://IdentidadEntorno.gd")
+ const IdentidadOrigen=preload("res://IdentidadOrigen.gd")
++const DungeonsEuropa=preload("res://DungeonsEuropa.gd")
+ const IdentidadEuropa=preload("res://IdentidadEuropa.gd")
+ var blocks=[]
+ var wall
+@@ -458,3 +459,4 @@
+   v.reparent(seal)
+  var base=piece(cylinder(.53,.68,.22,8),gold,seal_pos+Vector3.UP*.11)
+  base.reparent(seal)
++ DungeonsEuropa.decorate(self,m)
+--- a/game/project.godot
++++ b/game/project.godot
+@@ -2,7 +2,7 @@
+ [application]
+ config/name="Newen Survival 3D"
+ config/icon="res://bandada_192.png"
+-config/version="0.5.9"
++config/version="0.6.0"
+ run/main_scene="res://Main.tscn"
+ [display]
+ window/size/viewport_width=1152
+--- a/game/export_presets.cfg
++++ b/game/export_presets.cfg
+@@ -29,8 +29,8 @@
+ export_path=""
+ [preset.2.options]
+ package/unique_name="cl.newen.survival.tresd.prueba"
+-version/name="0.5.9"
+-version/code=20
++version/name="0.6.0"
++version/code=21
+ package/name="Newen Survival 3D"
+ architectures/arm64-v8a=true
+ architectures/armeabi-v7a=false
+--- /dev/null
++++ b/game/CorteReal.gd
+@@ -0,0 +1,273 @@
++extends RefCounted
++# Redesigned 3D royal figures from the classic court references. No collision or combat nodes.
++const COLORS={"castilla":"9b253b","corona":"304c86","lirio":"71468b","molino":"27696c","olivo":"56734b"}
++const GOLD=Color("e7b95f")
++const PEARL=Color("e9dbc2")
++class Figure extends Node3D:
++ var upper:Node3D
++ var ornament:Node3D
++ var elapsed:=0.
++ func tick(dt:float,_walk:bool,_ride:bool):
++  elapsed+=dt
++  if upper:upper.position.y=sin(elapsed*2.2)*.008
++  if ornament:ornament.rotation.z=sin(elapsed*1.6)*.10
++
++static func mat(color:Color,metal:=.0)->StandardMaterial3D:
++ var m:=StandardMaterial3D.new()
++ m.albedo_color=color
++ m.roughness=.69
++ m.metallic=metal
++ m.cull_mode=BaseMaterial3D.CULL_DISABLED
++ return m
++static func mesh(root:Node3D,shape:Mesh,m:Material,p:Vector3,r:=Vector3.ZERO):
++ var n:=MeshInstance3D.new()
++ n.mesh=shape
++ n.material_override=m
++ root.add_child(n)
++ n.position=p
++ n.rotation=r
++ return n
++static func block(root:Node3D,p:Vector3,size_:Vector3,m:Material,r:=Vector3.ZERO):
++ var s:=BoxMesh.new()
++ s.size=size_
++ return mesh(root,s,m,p,r)
++static func oval(root:Node3D,p:Vector3,dim:Vector3,m:Material,r:=Vector3.ZERO):
++ var s:=SphereMesh.new()
++ s.radial_segments=12
++ s.rings=6
++ var n=mesh(root,s,m,p,r)
++ n.scale=dim
++ return n
++static func shaft(root:Node3D,a:Vector3,b:Vector3,bottom:float,top:float,m:Material):
++ var c:=CylinderMesh.new()
++ c.bottom_radius=bottom
++ c.top_radius=top
++ c.height=a.distance_to(b)
++ c.radial_segments=10
++ var n=mesh(root,c,m,(a+b)*.5)
++ n.quaternion=Quaternion(Vector3.UP,(b-a).normalized())
++ return n
++static func garment(root:Node3D,rings:Array,m:Material,sides:=20,begin:=0.,end:=TAU):
++ var t:=SurfaceTool.new()
++ t.begin(Mesh.PRIMITIVE_TRIANGLES)
++ for y in rings.size()-1:
++  for i in sides:
++   var a:=lerpf(begin,end,float(i)/sides)
++   var b:=lerpf(begin,end,float(i+1)/sides)
++   var p:Vector4=rings[y]
++   var q:Vector4=rings[y+1]
++   var va:=Vector3(sin(a)*p.y,p.x,cos(a)*p.z+p.w)
++   var vb:=Vector3(sin(b)*p.y,p.x,cos(b)*p.z+p.w)
++   var vc:=Vector3(sin(a)*q.y,q.x,cos(a)*q.z+q.w)
++   var vd:=Vector3(sin(b)*q.y,q.x,cos(b)*q.z+q.w)
++   for x in [va,vb,vc,vb,vd,vc]:t.add_vertex(x)
++ t.generate_normals()
++ return mesh(root,t.commit(),m,Vector3.ZERO)
++static func crown(root:Node3D,y:float,width:float,ruby:Material,metal:Material,count:int):
++ garment(root,[Vector4(y,width,.85*width,0),Vector4(y+.05,1.10*width,.94*width,0)],metal,18)
++ for i in count:
++  var q:=TAU*i/count
++  var pos:=Vector3(sin(q)*width,y+.043,cos(q)*width*.86)
++  shaft(root,pos,pos+Vector3(sin(q)*.032,.09 if i%2==0 else .064,cos(q)*.025),width*.20,width*.039,metal)
++  if i%2==0:oval(root,pos+Vector3(0,.077,.011),Vector3.ONE*.039,ruby)
++static func citizen(root:Node3D,kind:String,house:String,seated:bool)->Figure:
++ var f:=Figure.new()
++ f.name={"king":"ReyReal","queen":"ReinaReal","child":"PrincesaVictoria","guest":"Asistente"}[kind]
++ f.set_meta("role",kind)
++ f.set_meta("seated",seated)
++ root.add_child(f)
++ f.upper=Node3D.new()
++ f.add_child(f.upper)
++ var u:=f.upper
++ var child:=kind=="child"
++ var king:=kind=="king"
++ var guest:=kind=="guest"
++ var accent:=Color("bd786c") if child else Color(COLORS.get(house,"663246"))
++ if guest:accent=accent.darkened(.55)
++ var dark:=mat(accent.darkened(.39))
++ var robe:=mat(accent)
++ var lining:=mat(accent.lightened(.18))
++ var gold:=mat(GOLD,.46)
++ var vellum:=mat(PEARL)
++ var skin:=mat(Color("ce8e6d") if king else Color("e1ad87"))
++ var hair:=mat(Color("2f211c") if king else Color("6c3829"))
++ var blush:=mat(Color("d58773"))
++ var ink:=mat(Color("32221e"))
++ var silver:=mat(Color("8c9aaa"),.55)
++ var base:=.54 if seated else 0.
++ var size_:float=.66 if child else 1.
++ u.scale=Vector3.ONE*size_
++ if seated:base/=size_
++ var hip:=base+.23 if seated else .91
++ var shoulder:=hip+.43
++ var neck:=shoulder+.085
++ var face:=neck+(.153 if child else .159)
++ var shoulder_width:=.23 if child else (.32 if king else .255)
++ var gem:=mat(accent.lightened(.29),.15)
++ if king:
++  garment(u,[Vector4(hip-.12,.26,.19,0),Vector4(hip+.10,.235,.177,0),Vector4(shoulder,.30,.153,0),Vector4(neck,.105,.10,0)],silver)
++  garment(u,[Vector4(hip-.13,.26,.194,0),Vector4(hip-.06,.264,.197,0)],dark)
++  garment(u,[Vector4(hip-.42,.42,.28,-.17),Vector4(hip-.22,.38,.252,-.14),Vector4(shoulder-.01,.33,.175,-.05),Vector4(neck,.147,.1,-.02)],robe,16,.95,TAU-.95)
++  garment(u,[Vector4(hip-.43,.422,.282,-.17),Vector4(hip-.376,.40,.27,-.162)],gold,16,.95,TAU-.95)
++  for j in 12:
++   var a:=TAU*j/12.
++   oval(u,Vector3(sin(a)*.197,shoulder+.025,cos(a)*.154),Vector3(.108,.13,.108),vellum)
++  for j in 4:
++   var p:=Vector3(-.118+.065*j,hip+.13+.06*j,.18)
++   oval(u,p,Vector3(.062,.091,.028),gold,Vector3(0,0,.40))
++  oval(u,Vector3(.0,hip+.24,.202),Vector3(.107,.117,.042),gold)
++  oval(u,Vector3(.0,hip+.24,.223),Vector3(.062,.074,.034),gem)
++ else:
++  var h0:=.045 if not seated else base-.39
++  var drape:=.54 if seated else .0
++  garment(u,[Vector4(h0,.34,.27,.10+drape),Vector4(h0+.08,.36,.28,.11+drape),Vector4(hip-.14,.29,.23,.09+drape*.67),Vector4(hip,.185,.15,0),Vector4(shoulder,.235,.155,0),Vector4(neck,.11,.093,0)],robe)
++  garment(u,[Vector4(h0+.048,.358,.285,.11+drape),Vector4(h0+.083,.359,.283,.11+drape)],gold if not guest else lining)
++  garment(u,[Vector4(h0+.095,.276,.284,.12+drape),Vector4(hip-.10,.166,.217,.075+drape*.63),Vector4(hip,.1,.153,0)],lining,10,-.53,.53)
++  garment(u,[Vector4(hip+.031,.188,.159,0),Vector4(hip+.061,.184,.153,0)],gold if not guest else dark)
++  for j in range(1,5):
++   oval(u,Vector3(0,hip+.07+j*.057,.163),Vector3(.032,.035,.03),gold)
++  garment(u,[Vector4(shoulder-.025,.141,.162,0),Vector4(neck,.11,.099,0)],vellum)
++ for side in [-1.,1.]:
++  var arm:=Vector3(side*shoulder_width,shoulder-.055,.00)
++  var elbow:=Vector3(side*(shoulder_width+.072),hip+.16,.115)
++  var wrist:=Vector3(side*(shoulder_width+.025),hip+.065,.28 if seated else .17)
++  oval(u,arm,Vector3(.195,.202,.199),silver if king else lining)
++  shaft(u,arm,elbow,.095,.069,robe)
++  shaft(u,elbow,wrist,.066,.047,silver if king else robe)
++  oval(u,wrist,Vector3(.097,.105,.093),skin if not king else silver)
++  if king:
++   var knee:=Vector3(side*.123,hip-.20,.625 if seated else .02)
++   var foot:=Vector3(side*.125,.081,.775 if seated else .12)
++   shaft(u,Vector3(side*.124,hip,0),knee,.101,.102,mat(Color("535b6a"),.40))
++   shaft(u,knee,foot,.064,.09,silver)
++   oval(u,foot,Vector3(.183,.150,.285),silver)
++   if seated:oval(u,knee+Vector3(0,.025,.032),Vector3(.187,.19,.112),silver)
++ if child:
++  f.ornament=Node3D.new()
++  u.add_child(f.ornament)
++  f.ornament.position=Vector3(.29,hip+.04,.27)
++  var flame:=mat(Color("ffd37b"))
++  flame.emission_enabled=true
++  flame.emission=Color("ed983d")
++  flame.emission_energy_multiplier=.54
++  block(f.ornament,Vector3(0,-.11,0),Vector3(.13,.13,.13),flame)
++  for x in [-.063,.063]:
++   for z in [-.063,.063]:block(f.ornament,Vector3(x,-.11,z),Vector3(.014,.145,.014),gold)
++  for h in [-.184,-.038]:block(f.ornament,Vector3(0,h,0),Vector3(.151,.021,.151),gold)
++  shaft(f.ornament,Vector3(-.045,-.037,0),Vector3(0,.016,0),.009,.009,gold)
++  shaft(f.ornament,Vector3(0,.016,0),Vector3(.045,-.037,0),.009,.009,gold)
++ shaft(u,Vector3(0,neck-.059,0),Vector3(0,face-.085,0),.078,.078,skin)
++ oval(u,Vector3(0,face,0),Vector3(.34 if child else .31,.333 if child else .36,.298),skin)
++ oval(u,Vector3(0,face+.103,-.045),Vector3(.353,.182,.275),hair)
++ for side in [-1.,1.]:
++  var side_=Vector3(side*.104,face+.078,.055)
++  oval(u,side_,Vector3(.128,.19,.17),hair,Vector3(-.10,0,-side*.45))
++  oval(u,Vector3(side*.059,face+.007,.136),Vector3(.051,.041,.018),vellum)
++  oval(u,Vector3(side*.060,face+.006,.147),Vector3(.020,.031,.015),ink)
++  oval(u,Vector3(side*.061,face+.04,.142),Vector3(.047,.015,.013),hair,Vector3(0,0,-side*.14))
++  oval(u,Vector3(side*.102,face-.057,.116),Vector3(.029,.017,.01),blush)
++  if not king:
++   for j in (4 if child else 6):
++    var p:=Vector3(side*(.159+.015*sin(j*2.)),face+.015-j*.066,-.095-j*.018)
++    oval(u,p,Vector3(.102,.132,.13),hair,Vector3(.16,0,-side*.35))
++   oval(u,Vector3(side*.145,face-.078,.062),Vector3(.033,.051,.025),gold)
++  else:
++   oval(u,Vector3(side*.062,face-.083,.136),Vector3(.092,.030,.05),hair,Vector3(0,0,-side*.20))
++ if king:oval(u,Vector3(0,face-.132,.100),Vector3(.129,.115,.12),hair)
++ oval(u,Vector3(0,face-.035,.151),Vector3(.053,.061,.06),skin)
++ if guest:
++  oval(u,Vector3(0,face+.153,-.020),Vector3(.37,.12,.29),dark)
++ elif child:
++  garment(u,[Vector4(face+.105,.161,.133,0),Vector4(face+.123,.161,.134,0)],gold)
++  oval(u,Vector3(0,face+.135,.131),Vector3(.052,.062,.030),gem)
++ else:crown(u,face+.137,.151,gem,gold,7 if king else 9)
++ return f
++
++static func throne(root:Node3D,x:float,house:String,small:bool):
++ var col:=Color(COLORS.get(house,"763b3a"))
++ var gold:=mat(GOLD,.42)
++ var wood:=mat(Color("493021"))
++ var velvet:=mat(col)
++ var scale_:=.74 if small else 1.
++ var t:=Node3D.new()
++ t.name="TronoVictoria" if small else "TronoReal"
++ root.add_child(t)
++ t.position=Vector3(x,0,-2.70)
++ t.scale=Vector3.ONE*scale_
++ block(t,Vector3(0,.14,.02),Vector3(1.21,.27,1.24),wood)
++ block(t,Vector3(0,.36,.02),Vector3(1.02,.21,.98),gold)
++ block(t,Vector3(0,.50,.02),Vector3(.92,.132,.95),velvet)
++ block(t,Vector3(0,1.26,-.53),Vector3(1.12,1.72,.22),gold)
++ block(t,Vector3(0,1.25,-.39),Vector3(.90,1.52,.12),velvet)
++ var style:int=["castilla","corona","lirio","molino","olivo"].find(house)
++ for j in range(2+maxi(0,style)):
++  var q:=float(j)/float(1+maxi(0,style))
++  var crown_height:=2.24+.22*sin(q*PI)
++  block(t,Vector3(lerpf(-.51,.51,q),crown_height,-.52),Vector3(.10,.34,.16),gold)
++ for side in [-1.,1.]:
++  block(t,Vector3(side*.55,.67,.03),Vector3(.15,.18,.97),gold)
++  block(t,Vector3(side*.55,.81,.03),Vector3(.12,.09,.84),wood)
++  oval(t,Vector3(side*.53,2.22,-.53),Vector3(.19,.29,.20),gold)
++ oval(t,Vector3(0,1.79,-.30),Vector3(.27,.37,.09),gold)
++ oval(t,Vector3(0,1.79,-.255),Vector3(.15,.23,.053),velvet)
++
++static func palace(root:Node3D,house:String,with_child:bool)->Array:
++ var accent:=Color(COLORS.get(house,"763b3a"))
++ var gold:=mat(GOLD,.22)
++ var runner:=mat(accent.darkened(.26))
++ var high_dark:=mat(Color("493735"))
++ for j in 5:
++  block(root,Vector3(0,3.98,-4.8+j*1.70),Vector3(11.9,.23,.28),high_dark)
++ block(root,Vector3(0,3.35,-4.69),Vector3(1.28,.94,.12),gold)
++ block(root,Vector3(0,3.34,-4.595),Vector3(1.10,.75,.09),mat(accent))
++ for j in [-1,0,1]:
++  block(root,Vector3(j*.24,3.29,-4.52),Vector3(.17,.23,.06),gold)
++  block(root,Vector3(j*.24,3.42,-4.52),Vector3(.19,.079,.06),gold)
++ block(root,Vector3(0,3.14,-4.52),Vector3(.65,.09,.06),gold)
++ block(root,Vector3(0,.029,-.15),Vector3(2.68,.048,6.43),runner)
++ for side in [-1.,1.]:
++  block(root,Vector3(side*1.24,.059,-.15),Vector3(.047,.018,6.36),gold)
++  for x in [2.27,3.73]:
++   var px:float=side*x
++   block(root,Vector3(px,2.27,-4.79),Vector3(1.19,2.63,.11),gold)
++   block(root,Vector3(px,2.29,-4.72),Vector3(1.05,2.42,.09),mat(Color("182839")))
++   for j in 4:
++    for k in 3:
++     var toon:=accent.lerp(Color("d5b87b") if (j+k)%2==0 else Color("6eb2c7"),.54)
++     var pane_mat:=mat(toon)
++     pane_mat.emission_enabled=true
++     pane_mat.emission=toon
++     pane_mat.emission_energy_multiplier=.27
++     block(root,Vector3(px+(k-1)*.30,1.42+j*.55,-4.64),Vector3(.224,.208,.04),pane_mat,Vector3(0,0,PI/4))
++   block(root,Vector3(px,.92,-4.69),Vector3(1.19,.09,.14),gold)
++  var light:=OmniLight3D.new()
++  root.add_child(light)
++  light.position=Vector3(side*3.46,2.5,-2.55)
++  light.light_color=Color("ffbf78")
++  light.light_energy=.86
++  light.omni_range=6.
++  var base:=Vector3(side*2.39,.22,-1.14)
++  shaft(root,base,base+Vector3.UP*1.31,.12,.067,gold)
++  oval(root,base+Vector3.UP*1.37,Vector3(.34,.17,.34),gold)
++  var ember:=mat(Color("f8bc4e"))
++  ember.emission_enabled=true
++  ember.emission=Color("fc8b35")
++  ember.emission_energy_multiplier=.9
++  oval(root,base+Vector3.UP*1.55,Vector3(.16,.33,.132),ember)
++  for j in 2:
++   var guest:=citizen(root,"guest",house,false)
++   guest.position=Vector3(side*(2.72+j*.24),0,.35+j*1.25)
++   guest.rotation.y=-side*2.56
++   guest.scale=Vector3.ONE*(.93+j*.08)
++ var king:=citizen(root,"king",house,true)
++ var queen:=citizen(root,"queen",house,true)
++ king.position=Vector3(-1.18,0,-2.65)
++ queen.position=Vector3(1.24,0,-2.65)
++ throne(root,king.position.x,house,false)
++ throne(root,queen.position.x,house,false)
++ var child:Figure=null
++ if with_child:
++  child=citizen(root,"child",house,true)
++  child.position=Vector3(.035,-.13,-2.54)
++  throne(root,child.position.x,house,true)
++ return [king,queen,child]
+--- /dev/null
++++ b/game/DungeonsEuropa.gd
+@@ -0,0 +1,112 @@
++extends RefCounted
++## Euro dungeon scenery only: no collision, no navigation and no gameplay metadata.
++const THEMES = {
++ "templo-rosa-alba": ["523c49", "ddc3c0", "f6a9bb", 0],
++ "subsoil-4": ["432839", "9e697f", "ff9db7", 0],
++ "castillo-corona": ["2e3a4f", "ad9061", "caacff", 1],
++ "europe-velos": ["333449", "8672a5", "afb3ff", 2],
++ "europe-fosas": ["1e3f48", "3d899d", "78ded3", 3],
++ "europe-caceria": ["354137", "866e4c", "d0bb88", 4],
++ "marcha-aljibe": ["343a48", "ae8c58", "81d4cb", 3],
++ "marcha-ciudadela": ["374a55", "a2b8bc", "d3edf3", 1],
++ "marcha-bosque-ecos": ["293b3d", "718e79", "b1e6b6", 4],
++ "marcha-vigilia-bruma": ["343744", "778b96", "c2e2ee", 2],
++}
++static func decorate(zone:Node3D, world:Dictionary)->void:
++ var config:Array=THEMES.get(world.id,[])
++ if config.is_empty():return
++ var art:=Node3D.new()
++ art.name="EuropaAmbientacion"
++ zone.add_child(art)
++ var rock:=_material(config[0])
++ var trim:=_material(config[1])
++ var accent:=_material(config[2],.18)
++ match int(config[3]):
++  0:
++   for x in [-5.7,0.,5.7]:
++    _arch(art,x,-8.,rock,trim)
++    _rosette(art,Vector3(x,2.55,-7.77),accent,trim)
++  1:
++   for x in [-6.,-3.,0.,3.,6.]:
++    _box(art,Vector3(2.9,1.4,.65),Vector3(x,.7,-9.),rock)
++    for i in [-1,0,1]:
++     _box(art,Vector3(.48,.75,.68),Vector3(x+i*.86,1.75,-9.),trim)
++   for x in [-5.,0.,5.]:
++    _banner(art,Vector3(x,2.8,-8.75),accent,trim,false)
++  2:
++   for x in [-6.,-2.,2.,6.]:
++    _arch(art,x,-8.65,rock,trim)
++    _banner(art,Vector3(x,2.0,-8.42),trim,accent,true)
++  3:
++   for x in [-7.5,-5.,-2.5,0.,2.5,5.,7.5]:
++    var h:float=1.2+absf(sin(x*3.2))*1.8
++    _column(art,.055,.62,h,Vector3(x,h*.5,-9.),rock,Vector3(0.,x,.24*sin(x)))
++    _column(art,.022,.23,h*.52,Vector3(x+.55,h*.26,-8.75),accent,Vector3(0.,x,-.3))
++    _box(art,Vector3(2.3,.055,.92),Vector3(x,.025,-8.12),trim)
++  4:
++   for x in [-7.5,-5.,-2.5,0.,2.5,5.,7.5]:
++    _column(art,.13,.35,3.,Vector3(x,1.42,-8.7),trim,Vector3(0.,0.,.22*sin(x*2.)))
++    for offset in [-1.,1.]:
++     _column(art,.05,.7,1.8,Vector3(x+offset*.47,2.48,-8.7),rock,Vector3(0.,0.,-offset*.43))
++   for x in [-5.5,0.,5.5]:
++    for side in [-1.,1.]:
++     for i in 3:
++      var horn:=_column(art,0.,.12,.88,Vector3(x+side*(.39+i*.19),1.6+i*.33,-8.1),accent,Vector3(0.,0.,-side*.56))
++      horn.rotation.y=side*.12
++
++static func _material(hex:String, emission:=0.)->StandardMaterial3D:
++ var material:=StandardMaterial3D.new()
++ material.albedo_color=Color(hex)
++ material.roughness=.82
++ if emission>0.:
++  material.emission_enabled=true
++  material.emission=Color(hex)
++  material.emission_energy_multiplier=emission
++ return material
++
++static func _piece(parent:Node3D, mesh:Mesh, pos:Vector3, material:Material, orientation:=Vector3.ZERO)->MeshInstance3D:
++ var node:=MeshInstance3D.new()
++ node.mesh=mesh
++ node.material_override=material
++ node.position=pos
++ node.rotation=orientation
++ node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++ parent.add_child(node)
++ return node
++
++static func _box(parent:Node3D, size:Vector3, pos:Vector3, material:Material, orientation:=Vector3.ZERO)->MeshInstance3D:
++ var mesh:=BoxMesh.new()
++ mesh.size=size
++ return _piece(parent,mesh,pos,material,orientation)
++
++static func _column(parent:Node3D, tip:float, base:float, height:float, pos:Vector3, material:Material, orientation:=Vector3.ZERO)->MeshInstance3D:
++ var mesh:=CylinderMesh.new()
++ mesh.radial_segments=6
++ mesh.rings=0
++ mesh.top_radius=tip
++ mesh.bottom_radius=base
++ mesh.height=height
++ return _piece(parent,mesh,pos,material,orientation)
++
++static func _arch(parent:Node3D,x:float,z:float,rock:Material,trim:Material)->void:
++ for side in [-1.,1.]:
++  _box(parent,Vector3(.27,1.65,.53),Vector3(x+side*.87,.8,z),rock)
++  _box(parent,Vector3(.34,.17,.58),Vector3(x+side*.87,1.54,z),trim)
++ for k in 9:
++  var a:float=float(k)*PI/8.
++  _box(parent,Vector3(.34,.25,.53),Vector3(x+cos(a)*.87,1.65+sin(a)*1.15,z),trim if k%2==0 else rock,Vector3(0.,0.,a-PI/2.))
++
++static func _rosette(parent:Node3D,pos:Vector3,petal:Material,trim:Material)->void:
++ for k in 8:
++  var a:float=k*TAU/8.
++  _box(parent,Vector3(.25,.085,.07),pos+Vector3(cos(a),sin(a),0.)*.315,petal,Vector3(0.,0.,a))
++ _box(parent,Vector3(.16,.16,.08),pos,trim,Vector3(0.,0.,PI/4.))
++
++static func _banner(parent:Node3D,pos:Vector3,cloth:Material,trim:Material,is_veil:bool)->void:
++ _box(parent,Vector3(1.36,.10,.15),pos+Vector3.UP*.48,trim)
++ for i in 5:
++  var depth:float=absf(i-2)*.06
++  var length:float=(.93 if is_veil else .74)-depth
++  _box(parent,Vector3(.18 if is_veil else .25,length,.064),pos+Vector3((i-2)*.25,.42-length*.5,depth),cloth)
++ if not is_veil:
++  _box(parent,Vector3(.25,.25,.035),pos+Vector3(0.,0.,.06),trim,Vector3(0.,0.,PI/4.))
+--- /dev/null
++++ b/game/DungeonsEuropa.gd.uid
+@@ -0,0 +1 @@
++uid://2aqvnlqnxpyo
+--- /dev/null
++++ b/tools/vista_corte.gd
+@@ -0,0 +1,48 @@
++extends SceneTree
++func _initialize():call_deferred("run")
++func need(value:bool,message:String):
++ if not value:
++  push_error(message)
++  OS.kill(OS.get_process_id())
++func shot(g,center:Vector3,camera_at:Vector3,name:String):
++ var folder=OS.get_environment("NEWEN_CORTE_FOTOS")
++ if folder.is_empty():return
++ g.hud.hide()
++ g.hero.hide()
++ g.cam.position=camera_at
++ g.cam.look_at(center)
++ g.cam.fov=47.
++ await process_frame
++ await RenderingServer.frame_post_draw
++ need(root.get_texture().get_image().save_jpg(folder.path_join(name),.94)==OK,"captura")
++func run():
++ if not OS.get_environment("XDG_DATA_HOME").begins_with("/tmp/newen-corte."):quit(3);return
++ var g=load("res://Main.tscn").instantiate()
++ root.add_child(g)
++ await process_frame
++ g.set_process(false)
++ g.read_faction(1,12)
++ g.preview_faction()
++ g.booting=true
++ var town:=Vector2i(g.castilla.w,g.castilla.town)
++ g.s.office=2
++ g.travel(town.x,town.y,false,true)
++ need(g.friendly.name=="ReyReal" and g.royal_company.size()==2,"corte de tres figuras")
++ need(g.royal_company[0].name=="ReinaReal" and g.royal_company[1].name=="PrincesaVictoria","reina y Victoria reales")
++ need(g.royal_company[1].position.x>g.friendly.position.x and g.royal_company[1].position.x<g.royal_company[0].position.x,"Victoria al centro")
++ need(g.friendly.get_meta("seated") and g.royal_company[0].get_meta("seated") and g.royal_company[1].get_meta("seated"),"todos sentados")
++ await shot(g,Vector3(0,1.17,-2.76),Vector3(.58,2.29,3.05),"Newen_060_Corte_Castilla.jpg")
++ var pos:Vector2i=g.routes.indices["templo-rosa-alba/rosa-victoria"]
++ g.travel(pos.x,pos.y)
++ need(g.friendly.name=="PrincesaVictoria" and not g.friendly.get_meta("seated") and g.zone.has_node("EuropaAmbientacion"),"Victoria aparece en Rosa Alba sin perder su escenario")
++ await shot(g,Vector3(-1.20,1.02,-4.25),Vector3(2.4,2.45,3.38),"Newen_060_Rosa_Alba.jpg")
++ var throne_npc:Vector2i=g.routes.indices["castillo-rey"] if g.routes.indices.has("castillo-rey") else g.routes.indices["castillo-corona/castillo-rey"]
++ g.travel(throne_npc.x,throne_npc.y)
++ need(g.friendly.name=="ReyReal","rey aparece en Castillo de la Corona")
++ var boss:Vector2i=g.routes.indices["castillo-corona/castillo-alarico"]
++ g.travel(boss.x,boss.y)
++ await shot(g,Vector3(0,1.1,-4.68),Vector3(3.4,2.5,5.3),"Newen_060_Mazmorra_Corona.jpg")
++ print("CORTE_PASS Castilla y NPCs de mazmorra")
++ g.free()
++ await process_frame
++ quit()
+--- /dev/null
++++ b/tools/validar_mazmorras.gd
+@@ -0,0 +1,46 @@
++extends SceneTree
++const Zone = preload("res://Zone.gd")
++const EUROPA = preload("res://DungeonsEuropa.gd")
++var rows:Dictionary={}
++var tested:=0
++var Baseline:=GDScript.new()
++func _initialize():
++ call_deferred("run")
++func run()->void:
++ var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://Newen_Mapas_378.json"))
++ Baseline.source_code=FileAccess.get_file_as_string("res://Zone.gd").replace(" DungeonsEuropa.decorate(self,m)\n","")
++ assert(Baseline.reload()==OK)
++ for m in data.mapas:
++  if m.modo=="surface":continue
++  for n in m.nodos:
++   var zone:=Zone.new()
++   root.add_child(zone)
++   zone.generate(m,n,false,false,false)
++   zone.vault(m,n)
++   zone.exits(m,n)
++   var art:Node3D=zone.get_node_or_null("EuropaAmbientacion")
++   if (art!=null)!=EUROPA.THEMES.has(m.id):
++    push_error("Theme presence mismatch: %s/%s"%[m.id,n.id])
++    quit(1)
++    return
++   if art!=null:
++    for item in art.get_children():
++     if not item is MeshInstance3D or item.get_child_count()!=0 or item.position.z > -7.59:
++      push_error("Unexpected non-decorative geometry: %s/%s"%[m.id,n.id])
++      quit(1)
++      return
++    rows[m.id]=rows.get(m.id,0)+1
++    var base=Baseline.new()
++    root.add_child(base)
++    base.generate(m,n,false,false,false)
++    base.vault(m,n)
++    base.exits(m,n)
++    if zone.gates!=base.gates or zone.blocks!=base.blocks or zone.seal_pos!=base.seal_pos or zone.get_child_count()!=base.get_child_count()+1:
++     push_error("Gameplay parity broke: %s/%s"%[m.id,n.id])
++     quit(1)
++     return
++    base.free()
++   zone.free()
++   tested+=1
++ print("EUROPA_QA %d total zones; decoration: %s"%[tested,rows])
++ quit()
