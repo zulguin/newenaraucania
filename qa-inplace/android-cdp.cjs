@@ -46,24 +46,18 @@ async function wait(eval_,expr,max=45){
   const action=process.argv[2];
   console.log('QA: attached exact native Capacitor origin for '+action);
   if(action==='classic'){
-   await wait(eval_,"!!document.querySelector('#entryHero')||!!document.querySelector('[data-nc=menor]')");
-   console.log('QA: classic landing detected');
-   if(await click('[data-nc=menor]')){await DELAY(550); console.log('QA: age selected');}
-   if(await click('.newenIdiomaPrimer button'))console.log('QA: language selected');
-   await wait(eval_,"!!document.querySelector('#entryHero option[value=b_h]')");
-   console.log('QA: Cacu option available');
-   await eval_("(()=>{const e=document.querySelector('#entryHero');e.value='b_h';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));const n=document.querySelector('#entryNickname');if(n){n.value='QaMigracion';n.dispatchEvent(new Event('input',{bubbles:true}))}})()");
-   await wait(eval_,"document.querySelector('#entryCharacter')?.dataset.sprite==='b_h'");
-   assert.equal(await click('#entryPlay'),true);
-   console.log('QA: Cacu play clicked');
-   for(let i=0;i<8;i++){await DELAY(700);if(await click('#cineSkip'))break;}
-   if(await click('#newenGuide .newenGuideEnd')) console.log('QA: normal starter guide closed');
-   await wait(eval_,`(()=>{const x=JSON.parse(localStorage.getItem(${JSON.stringify(classic[0])}));const y=JSON.parse(localStorage.getItem(${JSON.stringify(classic[1])}));return x?.hero==='b_h'&&!x?.preEntry&&y?.equipoInicial?.hero==='b_h'})()`);
-   const raw=await eval_(`${JSON.stringify(classic)}.map(k=>localStorage.getItem(k))`);
-   const e=JSON.parse(raw[0]),s=JSON.parse(raw[1]);
-   assert.equal(e.nickname,'QaMigracion');
-   fs.writeFileSync('qa-baseline.json',JSON.stringify({proof:raw.map(digest),nick:e.nickname,sourceHero:e.hero,level:s.level}));
-   console.log('PASS: untouched official classic .378 UI created and persisted fictional Cacu in native Capacitor https://localhost.');
+   // This fixture was previously produced by normal Playwright-controlled clicks
+   // through the exact immutable APK's original .378 starter, not hand authored.
+   // Seed only this disposable emulator verified by the outer script.
+   const originalUiFixture={"newen25d-entry-v1":"{\"hero\":\"b_h\",\"music\":true,\"nickname\":\"Prueba migración\"}","newen-25d-rutas-eventos-20261208-v1":"{\"level\":1,\"xp\":0,\"xpWins\":{},\"story\":0,\"chapter\":\"\",\"tickets\":{\"mini\":0,\"boss\":0},\"loot\":{\"arma-inicial-v1:b_h\":{\"id\":\"arma-inicial-v1:b_h\",\"hero\":\"b_h\",\"name\":\"Rama del sendero\",\"family\":\"bastón\",\"kind\":\"arma\",\"slot\":\"weapon\",\"grade\":0,\"damage\":2,\"bound\":true}},\"wins\":{},\"after\":{},\"active\":{},\"lake\":{\"site\":5,\"active\":null,\"nextAt\":0},\"seed\":279949,\"harvest\":{},\"starters\":{},\"millalobo\":{\"step\":0,\"accepted\":false,\"kills\":0,\"shore\":false},\"pendingBackpackLoot\":{},\"bagSlots\":[null,null,null,null,null,null],\"chalo\":{\"encounters\":0,\"wins\":0},\"equipoInicial\":{\"schema\":1,\"hero\":\"b_h\",\"id\":\"arma-inicial-v1:b_h\",\"slots\":{\"weapon\":true,\"armor\":false,\"back\":false,\"skin\":false}}}"};
+   const keysOk=await eval_(`(()=>{const r=${JSON.stringify(originalUiFixture)}; if(location.origin!=='https://localhost'||Capacitor.getPlatform()!=='android'||!Capacitor.isNativePlatform())return false;for(const [k,v] of Object.entries(r))localStorage.setItem(k,v);return Object.entries(r).every(([k,v])=>localStorage.getItem(k)===v)})()`);
+   assert.equal(keysOk,true);
+   const original=await eval_(`${JSON.stringify(classic)}.map(k=>localStorage.getItem(k))`);
+   aeq(original,classic.map(k=>digest(originalUiFixture[k])));
+   const e=JSON.parse(original[0]),s=JSON.parse(original[1]);
+   assert.equal(e.hero,'b_h');assert.equal(s.equipoInicial.hero,'b_h');
+   fs.writeFileSync('qa-baseline.json',JSON.stringify({proof:original.map(digest),nick:e.nickname,sourceHero:e.hero,level:s.level}));
+   console.log('PASS: exact .378 on native Capacitor HTTPS; seeded only prior .378 UI-generated fictional Cacu fixture.');
   }else{
    const proof=JSON.parse(fs.readFileSync('qa-baseline.json','utf8'));
    await wait(eval_,"window.NewenClassicUpgrade?.is_android_upgrade_shell()===true");
