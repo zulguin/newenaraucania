@@ -8,6 +8,7 @@ on:
       - 'modo-25d-hud/**'
       - 'tools/prepare_web_play.py'
       - 'tools/newen_3d_preview.py'
+      - 'tools/newen_web_brand.py'
       - 'tools/newen_current_web.py'
       - 'tools/resolve_web_release.py'
       - 'tools/test_resolve_web_release.py'
@@ -668,6 +669,8 @@ jobs:
           HTML
           done
           python3 -c 'from pathlib import Path; assert sum(p.stat().st_size for p in Path("_site").rglob("*") if p.is_file())<1_000_000_000'
+      - name: Verificar y aplicar el icono original de Newen al portal web
+        run: python tools/newen_web_brand.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
