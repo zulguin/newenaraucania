@@ -1,0 +1,379 @@
+--- a/game/Main.gd
++++ b/game/Main.gd
+@@ -470,6 +470,7 @@
+  if not room:s.office=0
+  village=data.tipo_nodo=="village" and not arena
+  if zone:zone.free()
++ pilot_patrol=null
+  for o in fx.get_children():o.free()
+  altar=false
+  fx.hits.clear()
+@@ -556,6 +557,9 @@
+    push_warning("No se encontró lugar libre para la salida de "+here.nombre)
+   fruit=zone.bush(Vector3(2.6,0,1.))
+   fx.ring(Vector3(2.6,0,1),.54,Color("58efc4"),1.4)
++  var pilot_key:String=world.id+"/"+here.id
++  zone.prepare_nav_pilot(pilot_key)
++  if pilot_key==PilotData.TOWN and village:make_pilot_patrol()
+  camera(0.)
+  _sync_seal_visual()
+  if has_castilla() and s.castilla==3 and not arena and not inside and w==castilla.w and i==castilla.pasture:
+@@ -798,6 +802,8 @@
+  if "Bandada" in skill.label or "Búho" in skill.label:fx.birds(source,center+Vector3.UP,c)
+  var cue_focused:bool=target!=null and target.boss
+  fx.spell(source,center+Vector3.UP*.87,p,c,r,intensity,skill.label,true,.59 if cue_focused else 1.)
++ if ix==9 and current().id in ["b_h","b_f"]:
++  fx.cacu_ultimate(source,center,c,r,current().id=="b_f",cue_focused)
+  if k:fx.slash(origin,forward(),c,intensity,ix)
+  if k and village and not dev.profile().practice and friendly and pos.distance_to(friendly.position)<3.1:
+   dev.profile().practice=1
+@@ -869,6 +875,7 @@
+  var pivot=pos+Vector3.UP*(1.08 if not pet else 1.62)
+  var offset=Vector3(0,dist*(.25 if dist<5. else .53),dist*.84).rotated(Vector3.UP,yaw)
+  for b in zone.blocks:
++  if zone.navpilot_low_props:continue # shin-height reliquaries cannot block this camera
+   var dif=b[0]-pos
+   var dir=Vector3(offset.x,0,offset.z).normalized()
+   if dif.dot(dir)>0 and dif.dot(dir)<dist and absf(dif.dot(dir.cross(Vector3.UP)))<2.2:
+@@ -876,6 +883,33 @@
+  cam.position=pivot+offset+Vector3.RIGHT*sin(elapsed*150)*shake
+  cam.look_at(pivot)
+ const HurtZone=preload("res://ZonaDanio.gd")
++const PilotData=preload("res://NavPilotoDatos.gd")
++var pilot_patrol:Node3D
++var pilot_patrol_leg:=0
++
++func make_pilot_patrol()->void:
++ pilot_patrol=Actor.new()
++ pilot_patrol.name="PatrullaCosmeticaCastilla"
++ zone.add_child(pilot_patrol)
++ pilot_patrol.build(12,arms[classes[12].id].family,1)
++ pilot_patrol.position=PilotData.PATROL[0]
++ pilot_patrol.scale=Vector3.ONE*.90
++ pilot_patrol_leg=1
++
++func move_pilot_patrol(dt:float)->void:
++ if not is_instance_valid(pilot_patrol):return
++ var from:Vector3=pilot_patrol.position
++ var target:Vector3=PilotData.PATROL[pilot_patrol_leg]
++ if from.distance_to(target)<.21:
++  pilot_patrol_leg=(pilot_patrol_leg+1)%PilotData.PATROL.size()
++  target=PilotData.PATROL[pilot_patrol_leg]
++ var heading:Vector3=(target-from).normalized()
++ if is_instance_valid(zone.navpilot):heading=zone.navpilot.direction(pilot_patrol.get_instance_id(),from,target,dt)
++ if heading.length_squared()>.005:
++  pilot_patrol.rotation.y=lerp_angle(pilot_patrol.rotation.y,atan2(heading.x,heading.z),minf(1.,dt*8.))
++  pilot_patrol.position=zone.constrain(from+heading*dt*1.32)
++ pilot_patrol.tick(dt,from.distance_squared_to(pilot_patrol.position)>.00001,false)
++
+ func show_enemy_warning(e):
+  fx.boss_zone(e.aim,HurtZone.axis(e.node.position,e.aim),e.radius,e.style,Color("ff5028"),e.warn)
+ func promote_boss(e,announce:bool=false):
+@@ -936,10 +970,15 @@
+     e.clock=1.15 if e.boss and e.hp<e.max*.5 else 1.78
+   else:
+    mob.rotation.y=atan2(v.x,v.z)
+-   if d>(3.6 if e.boss else 1.64):
+-    mob.position+=v.normalized()*e.speed*dt
+-    moving=true
+-   var start_warning:bool=d<=(3.6 if e.boss else 1.64) and e.clock<=0.
++   var sight:bool=not is_instance_valid(zone.navpilot) or zone.navpilot.line_clear(mob.position,pos)
++   if d>(3.6 if e.boss else 1.64) or not sight:
++    var push_dir:Vector3=v.normalized()
++    if is_instance_valid(zone.navpilot):push_dir=zone.navpilot.direction(mob.get_instance_id(),mob.position,pos,dt)
++    if push_dir.length_squared()>.005:
++     mob.rotation.y=atan2(push_dir.x,push_dir.z)
++     mob.position+=push_dir*e.speed*dt
++     moving=true
++   var start_warning:bool=sight and d<=(3.6 if e.boss else 1.64) and e.clock<=0.
+    for other in enemies:
+     if other!=e:
+      var away=mob.position-other.node.position
+@@ -992,6 +1031,7 @@
+  hero.rotation.z=sin(elapsed*11.)*.015*d.length()+evade.dot(Vector3.RIGHT.rotated(Vector3.UP,facing))*.21
+  if zone.seal:zone.seal.rotation.y=elapsed*1.7
+  if friendly:friendly.tick(dt,false,false)
++ move_pilot_patrol(dt)
+  for member in royal_company:
+   if is_instance_valid(member):member.tick(dt,false,false)
+  ai(dt)
+--- a/game/Effects.gd
++++ b/game/Effects.gd
+@@ -290,3 +290,80 @@
+    var z:=r*(float(k)/float(3 if light_mode else 6)-.47)
+    var at:=aim+axis*z
+    panel(at+Vector3.UP*.25,Vector2(.32,.67+absf(sin(k))* .28),pale,.36,1,k*.62,.50)
++
++# Readable Cacu silhouettes, batched into one draw. The existing ground circle
++# remains the only damage boundary; this flight is scenery above that circle.
++var cacu_raven: ArrayMesh
++var cacu_owl: ArrayMesh
++func _cacu_flight_shape(owl:bool)->ArrayMesh:
++ if owl and cacu_owl:return cacu_owl
++ if not owl and cacu_raven:return cacu_raven
++ var vertices=PackedVector3Array()
++ var colors=PackedColorArray()
++ var body=Color("2b1448") if not owl else Color("39195b")
++ var rim=Color("c190ff") if not owl else Color("d9adff")
++ var points=PackedVector2Array([
++  Vector2(0,-.68),Vector2(.16,-.39),Vector2(.42,-.36),
++  Vector2(.81,-.56 if owl else -.65),Vector2(1.03,-.36),
++  Vector2(.92,.02),Vector2(.79,.19),Vector2(.66,.08),
++  Vector2(.63,.30),Vector2(.49,.22),Vector2(.37,.38),
++  Vector2(.16,.31),Vector2(.18,.57),Vector2(0,.72)])
++ var total=points.size()
++ for i in range(total-2,0,-1):
++  points.append(Vector2(-points[i].x,points[i].y))
++ var tris=Geometry2D.triangulate_polygon(points)
++ for i in tris:
++  var pt=points[i]
++  var height=.10*absf(pt.x)
++  vertices.append(Vector3(pt.x,height,pt.y))
++  colors.append(body.lerp(rim,clampf(absf(pt.x)*.80,0.,.88)))
++ for dir in [-1.,1.]:
++  for pt in [Vector2(0,-.68),Vector2(.15*dir,-.37),Vector2(.045*dir,-.47)]:
++   vertices.append(Vector3(pt.x,.04,pt.y))
++   colors.append(Color("edd2ff"))
++ var arrays=[]
++ arrays.resize(Mesh.ARRAY_MAX)
++ arrays[Mesh.ARRAY_VERTEX]=vertices
++ arrays[Mesh.ARRAY_COLOR]=colors
++ var result=ArrayMesh.new()
++ result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
++ if owl:cacu_owl=result
++ else:cacu_raven=result
++ return result
++
++func cacu_ultimate(a:Vector3,center:Vector3,c:Color,r:float,owl:bool,boss_focus:bool)->void:
++ var low=light_mode or OS.has_feature("web") or OS.has_feature("mobile")
++ var sides=3 if low or boss_focus else 7
++ var batched=MultiMesh.new()
++ batched.transform_format=MultiMesh.TRANSFORM_3D
++ batched.mesh=_cacu_flight_shape(owl)
++ batched.instance_count=sides
++ var birds_fx=MultiMeshInstance3D.new()
++ birds_fx.name="VueloDefinitivaCacu"
++ birds_fx.multimesh=batched
++ birds_fx.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++ var mat=StandardMaterial3D.new()
++ mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
++ mat.cull_mode=BaseMaterial3D.CULL_DISABLED
++ mat.vertex_color_use_as_albedo=true
++ mat.albedo_color=c.lerp(Color.WHITE,.88)
++ birds_fx.material_override=mat
++ add_child(birds_fx)
++ var reach=clampf(r,.8,4.)*.64
++ var fly=func(t:float):
++  for i in sides:
++   var phase=TAU*i/sides+t*4.4
++   var roll=Vector3(cos(phase),0.,sin(phase))
++   var land=center+roll*reach+Vector3.UP*(.86+sin(t*PI)*(.78 if boss_focus else 1.23))
++   var q=clampf((t-.025*i)*3.1,0.,1.)
++   var pos=a.lerp(land,q)
++   var facing=atan2(-roll.z,roll.x)
++   var envelope=clampf(t*11.,.01,1.)*clampf((1.-t)*4.5,.01,1.)
++   var scale_=(.45 if owl else .39)*envelope
++   var tilt=sin(t*31.+i*1.8)*.40
++   var basis=Basis(Vector3.UP,facing)*Basis(Vector3.FORWARD,tilt)
++   batched.set_instance_transform(i,Transform3D(basis.scaled_local(Vector3.ONE*scale_),pos))
++ fly.call(0.)
++ var tween=birds_fx.create_tween()
++ tween.tween_method(fly,0.,1.,.87)
++ tween.tween_callback(birds_fx.queue_free)
+--- a/game/Zone.gd
++++ b/game/Zone.gd
+@@ -3,6 +3,10 @@
+ const IdentidadOrigen=preload("res://IdentidadOrigen.gd")
+ const DungeonsEuropa=preload("res://DungeonsEuropa.gd")
+ const IdentidadEuropa=preload("res://IdentidadEuropa.gd")
++const PilotData=preload("res://NavPilotoDatos.gd")
++const NavPilot=preload("res://NavPiloto.gd")
++var navpilot:NavPilot
++var navpilot_low_props:=false
+ var blocks=[]
+ var wall
+ var roof
+@@ -236,6 +240,27 @@
+   if not kind.is_empty():IdentidadOrigen.decorate(self,m,n)
+   elif not IdentidadEuropa.palette(m,n).is_empty():IdentidadEuropa.decorate(self,m,n)
+   else:IdentidadEntorno.decorate(self,m,n)
++func prepare_nav_pilot(key:String)->void:
++ if key not in [PilotData.TOWN,PilotData.DUNGEON]:return
++ if key==PilotData.DUNGEON:
++  navpilot_low_props=true
++  var pale:=material(Color("857b95"))
++  var granite:=material(Color("504655"))
++  var gilt:=material(Color("cfa079"),.20)
++  # Low round reliquaries in the outer walkable lane. The round cap reaches
++  # the same radius as constrain(); portals were already placed and are not moved.
++  for entry in PilotData.DUNGEON_FOOTPRINTS:
++   var p:Vector3=entry[0]
++   var r:float=entry[1]
++   blocks.append(entry.duplicate())
++   piece(cylinder(r*.92,r,.20,16),granite,p+Vector3.UP*.10)
++   piece(cylinder(r*.74,r*.90,.35,16),pale,p+Vector3.UP*.36)
++   piece(cylinder(r*.90,r*.83,.16,16),granite,p+Vector3.UP*.62)
++   piece(cylinder(r*.87,r*.90,.025,16),gilt,p+Vector3.UP*.71)
++ navpilot=NavPilot.new()
++ navpilot.name="NavegacionPiloto3D"
++ add_child(navpilot)
++ navpilot.setup(key,blocks)
+ func constrain(p):
+  if indoor:return Vector3(clampf(p.x,-5.,5.),0,clampf(p.z,-3.7,4.))
+  for b in blocks:
+--- /dev/null
++++ b/game/NavPiloto.gd
+@@ -0,0 +1,82 @@
++extends Node3D
++## Lightweight queries against two offline-baked meshes, in a private nav map
++## per active sector. Never bakes or registers avoidance agents at runtime.
++const D=preload("res://NavPilotoDatos.gd")
++const TOWN_MESH=preload("res://nav/castilla.tres")
++const DUNGEON_MESH=preload("res://nav/velo_umbria.tres")
++var map:=RID()
++var region:=RID()
++var footprints:Array=[]
++var agents:Dictionary={}
++var queries:=0
++var synchronized:=false
++
++func setup(key:String,actual:Array)->void:
++ footprints=actual.duplicate(true)
++ var expected:=D.footprints(key)
++ # Don't use a stale baked surface if the authored collisions change.
++ if footprints!=expected:return
++ var mesh:NavigationMesh=TOWN_MESH if key==D.TOWN else DUNGEON_MESH
++ map=NavigationServer3D.map_create()
++ NavigationServer3D.map_set_cell_size(map,mesh.cell_size)
++ NavigationServer3D.map_set_cell_height(map,mesh.cell_height)
++ NavigationServer3D.map_set_active(map,true)
++ region=NavigationServer3D.region_create()
++ NavigationServer3D.region_set_enabled(region,true)
++ NavigationServer3D.region_set_navigation_layers(region,1)
++ NavigationServer3D.region_set_transform(region,Transform3D.IDENTITY)
++ NavigationServer3D.region_set_navigation_mesh(region,mesh)
++ NavigationServer3D.region_set_map(region,map)
++
++func ready_for_queries()->bool:
++ if not synchronized and map.is_valid() and NavigationServer3D.map_get_iteration_id(map)>0:
++  synchronized=NavigationServer3D.map_get_closest_point_owner(map,Vector3.ZERO).is_valid()
++ return synchronized
++
++func _exit_tree()->void:
++ if region.is_valid():NavigationServer3D.free_rid(region)
++ if map.is_valid():NavigationServer3D.free_rid(map)
++
++func line_clear(start:Vector3,goal:Vector3,margin:float=-.025)->bool:
++ var a:=Vector2(start.x,start.z)
++ var z:=Vector2(goal.x,goal.z)
++ var d:=z-a
++ var divisor:=d.length_squared()
++ for entry in footprints:
++  var c:Vector3=entry[0]
++  var p:=Vector2(c.x,c.z)
++  var part:=clampf((p-a).dot(d)/divisor,0.,1.) if divisor>.000001 else 0.
++  var r:float=maxf(.01,float(entry[1])+margin)
++  if (a+d*part).distance_squared_to(p)<r*r:return false
++ return true
++
++func direction(actor:int,start:Vector3,goal:Vector3,dt:float)->Vector3:
++ var delta:=goal-start
++ delta.y=0.
++ if delta.length_squared()<.0025:return Vector3.ZERO
++ if line_clear(start,goal,.055):
++  agents.erase(actor)
++  return delta.normalized()
++ # While navigating data loads, don't push through a solid obstacle.
++ if not ready_for_queries():return Vector3.ZERO
++ var state:Dictionary=agents.get(actor,{})
++ if not state.is_empty():state.timer-=dt
++ if state.is_empty() or state.timer<=0. or state.goal.distance_to(goal)>.68:
++  var path:=NavigationServer3D.map_get_path(map,start,goal,true)
++  queries+=1
++  if path.is_empty() or path[-1].distance_to(goal)>.88:path.clear()
++  state={"points":path,"goal":goal,"next":0,"timer":.28}
++  agents[actor]=state
++ var points:PackedVector3Array=state.points
++ while state.next<points.size():
++  var p:Vector3=points[state.next]
++  p.y=start.y
++  if p.distance_squared_to(start)>.042:
++   # A local displacement/crowding can shift an actor off the baked path.
++   # Replan next tick rather than moving through the footprint.
++   if not line_clear(start,p):
++    state.timer=0.
++    return Vector3.ZERO
++   return (p-start).normalized()
++  state.next+=1
++ return Vector3.ZERO
+--- /dev/null
++++ b/game/NavPiloto.gd.uid
+@@ -0,0 +1 @@
++uid://cdtqvjdajdfxk
+--- /dev/null
++++ b/game/NavPilotoDatos.gd
+@@ -0,0 +1,13 @@
++extends RefCounted
++const TOWN:="europe/castilla"
++const DUNGEON:="europe-velos/encuentro-dama-umbria"
++const LIMIT:=7.58
++const CELL:=.18
++const WALK:=.16
++const TOWN_FOOTPRINTS:=[[Vector3(-4.9,0,-2.6),1.86],[Vector3(0,0,-5.9),1.86],[Vector3(4.9,0,-2.6),1.86]]
++const DUNGEON_FOOTPRINTS:=[[Vector3(-2.65,0,-1.80),.86],[Vector3(2.70,0,-.40),.72]]
++const PATROL:=[Vector3(-4.9,0,-.28),Vector3(-4.9,0,-4.9),Vector3(-2.54,0,-3.0),Vector3(-2.30,0,.10)]
++static func footprints(key:String)->Array:
++ if key==TOWN:return TOWN_FOOTPRINTS.duplicate(true)
++ elif key==DUNGEON:return DUNGEON_FOOTPRINTS.duplicate(true)
++ return []
+--- /dev/null
++++ b/game/NavPilotoDatos.gd.uid
+@@ -0,0 +1 @@
++uid://cr7ltk35tgafq
+--- /dev/null
++++ b/game/nav/castilla.tres
+@@ -0,0 +1,15 @@
++[gd_resource type="NavigationMesh" format=3]
++
++[resource]
++vertices = PackedVector3Array(-3.1999998, 0.24, -6.28, -3.9199998, 0.24, -6.1000004, -4.1, 0.24, -5.74, -3.02, 0.24, -3.94, -1.9399996, 0.24, -4.48, -2.12, 0.24, -4.66, -4.46, 0.24, -5.74, -5.18, 0.24, -5.02, -5.18, 0.24, -4.84, -3.9199998, 0.24, -4.84, -2.12, 0.24, -6.82, -2.6599998, 0.24, -6.82, 5.0800004, 0.24, -4.84, 5.0800004, 0.24, -5.2, 4.7200007, 0.24, -5.56, 4.0000005, 0.24, -5.74, 3.8200002, 0.24, -4.84, 3.6400008, 0.24, -6.28, 2.2000003, 0.24, -6.82, 2.2000003, 0.24, -5.02, 2.9200006, 0.24, -3.94, 1.1200004, 0.24, -3.94, 2.56, 0.24, -3.04, -3.7399998, 0.24, -0.52, -4.1, 0.24, -0.52, -4.1, 0.24, -0.33999968, 4.7200007, 0.24, 5.2400002, 5.0800004, 0.24, 5.2400002, 5.0800004, 0.24, 4.8800006, -2.6599998, 0.24, -1.96, -2.8399997, 0.24, -1.96, -2.8399997, 0.24, -1.4200001, 1.48, 0.24, 6.86, 2.2000003, 0.24, 6.86, 2.2000003, 0.24, 6.680001, 2.9200006, 0.24, 6.680001, 2.9200006, 0.24, 6.5000005, -3.02, 0.24, -3.58, -2.6599998, 0.24, -3.2199998, -1.5799999, 0.24, -4.12, 6.3400006, 0.24, -0.6999998, 5.6200004, 0.24, -0.52, 5.6200004, 0.24, -0.33999968, 7.060001, 0.24, 0.55999994, -0.85999966, 0.24, -3.76, -0.85999966, 0.24, -3.94, 4.0000005, 0.24, 5.78, 4.36, 0.24, 5.78, -6.98, 0.24, 1.4600005, -6.98, 0.24, 2.1799998, -6.62, 0.24, 2.5400004, -3.1999998, 0.24, 6.32, -3.02, 0.24, 6.680001, -2.12, 0.24, 6.680001, 5.8000007, 0.24, 4.3400006, 5.8000007, 0.24, 3.98, -5.72, 0.24, 4.52, -5, 0.24, 5.2400002, -4.64, 0.24, 5.2400002, -5.72, 0.24, 3.98, 3.6400008, 0.24, 6.32, 6.520001, 0.24, 2.5400004, 7.2400002, 0.24, 0.55999994, 7.060001, 0.24, -1.4200001, 2.7400002, 0.24, -1.4200001, 0.94000006, 0.24, -3.76, 6.3400006, 0.24, 3.6200004, -0.49999952, 0.24, 7.0400004, -2.12, 0.24, 6.86, 4.0000005, 0.24, -0.33999968, 3.2800002, 0.24, -1.2399998, -6.26, 0.24, 3.6200004, -5.72, 0.24, -0.33999968, -6.8, 0.24, -1.4200001, -7.16, 0.24, -1.4200001, -7.16, 0.24, 1.4600005, -3.9199998, 0.24, 6.140001, -0.49999952, 0.24, 7.2200007, 1.48, 0.24, 7.0400004, 6.8800006, 0.24, 2.1799998)
++polygons = [PackedInt32Array(2, 1, 0), PackedInt32Array(5, 4, 3), PackedInt32Array(2, 9, 6), PackedInt32Array(6, 9, 7), PackedInt32Array(7, 9, 8), PackedInt32Array(2, 0, 9), PackedInt32Array(9, 0, 3), PackedInt32Array(3, 0, 5), PackedInt32Array(5, 0, 10), PackedInt32Array(0, 11, 10), PackedInt32Array(13, 12, 14), PackedInt32Array(14, 12, 15), PackedInt32Array(15, 12, 16), PackedInt32Array(15, 16, 17), PackedInt32Array(17, 16, 20), PackedInt32Array(17, 20, 19), PackedInt32Array(17, 19, 18), PackedInt32Array(20, 22, 19), PackedInt32Array(19, 22, 21), PackedInt32Array(25, 24, 23), PackedInt32Array(28, 27, 26), PackedInt32Array(31, 30, 29), PackedInt32Array(34, 33, 32), PackedInt32Array(36, 35, 34), PackedInt32Array(37, 3, 38), PackedInt32Array(38, 3, 4), PackedInt32Array(38, 4, 39), PackedInt32Array(41, 40, 42), PackedInt32Array(42, 40, 43), PackedInt32Array(45, 44, 39), PackedInt32Array(39, 44, 38), PackedInt32Array(38, 44, 29), PackedInt32Array(46, 26, 47), PackedInt32Array(50, 49, 48), PackedInt32Array(53, 52, 51), PackedInt32Array(55, 54, 28), PackedInt32Array(57, 56, 58), PackedInt32Array(58, 56, 59), PackedInt32Array(36, 46, 60), PackedInt32Array(26, 46, 28), PackedInt32Array(28, 46, 55), PackedInt32Array(55, 46, 61), PackedInt32Array(59, 23, 31), PackedInt32Array(50, 48, 59), PackedInt32Array(59, 48, 25), PackedInt32Array(59, 25, 23), PackedInt32Array(43, 40, 62), PackedInt32Array(62, 40, 63), PackedInt32Array(29, 44, 31), PackedInt32Array(31, 44, 65), PackedInt32Array(31, 65, 22), PackedInt32Array(31, 22, 64), PackedInt32Array(61, 66, 55), PackedInt32Array(32, 67, 34), PackedInt32Array(34, 67, 46), PackedInt32Array(67, 68, 53), PackedInt32Array(64, 70, 69), PackedInt32Array(50, 59, 71), PackedInt32Array(53, 51, 67), PackedInt32Array(67, 51, 58), PackedInt32Array(67, 58, 59), PackedInt32Array(65, 21, 22), PackedInt32Array(73, 72, 74), PackedInt32Array(74, 72, 48), PackedInt32Array(74, 48, 75), PackedInt32Array(51, 76, 58), PackedInt32Array(64, 69, 61), PackedInt32Array(32, 78, 67), PackedInt32Array(67, 78, 77), PackedInt32Array(48, 72, 25), PackedInt32Array(46, 36, 34), PackedInt32Array(79, 61, 43), PackedInt32Array(43, 61, 42), PackedInt32Array(42, 61, 69), PackedInt32Array(61, 46, 64), PackedInt32Array(64, 46, 67), PackedInt32Array(64, 67, 31), PackedInt32Array(31, 67, 59)]
++cell_size = 0.18
++cell_height = 0.12
++agent_height = 1.56
++agent_radius = 0.36
++agent_max_climb = 0.0
++region_min_size = 1.0
++region_merge_size = 1.0
++edge_max_error = 0.75
++detail_sample_distance = 3.0
++detail_sample_max_error = 0.9
+--- /dev/null
++++ b/game/nav/velo_umbria.tres
+@@ -0,0 +1,15 @@
++[gd_resource type="NavigationMesh" format=3]
++
++[resource]
++vertices = PackedVector3Array(6.8800006, 0.24, -1.5799999, 6.8800006, 0.24, -2.12, 6.7000003, 0.24, -2.12, 6.7000003, 0.24, -2.6599998, 6.520001, 0.24, -2.6599998, 3.1000009, 0.24, -1.5799999, 3.1000009, 0.24, -1.3999996, 3.6400008, 0.24, -1.2199998, 6.1600003, 0.24, -3.56, 5.0800004, 0.24, -4.8199997, 4.0000005, 0.24, -5.72, 7.060001, 0.24, -0.85999966, 7.060001, 0.24, -1.5799999, 6.520001, 0.24, -3.1999998, 5.0800004, 0.24, -5.18, 4.5400004, 0.24, -5.72, 2.56, 0.24, -6.62, 2.2000003, 0.24, -6.98, 1.48, 0.24, -6.98, -1.3999996, 0.24, -1.2199998, 1.6600003, 0.24, -0.85999966, 2.02, 0.24, -1.3999996, -1.3999996, 0.24, -2.48, -3.1999998, 0.24, -6.26, -3.9199998, 0.24, -6.08, -4.46, 0.24, -5.54, 3.8200002, 0.24, -0.6799998, 6.1600003, 0.24, -3.9199998, 3.6400008, 0.24, -6.26, -1.5799999, 0.24, -6.98, -3.02, 0.24, -6.62, -1.9399996, 0.24, -3.02, -3.1999998, 0.24, -3.02, 1.48, 0.24, -7.16, -1.5799999, 0.24, -7.16, -6.26, 0.24, -3.1999998, -6.62, 0.24, -3.02, -6.62, 0.24, -2.6599998, -3.7399998, 0.24, -2.2999997, -5.72, 0.24, -4.1, -6.08, 0.24, -3.9199998, -3.56, 0.24, -2.8399997, -5.72, 0.24, -4.46, 2.3800006, 0.24, 0.7600007, 2.3800006, 0.24, 0.5800004, 2.02, 0.24, 0.5800004, -3.7399998, 0.24, -1.0399995, -3.7399998, 0.24, -1.3999996, -3.9199998, 0.24, -1.3999996, -6.8, 0.24, -2.6599998, -6.8, 0.24, -2.12, -3.9199998, 0.24, -2.12, -6.98, 0.24, -2.12, -6.98, 0.24, -1.5799999, -2.6599998, 0.24, 6.520001, -2.6599998, 0.24, 6.7000003, -2.12, 0.24, 6.7000003, -2.12, 0.24, 6.8800006, -1.5799999, 0.24, 6.8800006, 3.8200002, 0.24, 0.04000044, 3.6400008, 0.24, 0.04000044, 3.4600005, 0.24, 0.5800004, -3.56, 0.24, 6.1600003, -3.1999998, 0.24, 6.520001, -5.72, 0.24, 4.5400004, -5.18, 0.24, 5.0800004, -4.8199997, 0.24, 5.0800004, -5.72, 0.24, 4.0000005, -1.5799999, 0.24, 7.060001, -0.49999952, 0.24, 7.060001, -0.49999952, 0.24, 7.2400002, 0.5800004, 0.24, 7.2400002, 0.5800004, 0.24, 7.060001, 4.0000005, 0.24, 5.8000007, -3.1999998, 0.24, -0.49999952, -6.98, 0.24, 1.48, -6.98, 0.24, 2.2000003, -6.62, 0.24, 2.56, 6.520001, 0.24, 2.56, 6.7000003, 0.24, 2.56, 6.8800006, 0.24, 1.48, 2.56, 0.24, 6.520001, 3.2800002, 0.24, 6.520001, 5.8000007, 0.24, 4.0000005, 6.520001, 0.24, 3.2800002, -3.9199998, 0.24, 6.1600003, -6.26, 0.24, 3.6400008, 7.060001, 0.24, 1.48, 7.2400002, 0.24, -0.49999952, 7.060001, 0.24, -0.49999952, 1.6600003, 0.24, 0.22000027, 2.2000003, 0.24, 6.8800006, 4.36, 0.24, 5.8000007, 5.8000007, 0.24, 4.36, -2.12, 0.24, -0.49999952, -7.16, 0.24, -1.5799999, -7.16, 0.24, 1.48)
++polygons = [PackedInt32Array(2, 1, 0), PackedInt32Array(4, 3, 2), PackedInt32Array(6, 5, 7), PackedInt32Array(7, 5, 8), PackedInt32Array(8, 5, 9), PackedInt32Array(9, 5, 10), PackedInt32Array(0, 12, 11), PackedInt32Array(8, 13, 4), PackedInt32Array(14, 9, 15), PackedInt32Array(15, 9, 10), PackedInt32Array(18, 17, 16), PackedInt32Array(2, 0, 11), PackedInt32Array(20, 19, 21), PackedInt32Array(21, 19, 22), PackedInt32Array(23, 25, 24), PackedInt32Array(4, 2, 8), PackedInt32Array(8, 2, 11), PackedInt32Array(8, 11, 7), PackedInt32Array(7, 11, 26), PackedInt32Array(27, 8, 9), PackedInt32Array(16, 28, 10), PackedInt32Array(23, 30, 29), PackedInt32Array(18, 16, 10), PackedInt32Array(5, 21, 10), PackedInt32Array(10, 21, 18), PackedInt32Array(18, 21, 31), PackedInt32Array(18, 31, 29), PackedInt32Array(23, 29, 25), PackedInt32Array(25, 29, 32), PackedInt32Array(32, 29, 31), PackedInt32Array(29, 34, 18), PackedInt32Array(18, 34, 33), PackedInt32Array(31, 21, 22), PackedInt32Array(36, 35, 37), PackedInt32Array(37, 35, 38), PackedInt32Array(40, 39, 35), PackedInt32Array(35, 39, 41), PackedInt32Array(35, 41, 38), PackedInt32Array(42, 25, 39), PackedInt32Array(39, 25, 41), PackedInt32Array(41, 25, 32), PackedInt32Array(45, 44, 43), PackedInt32Array(48, 47, 46), PackedInt32Array(49, 37, 50), PackedInt32Array(50, 37, 51), PackedInt32Array(50, 51, 48), PackedInt32Array(52, 50, 53), PackedInt32Array(53, 50, 48), PackedInt32Array(53, 48, 46), PackedInt32Array(56, 55, 54), PackedInt32Array(58, 57, 56), PackedInt32Array(61, 60, 59), PackedInt32Array(54, 63, 62), PackedInt32Array(65, 64, 66), PackedInt32Array(66, 64, 67), PackedInt32Array(69, 68, 58), PackedInt32Array(72, 71, 69), PackedInt32Array(69, 71, 70), PackedInt32Array(62, 67, 72), PackedInt32Array(72, 67, 73), PackedInt32Array(73, 67, 43), PackedInt32Array(43, 67, 74), PackedInt32Array(77, 76, 75), PackedInt32Array(80, 79, 78), PackedInt32Array(73, 81, 72), PackedInt32Array(56, 54, 62), PackedInt32Array(73, 82, 81), PackedInt32Array(83, 78, 84), PackedInt32Array(85, 66, 62), PackedInt32Array(58, 56, 69), PackedInt32Array(69, 56, 72), PackedInt32Array(72, 56, 62), PackedInt32Array(67, 86, 77), PackedInt32Array(88, 87, 89), PackedInt32Array(89, 87, 80), PackedInt32Array(19, 20, 90), PackedInt32Array(72, 81, 91), PackedInt32Array(92, 73, 93), PackedInt32Array(93, 73, 83), PackedInt32Array(89, 80, 11), PackedInt32Array(11, 80, 59), PackedInt32Array(59, 80, 61), PackedInt32Array(45, 43, 94), PackedInt32Array(94, 43, 74), PackedInt32Array(11, 59, 26), PackedInt32Array(78, 83, 80), PackedInt32Array(80, 83, 61), PackedInt32Array(61, 83, 43), PackedInt32Array(43, 83, 73), PackedInt32Array(51, 37, 38), PackedInt32Array(77, 75, 67), PackedInt32Array(67, 75, 53), PackedInt32Array(67, 53, 46), PackedInt32Array(67, 46, 74), PackedInt32Array(75, 96, 53), PackedInt32Array(53, 96, 95), PackedInt32Array(90, 45, 19), PackedInt32Array(19, 45, 94), PackedInt32Array(62, 66, 67)]
++cell_size = 0.18
++cell_height = 0.12
++agent_height = 1.56
++agent_radius = 0.36
++agent_max_climb = 0.0
++region_min_size = 1.0
++region_merge_size = 1.0
++edge_max_error = 0.75
++detail_sample_distance = 3.0
++detail_sample_max_error = 0.9
+--- a/game/project.godot
++++ b/game/project.godot
+@@ -2,7 +2,7 @@
+ [application]
+ config/name="Newen Survival 3D"
+ config/icon="res://bandada_192.png"
+-config/version="0.6.3"
++config/version="0.6.5"
+ run/main_scene="res://Main.tscn"
+ [display]
+ window/size/viewport_width=1152
