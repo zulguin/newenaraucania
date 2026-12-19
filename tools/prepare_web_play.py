@@ -179,6 +179,6 @@ if size > 950_000_000:
 if size < 845_000_000:
     from newen_3d_preview import install
     if install(out):
-        print("Prueba web 3D 0.5.7 disponible en /prueba-3d/")
+        print("Prueba web 3D disponible en /prueba-3d/")
 print("Website ready:", a.tag, len(files), "game files,", size, "bytes")
 

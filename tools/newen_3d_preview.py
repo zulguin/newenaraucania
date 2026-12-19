@@ -6,6 +6,7 @@ from urllib.request import urlopen
 from urllib.error import URLError
 from zipfile import ZipFile, BadZipFile
 import shutil
+import subprocess
 
 COMMIT = "708b8305c3128675b42b09c4c1f010ba2bdfc562"
 ROOT = f"https://raw.githubusercontent.com/zulguin/newenaraucania/{COMMIT}/paquetes/0.5.7"
@@ -53,7 +54,58 @@ def extract(archive: Path, output: Path):
                 shutil.copyfileobj(src, dst)
     (output / "index.html").write_text(PAGE, encoding="utf-8")
 
-def install(site_root: Path, archive: Path | None = None):
+DELTA_URL = 'https://raw.githubusercontent.com/zulguin/newenaraucania/ba3022e38f7bc05734ad581b4cbb05ac9d2a1e9d/paquetes/0.6.1/Newen_061_Web_Delta.zip'
+DELTA_BYTES = 546180
+DELTA_SHA = 'a72344c7be8745214c9cf15ca299394605b4efab3a2250e23970d47486b305a0'
+BASE_PCK_SHA = '95b20c406022e213e224f7f1725ba976130d14c3833a3322468b1d1a9e54e50b'
+FINAL_SHA = {'CREDITOS_Inicio_CJK.txt': '7accb4e5312d051d2e04cc561b1b2008d7fb765b30b07eccd957a705998e1025', 'Controles.txt': 'b673f6891afa780273e1e51eaa31c1de324db9b85a6ad2d0676cbb7d6bf1089f', 'Godot-COPYRIGHT.txt': '6acd88cfabbcdca0e435cb90b2f90145e06bdd84231b63a420a9ee3585f1a07a', 'Godot-LICENSE.txt': 'b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80', 'Licencia_CJK.txt': '849f4ea9c214fa4ac3593b770c699f387534b11ce671264c1b10d85bdcb5997b', 'License-UBC.txt': '0f4beaf0fe360a7732e58bbe3dbf60a2422367fbea60cb9ea4add968f383268e', 'index.apple-touch-icon.png': '3d4dafa944ab7779a70d73722537d98659c7550450b7309b92775690d9411cd7', 'index.audio.position.worklet.js': '9563a71ccf01e408b2ca37f5a0c9945a49f03c24971c3c7b88bc0c8f047a74a9', 'index.audio.worklet.js': '5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3', 'index.html': '15f758f6ee8c8510097ae99318f90275fc075103938b33a22d6160c6425f431a', 'index.icon.png': '3d5207b82e091ac9d867061810972061cf08625ef94d503ff98a28df245025a9', 'index.js': 'c430d0e8fbfdbb756b1809ef7b5bb5a3131325ed100bd23c8ff9f353129bbd16', 'index.pck': 'a990e0b99ad018f679465c594092ba48d8743c8e15e1f961faca91bb8074821d', 'index.png': '3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e', 'index.wasm': 'ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0'}
+DELTA_FILES = frozenset(("index.pck.zst", "index.html", "CREDITOS_Inicio_CJK.txt",
+                          "Controles.txt", "Godot-COPYRIGHT.txt", "Godot-LICENSE.txt", "License-UBC.txt"))
+PAGE_061 = PAGE.replace("0.5.7", "0.6.1").replace(
+    "Incluye las alas de Cuervo y Vendaval, guardado por héroe, los inicios en siete idiomas y las transformaciones de Cai Cai y Ten-Ten.",
+    "Incluye el nuevo inicio, las cortes y diez mazmorras europeas ambientadas, y los modelos 3D del rey, la reina y Victoria basados en los originales."
+).replace(
+    "En celular, gira a horizontal.", "Las partidas clásicas no se importan desde el navegador. En celular, gira a horizontal."
+)
+
+def verify(path: Path, expected: str):
+    h = sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1048576), b""):
+            h.update(block)
+    if h.hexdigest() != expected:
+        raise ValueError("Newen preview checksum mismatch: " + path.name)
+
+def upgrade(output: Path, temp: Path, delta: Path | None = None):
+    base = output / "jugar"
+    verify(base / "index.pck", BASE_PCK_SHA)
+    if delta is None:
+        delta = temp / "delta.zip"
+        with urlopen(DELTA_URL, timeout=22) as response:
+            blob = response.read(DELTA_BYTES + 1)
+        if len(blob) != DELTA_BYTES:
+            raise ValueError("Longitud inesperada del paquete 0.6.1")
+        delta.write_bytes(blob)
+    verify(delta, DELTA_SHA)
+    with ZipFile(delta) as z:
+        names = z.namelist()
+        if set(names) != DELTA_FILES or len(names) != len(DELTA_FILES):
+            raise ValueError("Archivos no válidos en paquete 0.6.1")
+        if sum(i.file_size for i in z.infolist()) > 1000000:
+            raise ValueError("Paquete de revisión 3D demasiado grande")
+        for n in names:
+            (temp / n).write_bytes(z.read(n))
+    subprocess.run(["zstd","-d","-q","-f","--memory=256MB",
+                    "--patch-from=" + str(base / "index.pck"), str(temp / "index.pck.zst"),
+                    "-o", str(temp / "index.pck")], check=True, timeout=30)
+    fresh = set(DELTA_FILES) - {"index.pck.zst"} | {"index.pck"}
+    for name, expected in FINAL_SHA.items():
+        verify((temp if name in fresh else base) / name, expected)
+    for name in fresh:
+        (temp / name).replace(base / name)
+    (output / "index.html").write_text(PAGE_061, encoding="utf-8")
+
+def install(site_root: Path, archive: Path | None = None, delta: Path | None = None):
     output = site_root / "prueba-3d"
     if output.exists():
         return False
@@ -64,6 +116,10 @@ def install(site_root: Path, archive: Path | None = None):
                 archive = cache / "web.zip"
                 collect(archive)
             extract(archive, cache / "staged")
+            try:
+                upgrade(cache / "staged", cache, delta)
+            except (URLError, TimeoutError, OSError, ValueError, BadZipFile, subprocess.SubprocessError) as error:
+                print("::warning::Newen 3D 0.6.1 no actualizado; se conserva la prueba 0.5.7:", error)
             (cache / "staged").rename(output)
     except (URLError, TimeoutError, OSError, ValueError, BadZipFile) as error:
         print("::warning::Newen 3D preview not refreshed; stable /juego/ unaffected:", error)

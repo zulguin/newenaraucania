@@ -7,6 +7,7 @@ on:
       - 'modo-25d-combate/**'
       - 'modo-25d-hud/**'
       - 'tools/prepare_web_play.py'
+      - 'tools/newen_3d_preview.py'
       - 'tools/newen_current_web.py'
       - 'tools/resolve_web_release.py'
       - 'tools/test_resolve_web_release.py'
