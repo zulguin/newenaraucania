@@ -31,7 +31,14 @@ with zipfile.ZipFile(old) as z,zipfile.ZipFile(new) as w:
     assert json.loads(before)==json.loads(after)==capconf
     assert json.loads(z.read('assets/capacitor.plugins.json'))==json.loads(w.read('assets/capacitor.plugins.json'))
     expected={'assets/public/'+x.name:x.read_bytes() for x in web.iterdir()}
-    assert set(expected)=={n for n in w.namelist() if n.startswith('assets/public/') and not n.endswith('/')}
+    listed={n for n in w.namelist() if n.startswith('assets/public/') and not n.endswith('/')}
+    # Capacitor sync emits two empty JavaScript shims; the verified official
+    # 378 used both. They are not a second game runtime or export payload.
+    for stub in ('assets/public/cordova.js','assets/public/cordova_plugins.js'):
+        if stub in listed:
+            assert z.read(stub)==w.read(stub)==b'',stub
+            listed.remove(stub)
+    assert set(expected)==listed, sorted(set(expected)^listed)
     for n,raw in expected.items():assert w.read(n)==raw,n
     assert {'assets/public/index.wasm','assets/public/index.pck','assets/public/newen-classic-upgrade.js'}.issubset(expected)
     assert 'assets/public/nuevo-aviso-android.js' not in w.namelist()
