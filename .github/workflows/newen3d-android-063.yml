@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: newen3d-android-063
+  group: newen3d-android-063-final
   cancel-in-progress: false
 jobs:
   build:
@@ -26,10 +26,10 @@ jobs:
       - name: Reconstruct exact 0.6.3 Android source from frozen public overlay
         run: |
           set -euo pipefail
-          base=https://raw.githubusercontent.com/zulguin/newenaraucania/da3ef060529a9d09b9c0419c4ea3a83a6ab0e17b/qa-063
+          base=https://raw.githubusercontent.com/zulguin/newenaraucania/6b518cfcbebfc9f4ec47a506aaafdf5a808b5289/qa-063
           curl -fsSL --retry 3 "$base/reconstruir.py" -o reconstruir.py
           curl -fsSL --retry 3 "$base/Newen_063_Source_Overlay.zip" -o source.zip
-          python3 reconstruir.py unpack source.zip game --sha 462ccd449b1d5e4f880ed092dbded6e4e822bb340a0410500541663ed302abfb
+          python3 reconstruir.py unpack source.zip game --sha 2597f3e6867eb0be7d6b7a258d7ca67a39d25a444f3a0be9bdbfbd3803d2d136
           grep -Fx 'config/version="0.6.3"' game/project.godot
       - name: Compile and verify separate Android QA packages
         id: compiled
@@ -65,7 +65,9 @@ jobs:
           name: Newen-3D-0.6.3-Android-QA-No-Actualizable
           path: build-files
       - name: Install, create disposable emulator save and resume
-        run: bash qa-android/emulator.sh
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          bash qa-android/emulator.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
