@@ -1,0 +1,7 @@
+CADENA_PASS|12|Villa de Castilla|20 cruces
+CADENA_PASS|14|Villa de la Corona|20 cruces
+CADENA_PASS|16|Villa del Lirio|16 cruces
+CADENA_PASS|18|Puerto del Molino|16 cruces
+CADENA_PASS|20|Villa del Olivo|8 cruces
+EUROPA_QA 272 total zones; decoration: { "subsoil-4": 17, "marcha-aljibe": 7, "marcha-ciudadela": 9, "templo-rosa-alba": 8, "castillo-corona": 12, "europe-velos": 10, "europe-fosas": 8, "europe-caceria": 12, "marcha-bosque-ecos": 12, "marcha-vigilia-bruma": 12 }
+CORTE_PASS Castilla y NPCs de mazmorra
