@@ -1,0 +1,125 @@
+--- a/game/ViluFormas.gd
++++ b/game/ViluFormas.gd
+@@ -1,6 +1,7 @@
+ extends RefCounted
+ const Human=preload("res://Actor.gd")
+ const Serpent=preload("res://Serpent.gd")
++const Plumas=preload("res://PlumasVilu.gd")
+ 
+ static func supports(species:String)->bool:
+  return species in ["caicai","tenten"]
+@@ -22,9 +23,8 @@
+  gear.mats.hair.albedo_color=dark
+  # Each attachment is keyed to the actor's moving skeleton.
+  for side in [-1.,1.]:
++  Plumas.crown(gear,side,aquatic)
+   for j in 3:
+-   var a=.083+j*.040
+-   gear.orb("Head",Vector3(side*a,1.692+j*.049,-.062-j*.052),Vector3(.021,.133,.026),gear.mats.edge,Vector3(-.71,0.,-side*(.35+j*.14)))
+    gear.orb("Head",Vector3(side*(.06+j*.021),1.57-j*.15,-.115-j*.058),Vector3(.074,.227,.061),gear.mats.hair,Vector3(-.39,0.,side*.25))
+    gear.orb("spine_03",Vector3(side*(.205+j*.022),1.26+j*.055,.082-j*.048),Vector3(.072,.116,.036),gemstone,Vector3(.09,0.,-side*.45))
+  gear.orb("Head",Vector3(0.,1.697,.092),Vector3(.044,.066,.021),gemstone)
+@@ -37,6 +37,8 @@
+  form.name="FormaSerpiente"
+  enemy.node.add_child(form)
+  form.build(enemy.name_id)
++ if enemy.name_id=="caicai":
++  for side in [-1.,1.]:Plumas.fin(form.chain[2],side)
+  form.rotation.y=-PI/2
+  form.scale=Vector3.ONE*1.43
+  form.motion(t,false)
+--- a/game/project.godot
++++ b/game/project.godot
+@@ -2,7 +2,7 @@
+ [application]
+ config/name="Newen Survival 3D"
+ config/icon="res://bandada_192.png"
+-config/version="0.5.5"
++config/version="0.5.6"
+ run/main_scene="res://Main.tscn"
+ [display]
+ window/size/viewport_width=1152
+--- a/game/export_presets.cfg
++++ b/game/export_presets.cfg
+@@ -29,8 +29,8 @@
+ export_path=""
+ [preset.2.options]
+ package/unique_name="cl.newen.survival.tresd.prueba"
+-version/name="0.5.5"
+-version/code=16
++version/name="0.5.6"
++version/code=17
+ package/name="Newen Survival 3D"
+ architectures/arm64-v8a=true
+ architectures/armeabi-v7a=false
+--- /dev/null
++++ b/game/PlumasVilu.gd
+@@ -0,0 +1,68 @@
++extends RefCounted
++## Small folded 3D vanes, batched into one mesh per fan.
++const OPEN=[.12,.57,.96,1.,.88,.60,.34,.03]
++static func vertex(st:SurfaceTool,p:Vector3,c:Color):
++ st.set_color(c)
++ st.add_vertex(p)
++
++static func patch(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,d:Vector3,tone:Color):
++ for p in [a,b,c,b,d,c]:vertex(st,p,tone)
++
++static func feather(st:SurfaceTool,base:Vector3,tip:Vector3,width:float,sweep:Vector3,view:Vector3,ink:Color,bright:Color):
++ var side:Vector3=(tip-base).normalized().cross(view).normalized()
++ var steps:=OPEN.size()
++ for j in steps-1:
++  var t:=float(j)/(steps-1)
++  var u:=float(j+1)/(steps-1)
++  var p:=base.lerp(tip,t)+sweep*sin(t*PI)
++  var q:=base.lerp(tip,u)+sweep*sin(u*PI)
++  var v:=width*float(OPEN[j])
++  var w:=width*float(OPEN[j+1])
++  # A raised spine and staggered bands make the separate vanes readable at a distance.
++  var ridge:=view*width*.16
++  var color:=ink.lerp(bright,.14+t*.47).lightened(.08 if j%2==0 else 0.)
++  patch(st,p-side*v,p+ridge,q-side*w,q+ridge,color.darkened(.22))
++  patch(st,p+ridge,p+side*v*.78,q+ridge,q+side*w*.78,color.lightened(.13))
++  var p_rachis:=p+ridge+view*.002
++  var q_rachis:=q+ridge+view*.002
++  var h:=width*(1.1-t)*.084
++  patch(st,p_rachis-side*h,p_rachis+side*h,q_rachis-side*h,q_rachis+side*h,bright.lerp(color,t*.4))
++  if j in [2,3,4,5]:
++   var start:=p_rachis.lerp(q_rachis,.24)
++   var wisp:=width*.037
++   var edge:=q+side*w*.63+view*.002
++   patch(st,start-side*wisp,start+side*wisp,edge,edge+side*wisp,color.lightened(.25))
++
++static func material()->StandardMaterial3D:
++ var m:=StandardMaterial3D.new()
++ m.vertex_color_use_as_albedo=true
++ m.cull_mode=BaseMaterial3D.CULL_DISABLED
++ m.roughness=.74
++ return m
++
++static func crown(gear,side:float,water:bool):
++ var st:=SurfaceTool.new()
++ st.begin(Mesh.PRIMITIVE_TRIANGLES)
++ var ink:=Color("214a5e") if water else Color("593327")
++ var bright:=Color("c9f4ec") if water else Color("f9d198")
++ for j in 4:
++  feather(st,Vector3(side*(.075+j*.024),1.71,-.075-j*.027),Vector3(side*(.18+j*.055),2.06-j*.09,-.22-j*.067),.033+j*.004,Vector3(side*.024,.037,0),Vector3.FORWARD,ink,bright)
++ st.generate_normals()
++ var fan:MeshInstance3D=gear.place("Head",st.commit(),Vector3.ZERO,material())
++ fan.name="PenachoVilú"
++
++static func fin(root:Node3D,side:float):
++ var st:=SurfaceTool.new()
++ st.begin(Mesh.PRIMITIVE_TRIANGLES)
++ for j in range(7,-1,-1):
++  var ink:=Color("156878").lerp(Color("24654c"),float(j)/8.)
++  var bright:=Color("b0f2ce") if j%2==0 else Color("79dccc")
++  feather(st,Vector3(-.06-j*.058,.12+j*.012,side*(.43+j*.005)),Vector3(-.63-j*.181,.95-j*.16,side*(1.60-j*.077)),.136-.006*j,Vector3(-.095,.17,side*.095),Vector3.UP,ink,bright)
++ for j in 5:
++  feather(st,Vector3(-.07-j*.075,.18,side*.44),Vector3(-.39-j*.19,.57-j*.054,side*(.98-j*.047)),.095,Vector3(-.05,.08,side*.06),Vector3.UP,Color("1d4763"),Color("82dcbd"))
++ st.generate_normals()
++ var fan:=MeshInstance3D.new()
++ fan.name="AlaPlumadaIzquierda" if side<0 else "AlaPlumadaDerecha"
++ fan.mesh=st.commit()
++ fan.material_override=material()
++ root.add_child(fan)
