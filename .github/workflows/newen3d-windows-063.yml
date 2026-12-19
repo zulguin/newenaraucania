@@ -17,7 +17,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          python qa-063/reconstruir.py unpack qa-063/Newen_063_Source_Overlay.zip game --sha 462ccd449b1d5e4f880ed092dbded6e4e822bb340a0410500541663ed302abfb
+          python qa-063/reconstruir.py unpack qa-063/Newen_063_Source_Overlay.zip game --sha 2597f3e6867eb0be7d6b7a258d7ca67a39d25a444f3a0be9bdbfbd3803d2d136
           if ($LASTEXITCODE) { throw "Fuente inválida" }
       - name: Descargar motor y plantilla oficial verificados
         shell: pwsh
