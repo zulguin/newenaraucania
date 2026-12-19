@@ -12,7 +12,7 @@
 ## Está en el juego; falta prueba completa o equivalencia
 
 - **Mapas y cortes:** catálogo de 6 mapas de superficie, 20 mazmorras y 6 subsuelos. Diez mapas europeos tienen ambientación 3D. Cinco cortes tienen rey y reina; Castilla tiene a Victoria. La cifra del catálogo no implica recorrido ni modelo único por cada jefe.
-- **Monturas y equipo:** hay 39 monturas cargables, ranuras de equipo y capas/alas. Falta probar montaje, desmontaje, poderes, colisiones y siluetas de cada una, y comparar las armas, armaduras, títulos y skins de la clásica.
+- **Monturas y equipo:** hay 39 monturas cargables, ranuras de equipo y capas/alas. Las 39 pasaron entrar/salir de montura y anclaje de jinete con Cacu y Español, en pruebas de Godot sin pantalla. Falta probar combate montado, colisiones en recorrido y siluetas de cada una, y comparar las armas, armaduras, títulos y skins de la clásica.
 - **Idiomas:** siete opciones para el inicio y la interfaz inicial. No está comprobada la traducción completa de toda la campaña, objetos y avisos.
 
 ## Bloqueos antes de sustituir la clásica
