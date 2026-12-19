@@ -1,0 +1,214 @@
+--- a/game/Actor.gd
++++ b/game/Actor.gd
+@@ -1,4 +1,5 @@
+ extends Node3D
++const AlasSkin=preload("res://AlasSkin.gd")
+ const BASE=[preload("res://assets/Q_Male_Low.glb"),preload("res://assets/Q_Female_Low.glb")]
+ var body
+ var rig
+@@ -212,9 +213,7 @@
+    var a=TAU*i/10
+    gear.orb(back,Vector3(.34*cos(a),1.64+.34*sin(a),-.295),Vector3(.041,.113,.036),edge if i%2 else trim,Vector3(0,0,a-PI/2))
+  elif outfit==5:
+-  for side in [-1,1]:
+-   for i in 7:
+-    wings.append(gear.orb(back,Vector3(side*(.24+i*.06),1.27+.04*i,-.28),Vector3(.05,.38+.03*i,.05),m.dark if i%2 else trim,Vector3(-.37,0,-side*.76)))
++  for side in [-1.,1.]:wings.append(AlasSkin.build(gear,side,outfit))
+  elif outfit==6:
+   for side in [-1,1]:
+    for j in 4:
+@@ -230,8 +229,7 @@
+      gear.orb(back,Vector3(sign_*(.22+.042*j),1.46-.022*j,-.10),Vector3(.052,.16-.018*j,.08),flare if j==1 else m.dark,Vector3(-.66,0,-sign_*.46))
+     gear.orb("Head",Vector3(.17*sign_,1.86,-.04),Vector3(.034,.23,.049),trim,Vector3(-.39,0,-sign_*.4))
+    elif outfit==8:
+-    for j in 6:
+-     wings.append(gear.orb(back,Vector3(sign_*(.23+.067*j),1.30+.065*j,-.30),Vector3(.033,.39-.025*j,.044),flare if j%3==0 else m.linen,Vector3(-.39,0,-sign_*1.03)))
++    wings.append(AlasSkin.build(gear,float(sign_),outfit))
+    else:
+     for j in 6:
+      var theta=j*PI/6
+--- a/game/project.godot
++++ b/game/project.godot
+@@ -2,7 +2,7 @@
+ [application]
+ config/name="Newen Survival 3D"
+ config/icon="res://bandada_192.png"
+-config/version="0.5.5"
++config/version="0.5.7"
+ run/main_scene="res://Main.tscn"
+ [display]
+ window/size/viewport_width=1152
+--- a/game/export_presets.cfg
++++ b/game/export_presets.cfg
+@@ -29,8 +29,8 @@
+ export_path=""
+ [preset.2.options]
+ package/unique_name="cl.newen.survival.tresd.prueba"
+-version/name="0.5.5"
+-version/code=16
++version/name="0.5.7"
++version/code=18
+ package/name="Newen Survival 3D"
+ architectures/arm64-v8a=true
+ architectures/armeabi-v7a=false
+--- /dev/null
++++ b/game/AlasSkin.gd
+@@ -0,0 +1,59 @@
++extends RefCounted
++## Accesorio cosmético de dos mallas móviles, una por ala.
++const PROFILE=[.24,.74,.97,1.,.94,.78,.49,.035]
++static func quad(st:SurfaceTool,a:Vector3,b:Vector3,c:Vector3,d:Vector3,color:Color):
++ for p in [a,b,c,b,d,c]:
++  st.set_color(color)
++  st.add_vertex(p)
++
++static func feather(st:SurfaceTool,base:Vector3,end:Vector3,width:float,curve:Vector3,root:Color,tip:Color,line:Color):
++ var across:Vector3=Vector3(-(end-base).y,(end-base).x,0.).normalized()
++ var outward:=Vector3.BACK
++ for i in range(PROFILE.size()-1):
++  var t:=float(i)/(PROFILE.size()-1)
++  var u:=float(i+1)/(PROFILE.size()-1)
++  var p:=base.lerp(end,t)+curve*sin(t*PI)
++  var q:=base.lerp(end,u)+curve*sin(u*PI)
++  var v:=across*(width*float(PROFILE[i]))
++  var w:=across*(width*float(PROFILE[i+1]))
++  var spine:=outward*width*.38
++  var color:=root.lerp(tip,smoothstep(.23,1.,t)).lightened(.05 if i%2==0 else 0.)
++  quad(st,p-v,p+spine,q-w,q+spine,color.darkened(.19))
++  quad(st,p+spine,p+v*.87,q+spine,q+w*.87,color.lightened(.18))
++  var a:=p+spine+outward*.002
++  var b:=q+spine+outward*.002
++  var thin:=across*width*.075*(1.-t*.72)
++  quad(st,a-thin,a+thin,b-thin,b+thin,line.lerp(color,.22+t*.55))
++  if i in [2,3,4,5]:
++   var corner:=q+w*.65+outward*.011
++   quad(st,a+thin,a+thin*1.5,corner,corner+thin*.63,color.lightened(.25))
++   var far:=q-w*.68+outward*.011
++   quad(st,a-thin*1.4,a-thin,far-thin*.6,far,color.lightened(.18))
++
++static func build(gear,side:float,outfit:int)->MeshInstance3D:
++ var raven:=outfit==5
++ var deep:=Color("241739") if raven else Color("123f42")
++ var mid:=Color("513776") if raven else Color("167b68")
++ var light:=Color("cb9af6") if raven else Color("9ff5be")
++ var shaft:=Color("b396e0") if raven else Color("76dfac")
++ var st:=SurfaceTool.new()
++ st.begin(Mesh.PRIMITIVE_TRIANGLES)
++ # Lay the eight flight feathers, then nest the smaller coverts over their roots.
++ for i in range(7,-1,-1):
++  var base:=Vector3(side*(.16+i*.035),.065-i*.043,.03+i*.009)
++  var tip:=Vector3(side*(.96-i*.068),.39-i*.125,.10+i*.022)
++  feather(st,base,tip,.064+(i%2)*.009,Vector3(side*.019,.041,.037),deep.lerp(mid,.12+i*.055),light.darkened(.30 if i%2 else .15),shaft)
++ for i in range(7,-1,-1):
++  var base:=Vector3(side*(.06+i*.027),.086-i*.03,.101+i*.007)
++  var tip:=Vector3(side*(.61-i*.039),.23-i*.077,.144+i*.018)
++  feather(st,base,tip,.061,Vector3(side*.025,.041,.024),mid.darkened(.18),light.darkened(.05 if i%2 else .15),shaft)
++ for i in range(4,-1,-1):
++  feather(st,Vector3(side*(.032+i*.016),.04-i*.031,.177),Vector3(side*(.28-i*.018),.13-i*.076,.204+i*.012),.049,Vector3(side*.014,.013,.014),deep.lightened(.18),mid.lightened(.23),shaft)
++ st.generate_normals()
++ var mat:=StandardMaterial3D.new()
++ mat.vertex_color_use_as_albedo=true
++ mat.cull_mode=BaseMaterial3D.CULL_DISABLED
++ mat.roughness=.83
++ var fan:MeshInstance3D=gear.place("spine_03",st.commit(),Vector3(side*.12,1.37,-.297),mat)
++ fan.name="AlaSkinIzquierda" if side<0 else "AlaSkinDerecha"
++ return fan
+--- /dev/null
++++ b/tools/alas_cosmeticas.gd
+@@ -0,0 +1,96 @@
++extends SceneTree
++const Actor=preload("res://Actor.gd")
++func _initialize():call_deferred("run")
++func need(ok:bool,label:String):
++ if not ok:
++  push_error(label)
++  OS.kill(OS.get_process_id())
++func run():
++ if not OS.get_environment("XDG_DATA_HOME").begins_with("/tmp/newen-skin."):quit(3);return
++ var photo=OS.get_environment("NEWEN_SKIN_FOTO")
++ if not photo.is_empty():
++  await capture(photo)
++  quit()
++  return
++ var g=load("res://Main.tscn").instantiate()
++ root.add_child(g)
++ await process_frame
++ g.hud.press("age0")
++ g.hud.identity()
++ g.hud.entry.text="AlasPrueba"
++ g.hud.press("begin")
++ g.s.kills=12
++ var hp=g.maxhp()
++ var base=g.hero
++ need(base.wings.is_empty(),"el equipo base no gana alas por defecto")
++ for it in [5,8,0]:
++  g.hud.press("skin"+str(it))
++  need(g.hero.wings.size()==(0 if it==0 else 2) and g.maxhp()==hp and g.s.gear==1,"equipar como cosmético "+str(it))
++ for j in 22:
++  for outfit in [5,8]:
++   var actor=Actor.new()
++   root.add_child(actor)
++   actor.build(j,"bastón",outfit)
++   need(actor.wings.size()==2,"dos alas por skin "+str(j))
++   for mesh in actor.wings:
++    need(mesh.mesh.get_faces().size()>200 and mesh.get_parent()==actor.gear.nodes["spine_03"],"plumas en la espalda del rig")
++   var origin:float=actor.wings[0].rotation.x
++   actor.tick(.23,true,false)
++   need(not is_equal_approx(origin,actor.wings[0].rotation.x),"ala animada al caminar")
++   actor.strike()
++   actor.tick(.09,false,true)
++   need(actor.action>0. and actor.wings[1].global_position.is_finite(),"rig sigue válido en ataque montado")
++   actor.free()
++  await process_frame
++ var before=g.s.gear
++ g.hud.press("skin8")
++ g.save()
++ g.queue_free()
++ await process_frame
++ g=load("res://Main.tscn").instantiate()
++ root.add_child(g)
++ await process_frame
++ need(g.s.skin==8 and g.s.gear==before and g.hero.wings.size()==2 and g.maxhp()==hp,"skin persiste sin cambiar defensa")
++ print("ALAS_PASS 22 héroes x 2 skins; equipo base, animación y guardado")
++ quit()
++func capture(photo:String):
++ var stage=Node3D.new()
++ root.add_child(stage)
++ var env=WorldEnvironment.new()
++ env.environment=Environment.new()
++ env.environment.background_mode=Environment.BG_COLOR
++ env.environment.background_color=Color("1e2631")
++ env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
++ env.environment.ambient_light_color=Color("e0e6eb")
++ env.environment.ambient_light_energy=.70
++ stage.add_child(env)
++ var light=DirectionalLight3D.new()
++ stage.add_child(light)
++ light.rotation_degrees=Vector3(-38,42,0)
++ light.light_energy=1.0
++ var ground=MeshInstance3D.new()
++ ground.mesh=PlaneMesh.new()
++ ground.mesh.size=Vector2(20,20)
++ var neutral=StandardMaterial3D.new()
++ neutral.albedo_color=Color("344451")
++ ground.material_override=neutral
++ stage.add_child(ground)
++ for j in 2:
++  var actor=Actor.new()
++  stage.add_child(actor)
++  actor.position=Vector3(-1.30+j*2.60,0,0)
++  actor.rotation.y=(-.42 if j==0 else .38)
++  actor.build(8+j,"bastón",[5,8][j],false)
++  actor.tick(.2,false,false)
++ var c=Camera3D.new()
++ stage.add_child(c)
++ c.projection=Camera3D.PROJECTION_ORTHOGONAL
++ c.size=3.25
++ c.position=Vector3(0,2.95,-6.1)
++ c.look_at(Vector3(0,1.14,0))
++ c.make_current()
++ await process_frame
++ await RenderingServer.frame_post_draw
++ var im=root.get_texture().get_image()
++ need(im.save_jpg(photo,.94)==OK,"captura")
++ stage.free()
