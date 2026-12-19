@@ -50,16 +50,18 @@ async function wait(eval_,expr,max=45){
    // through the exact immutable APK's original .378 starter, not hand authored.
    // Seed only this disposable emulator verified by the outer script.
    const originalUiFixture={"newen25d-entry-v1":"{\"hero\":\"b_h\",\"music\":true,\"nickname\":\"Prueba migración\"}","newen-25d-rutas-eventos-20261208-v1":"{\"level\":1,\"xp\":0,\"xpWins\":{},\"story\":0,\"chapter\":\"\",\"tickets\":{\"mini\":0,\"boss\":0},\"loot\":{\"arma-inicial-v1:b_h\":{\"id\":\"arma-inicial-v1:b_h\",\"hero\":\"b_h\",\"name\":\"Rama del sendero\",\"family\":\"bastón\",\"kind\":\"arma\",\"slot\":\"weapon\",\"grade\":0,\"damage\":2,\"bound\":true}},\"wins\":{},\"after\":{},\"active\":{},\"lake\":{\"site\":5,\"active\":null,\"nextAt\":0},\"seed\":279949,\"harvest\":{},\"starters\":{},\"millalobo\":{\"step\":0,\"accepted\":false,\"kills\":0,\"shore\":false},\"pendingBackpackLoot\":{},\"bagSlots\":[null,null,null,null,null,null],\"chalo\":{\"encounters\":0,\"wins\":0},\"equipoInicial\":{\"schema\":1,\"hero\":\"b_h\",\"id\":\"arma-inicial-v1:b_h\",\"slots\":{\"weapon\":true,\"armor\":false,\"back\":false,\"skin\":false}}}","newen_characters_v1":"{\"entries\":[{\"id\":\"h_prueba_castilla\"}]}","newen_character_v1_h_prueba_castilla":"{\"P\":{\"newen324Faction\":\"spanish\",\"sex\":\"h\",\"lvl\":7,\"xp\":53,\"cu\":123,\"name\":\"Prueba Castilla\"}}","newen-25d-recuperado-v1/h_prueba_castilla/base":"{\"schema\":1,\"raw\":\"{\\\"P\\\":{\\\"newen324Faction\\\":\\\"spanish\\\",\\\"sex\\\":\\\"h\\\",\\\"lvl\\\":7,\\\"xp\\\":53,\\\"cu\\\":123,\\\"name\\\":\\\"Prueba Castilla\\\"}}\",\"events\":{\"seed\":5729,\"level\":7,\"xp\":53,\"backpackWallet\":{\"gold\":123,\"tonics\":0},\"bagSlots\":[null,null,null,null,null,null],\"loot\":{},\"pendingBackpackLoot\":{},\"harvest\":{},\"classicEconomyVersion\":1,\"wins\":{},\"classicCerberoVersion\":1},\"entry\":{\"hero\":\"spanish_h\",\"music\":true}}","newen-25d-perfil-principal-v1":"h_prueba_castilla","newenaraucania.survival3d.browser-save.v1.f0.h08":"{\"world\":0,\"point\":0,\"hero\":8,\"tree\":[0,0,0,0,0,0,0,0,0],\"mount\":5,\"xp\":475,\"nick\":\"CacuModernQA\",\"coins\":222,\"_newen_web_revision\":1797700000000}"};
-   await wait(eval_,"document.readyState==='complete' && !!document.body && window.Capacitor?.isNativePlatform?.()===true",55);
-   const seed=async()=>await eval_(`(()=>{const r=${JSON.stringify(originalUiFixture)}; if(location.origin!=='https://localhost'||Capacitor.getPlatform()!=='android'||!Capacitor.isNativePlatform())return false;for(const [k,v] of Object.entries(r))localStorage.setItem(k,v);return Object.entries(r).every(([k,v])=>localStorage.getItem(k)===v)})()`);
-   let keysOk=false;
-   try{keysOk=await seed();}catch(e){
-    if(!String(e?.message).includes('Runtime.evaluate timed out'))throw e;
-    console.log('QA: seed reply timed out; retrying only readback to verify whether it executed.');
+   // Use the browser's dedicated storage protocol only for the disposable
+   // emulator seed; it remains bound to the verified native app origin.
+   const storageId={securityOrigin:origin,isLocalStorage:true};
+   const inspect=async()=>Object.fromEntries((await cmd('DOMStorage.getDOMStorageItems',{storageId})).entries);
+   await cmd('DOMStorage.enable',{});
+   for(const [key,value] of Object.entries(originalUiFixture)){
+    try{await cmd('DOMStorage.setDOMStorageItem',{storageId,key,value});}
+    catch(e){if(!String(e?.message).includes('timed out'))throw e;if((await inspect())[key]!==value)throw e;}
    }
-   assert.ok(keysOk===true||keysOk===false);
-   await wait(eval_,`(()=>{const f=${JSON.stringify(originalUiFixture)};return Object.entries(f).every(([k,v])=>localStorage.getItem(k)===v)})()`,65);
-   const original=await eval_(`${JSON.stringify(classic)}.map(k=>localStorage.getItem(k))`);
+   const seeded=await inspect();
+   assert.equal(Object.entries(originalUiFixture).every(([k,v])=>seeded[k]===v),true,'DOMStorage did not verify the exact disposable fixture');
+   const original=classic.map(k=>seeded[k]??null);
    aeq(original,classic.map(k=>digest(originalUiFixture[k])));
    const e=JSON.parse(original[0]),s=JSON.parse(original[1]);
    assert.equal(e.hero,'b_h');assert.equal(s.equipoInicial.hero,'b_h');
