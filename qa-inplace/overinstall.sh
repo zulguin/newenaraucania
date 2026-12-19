@@ -104,7 +104,10 @@ echo "[emulator] overlay install, no uninstall/clear/downgrade"
 droid shell am force-stop "$app"
 timeout -k 10 95 adb -e install -r candidate-DO-NOT-DISTRIBUTE.apk
 start
-node qa-inplace/android-cdp.cjs migrated | tee -a report/UPGRADE-QA.txt
+if ! node qa-inplace/android-cdp.cjs migrated | tee -a report/UPGRADE-QA.txt; then
+  droid exec-out screencap -p > report/04-migration-diagnostic.png || true
+  exit 1
+fi
 droid exec-out screencap -p > report/02-3d-native.png
 droid shell am force-stop "$app"
 start
