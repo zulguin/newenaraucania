@@ -22,7 +22,7 @@ printf 'no\n' | timeout -k 10 45 "$avd" create avd -n newen-upgradeqa -k "$pkg" 
 test -s "$ANDROID_AVD_HOME/newen-upgradeqa.ini"
 "$ANDROID_HOME/emulator/emulator" -accel-check
 timeout 12 adb start-server
-"$ANDROID_HOME/emulator/emulator" -avd newen-upgradeqa -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect > report/emulator-runtime.log 2>&1 &
+"$ANDROID_HOME/emulator/emulator" -avd newen-upgradeqa -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader > report/emulator-runtime.log 2>&1 &
 emu=$!
 trap 'timeout 8 adb logcat -d -t 500 > report/emulator-logcat.txt 2>&1 || true; kill "$emu" 2>/dev/null || true; rm -f qa-baseline.json qa-native-proof.json' EXIT
 echo "[emulator] waiting for isolated emulator boot"
