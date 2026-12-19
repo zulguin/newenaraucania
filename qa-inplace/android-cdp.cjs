@@ -1,6 +1,13 @@
 /* QA only: operates on our disposable emulator's generated test save, never a user's device. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),{createHash}=require('node:crypto');
 const DELAY=t=>new Promise(r=>setTimeout(r,t));
+const diagnostic=new Set();
+const kind=s=>{
+ s=String(s??'');
+ for(const [id,re] of [['wasm',/wasm|webassembly/i],['webgl',/webgl|graphics context|opengl/i],['pck',/\.pck|pack file|failed loading/i],['script',/SCRIPT ERROR|gdscript/i],['quota',/quota|storage/i],['memory',/out of memory|allocation failed/i],['network',/failed to fetch|network|service worker/i]]){
+  if(re.test(s))diagnostic.add(id);
+ }
+};
 const origin='https://localhost';
 const classic=["newen25d-entry-v1","newen-25d-rutas-eventos-20261208-v1","newen_characters_v1","newen_character_v1_h_prueba_castilla","newen-25d-recuperado-v1/h_prueba_castilla/base","newen-25d-perfil-principal-v1","newenaraucania.survival3d.browser-save.v1.f0.h08"];
 const keys={"hero":"newenaraucania.survival3d.browser-save.v1.f1.h12","done":"newenaraucania.survival3d.browser-save.v1.classic378.done.h_prueba_castilla","archive":"newenaraucania.survival3d.browser-save.v1.classic378.archive.","modern":"newenaraucania.survival3d.browser-save.v1.f0.h08"};
@@ -15,7 +22,10 @@ async function connect(){
  const ws=new WebSocket(page.webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',()=>reject(Error('CDP connect')),{once:true})});
  const pending=new Map();let n=0;
- ws.addEventListener('message',ev=>{const x=JSON.parse(ev.data),f=pending.get(x.id);if(f){pending.delete(x.id);f(x)}});
+ ws.addEventListener('message',ev=>{const x=JSON.parse(ev.data),f=pending.get(x.id);if(f){pending.delete(x.id);f(x)}
+ if(x.method==='Runtime.exceptionThrown')kind(x.params?.exceptionDetails?.exception?.description??x.params?.exceptionDetails?.text);
+ if(x.method==='Runtime.consoleAPICalled'&&['error','warning','assert'].includes(x.params?.type))for(const a of x.params.args??[])kind(a.description??a.value);
+});
  const cmd=(method,params)=>new Promise((resolve,reject)=>{
   const id=++n;
   const timer=setTimeout(()=>{pending.delete(id);reject(Error(method+' timed out'))},28000);
@@ -68,6 +78,18 @@ async function wait(eval_,expr,max=45){
    fs.writeFileSync('qa-baseline.json',JSON.stringify({proof:original.map(digest),proofKeys:classic,modern:digest(originalUiFixture[keys.modern]),nick:'Prueba Castilla',sourceHero:'spanish_h',level:7}));
    console.log('PASS: actual .378 native origin seeded with prior UI Cacu, authentic recovery-constructed synthetic Spanish profile, and validated-shape existing 3D Cacu slot.');
   }else{
+   const snap=async label=>{
+    try{
+     const flags=await eval_(`(()=>{const by=(id)=>document.getElementById(id);const vis=(id)=>!!by(id)&&getComputedStyle(by(id)).display!=='none'&&getComputedStyle(by(id)).visibility!=='hidden';const notice=by('status-notice')?.textContent??'';
+      const resource=performance.getEntriesByType('resource').filter(x=>/\\.(wasm|pck|js)$/.test(new URL(x.name).pathname)).map(x=>({file:new URL(x.name).pathname.split('/').pop(),http:x.responseStatus??0,bytes:x.decodedBodySize??0,ms:Math.round(x.duration)})).filter(x=>['index.wasm','index.pck','index.js'].includes(x.file));
+      return {native:window.NewenClassicUpgrade?.is_android_upgrade_shell()===true,readyState:document.readyState,engineDefined:typeof Engine==='function',overlay:!!by('status'),canvas:!!document.querySelector('canvas'),noticeVisible:vis('status-notice'),progressVisible:vis('status-progress'),noticeClassification:[/wasm|webassembly/i,/webgl|graphics context/i,/fetch|network/i,/memory|alloc/i].map(r=>r.test(notice)),progressValue:by('status-progress')?.value??null,progressMax:by('status-progress')?.max??null,hasSpanishSave:!!localStorage.getItem(${JSON.stringify(keys.hero)}),hasReceipt:!!localStorage.getItem(${JSON.stringify(keys.done)}),archiveCount:Object.keys(localStorage).filter(k=>k.startsWith(${JSON.stringify(keys.archive)})).length,hasModernCacu:!!localStorage.getItem(${JSON.stringify(keys.modern)}),resource};})()`);
+     const datum={label,flags,consoleKinds:[...diagnostic]};
+     fs.appendFileSync('report/DIAG.jsonl',JSON.stringify(datum)+'\n');
+     console.log('QA DIAG '+JSON.stringify(datum));
+    }catch {console.log('QA DIAG read-only snapshot unavailable');}
+   };
+   try{await cmd('Runtime.enable',{});}catch{}
+   await snap(action+'-before');
    const proof=JSON.parse(fs.readFileSync('qa-baseline.json','utf8'));
    await wait(eval_,"window.NewenClassicUpgrade?.is_android_upgrade_shell()===true");
    const before=await eval_(`${JSON.stringify(classic)}.map(k=>localStorage.getItem(k))`);
@@ -82,7 +104,10 @@ async function wait(eval_,expr,max=45){
    assert.equal(await eval_("NewenClassicUpgrade.active_id()"),"h_prueba_castilla");
    assert.equal(portable.entries.length,1);
    assert.equal(portable.entries[0].nickname,proof.nick);
-   await wait(eval_,`!!localStorage.getItem(${JSON.stringify(keys.hero)}) && !!localStorage.getItem(${JSON.stringify(keys.done)})`,70);
+   try{
+    await wait(eval_,`!!localStorage.getItem(${JSON.stringify(keys.hero)}) && !!localStorage.getItem(${JSON.stringify(keys.done)})`,70);
+   }catch(e){await snap(action+'-missing-after-wait');throw e;}
+   await snap(action+'-after');
    const result=await eval_(`(()=>({archives:Object.keys(localStorage).filter(k=>k.startsWith(${JSON.stringify(keys.archive)})).length,s:localStorage.getItem(${JSON.stringify(keys.hero)}),processed:localStorage.getItem(${JSON.stringify(keys.done)})}))()`);
    assert.equal(result.archives,1,'exactly one source archive for test character');
    const s=JSON.parse(result.s);
@@ -103,5 +128,5 @@ async function wait(eval_,expr,max=45){
    console.log('PASS: same native origin, untouched classic storage bytes, independent Cacu + Español attested; Español auto-imported as active, existing 3D Cacu unchanged, exactly one archive and receipt.');
   }
  }finally{ws.close()}
-})().catch(e=>{console.error(e);process.exit(1)});
+})().catch(e=>{console.error(String(e?.message??e).split('\n')[0].slice(0,260));process.exit(1)});
 function aeq(v,p){assert.deepEqual(v.map(digest),p,'old classic storage keys changed');}
