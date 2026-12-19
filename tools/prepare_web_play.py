@@ -175,5 +175,10 @@ version_file.write_text(json.dumps(version_data) + "\n", encoding="utf-8")
 size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
 if size > 950_000_000:
     raise SystemExit("Website exceeds safe GitHub Pages size limit")
+# Optional 3D preview: stable /juego/ above stays untouched.
+if size < 845_000_000:
+    from newen_3d_preview import install
+    if install(out):
+        print("Prueba web 3D 0.5.7 disponible en /prueba-3d/")
 print("Website ready:", a.tag, len(files), "game files,", size, "bytes")
 
