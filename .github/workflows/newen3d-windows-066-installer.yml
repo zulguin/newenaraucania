@@ -58,11 +58,11 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           $setup="$PWD/build/Newen_3D_0.6.6_Setup_QA.exe"
-          $dest="$env:RUNNER_TEMP/Newen_066_Isolated_Setup"
+          $dest=Join-Path $env:LOCALAPPDATA "Programs\Newen 3D QA 066"
           $psi=[System.Diagnostics.ProcessStartInfo]::new($setup)
           $psi.UseShellExecute=$false
           $psi.ArgumentList.Add('/S')
-          $psi.ArgumentList.Add("/D=$dest")
+          if (Test-Path $dest) { throw 'La instalación QA debe empezar limpia' }
           $res=[Diagnostics.Process]::Start($psi)
           if (!$res.WaitForExit(50000)) { taskkill.exe /PID $res.Id /T /F; throw 'Instalador no cerró en 50 segundos' }
           $exe="$dest/Newen_3D_0.6.6_Windows_x64.exe"
