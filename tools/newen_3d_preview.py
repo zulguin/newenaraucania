@@ -105,7 +105,45 @@ def upgrade(output: Path, temp: Path, delta: Path | None = None):
         (temp / name).replace(base / name)
     (output / "index.html").write_text(PAGE_061, encoding="utf-8")
 
-def install(site_root: Path, archive: Path | None = None, delta: Path | None = None):
+DELTA_062_URL = 'https://raw.githubusercontent.com/zulguin/newenaraucania/2b13257a9280aefc264603a35548f2157d2024ae/paquetes/0.6.2/Newen_062_Web_Delta.zip'
+DELTA_062_BYTES = 49373
+DELTA_062_SHA = '479f55d5fe00a8eaa66941c5da6f1d9e5e8445478519bd88b714d926c7695875'
+FINAL_062_SHA = {'index.pck': '5d404c96d985f701ed0f64e1f87240ce64d415166b1e27b770225a18ad22ade6', 'index.html': '207b613a615a3d782454e2412b80d0e91c7f469052a569af15a189331b124d90'}
+
+def upgrade_062(output: Path, temp: Path, delta: Path | None = None):
+    base = output / "jugar"
+    verify(base / "index.pck", FINAL_SHA["index.pck"])
+    temp.mkdir()
+    if delta is None:
+        delta = temp / "delta.zip"
+        with urlopen(DELTA_062_URL, timeout=22) as response:
+            data = response.read(DELTA_062_BYTES + 1)
+        if len(data) != DELTA_062_BYTES:
+            raise ValueError("Longitud inesperada del paquete 0.6.2")
+        delta.write_bytes(data)
+    verify(delta, DELTA_062_SHA)
+    with ZipFile(delta) as z:
+        files = {"index.pck.zst", "index.html"}
+        if len(z.namelist()) != 2 or set(z.namelist()) != files:
+            raise ValueError("Archivos no válidos en paquete 0.6.2")
+        if sum(i.file_size for i in z.infolist()) > 120000:
+            raise ValueError("Paquete 0.6.2 demasiado grande")
+        for name in files:
+            (temp / name).write_bytes(z.read(name))
+    subprocess.run(["zstd", "-d", "-q", "-f", "--memory=256MB",
+                    "--patch-from=" + str(base / "index.pck"), str(temp / "index.pck.zst"),
+                    "-o", str(temp / "index.pck")], check=True, timeout=30)
+    for name, expected in FINAL_062_SHA.items():
+        verify(temp / name, expected)
+    for name in FINAL_062_SHA:
+        (temp / name).replace(base / name)
+    page = PAGE_061.replace("0.6.1", "0.6.2").replace(
+        "Las partidas clásicas no se importan desde el navegador.",
+        "Se corrigieron el campo de nombre táctil y los símbolos del mapa. Antes de cerrar o recargar, usa Pausa → Guardar y volver al inicio. Las partidas clásicas no se importan desde el navegador."
+    )
+    (output / "index.html").write_text(page, encoding="utf-8")
+
+def install(site_root: Path, archive: Path | None = None, delta: Path | None = None, delta_062: Path | None = None):
     output = site_root / "prueba-3d"
     if output.exists():
         return False
@@ -120,6 +158,11 @@ def install(site_root: Path, archive: Path | None = None, delta: Path | None = N
                 upgrade(cache / "staged", cache, delta)
             except (URLError, TimeoutError, OSError, ValueError, BadZipFile, subprocess.SubprocessError) as error:
                 print("::warning::Newen 3D 0.6.1 no actualizado; se conserva la prueba 0.5.7:", error)
+            else:
+                try:
+                    upgrade_062(cache / "staged", cache / "062", delta_062)
+                except (URLError, TimeoutError, OSError, ValueError, BadZipFile, subprocess.SubprocessError) as error:
+                    print("::warning::Newen 3D 0.6.2 no actualizado; se conserva la prueba 0.6.1:", error)
             (cache / "staged").rename(output)
     except (URLError, TimeoutError, OSError, ValueError, BadZipFile) as error:
         print("::warning::Newen 3D preview not refreshed; stable /juego/ unaffected:", error)
