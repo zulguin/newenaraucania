@@ -627,6 +627,9 @@ jobs:
           import os
           page=Path('_site/index.html')
           text=page.read_text()
+          if 'href="prueba-3d/jugar/index.html"' in text and Path('_site/prueba-3d/jugar/index.html').is_file():
+              print('La portada ya ofrece la beta 3D. No se añaden enlaces de descarga de la clásica.')
+              raise SystemExit(0)
           anchor='<section id="descargas"'
           tag=os.environ['RELEASE_TAG']
           version=tag.removeprefix('v')
@@ -652,10 +655,16 @@ jobs:
           page.write_text(text[:start]+links+text[start:])
           PY2
           fi
+          target='../modo-25d/'
+          label='Abrir respaldo clásico'
+          if test -f _site/prueba-3d/jugar/index.html && grep -Fq 'href="prueba-3d/jugar/index.html"' _site/index.html; then
+            target='../prueba-3d/'
+            label='Abrir la beta 3D de Newen Survival'
+          fi
           for dir in jugar juego; do
             mkdir -p "_site/$dir"
-            cat > "_site/$dir/index.html" <<'HTML'
-          <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=../modo-25d/"><title>Newen Survival · Jugar</title><p><a href="../modo-25d/">Abrir Newen Survival en 2.5D</a></p></html>
+            cat > "_site/$dir/index.html" <<HTML
+          <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=$target"><title>Newen Survival · Jugar</title><p><a href="$target">$label</a></p></html>
           HTML
           done
           python3 -c 'from pathlib import Path; assert sum(p.stat().st_size for p in Path("_site").rglob("*") if p.is_file())<1_000_000_000'
