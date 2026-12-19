@@ -1,0 +1,25 @@
+name: Newen 3D Android QA runner Ubuntu 24.04
+on:
+  push:
+    branches: [qa/newen3d-android-063-probe]
+    paths: ['.github/workflows/newen3d-android-063-probe24.yml']
+permissions:
+  contents: read
+jobs:
+  platform:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen3d-android-063-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm installed Android tools
+        run: |
+          set -eu
+          java -version
+          echo "sdk:${ANDROID_HOME:-unset}"
+          test -x "${ANDROID_HOME:-/nonexistent}/platform-tools/adb" && echo adb-yes || echo adb-no
+          test -x "${ANDROID_HOME:-/nonexistent}/emulator/emulator" && echo emulator-yes || echo emulator-no
+          test -c /dev/kvm && ls -l /dev/kvm || echo kvm-no
+          ls "${ANDROID_HOME:-/nonexistent}/licenses" || true
+          ls "${ANDROID_HOME:-/nonexistent}/system-images" || true
+          find "${ANDROID_HOME:-/nonexistent}/build-tools" -name apksigner -type f -print || true
+          if [ -x "${ANDROID_HOME:-/nonexistent}/emulator/emulator" ]; then "$ANDROID_HOME/emulator/emulator" -accel-check || true; fi
