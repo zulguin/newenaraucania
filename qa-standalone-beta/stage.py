@@ -20,7 +20,7 @@ init.add_argument("lock",type=Path)
 native=g.add_parser("native")
 native.add_argument("project",type=Path)
 native.add_argument("heritage",type=Path)
-cfg=g.parse_args()
+cfg=p.parse_args()
 project=cfg.project.resolve()
 
 def once(s, regex, value):
