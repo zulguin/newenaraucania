@@ -1,0 +1,67 @@
+name: Publish authorized Newen 3D Android 0.6.3 QA APK
+on:
+  push:
+    branches: [release/newen3d-063-android-qa]
+    paths: ['.github/workflows/newen3d-063-android-qa-release.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: newen3d-063-android-qa-release
+  cancel-in-progress: false
+jobs:
+  qa-apk-only:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/release/newen3d-063-android-qa'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Verify and publish exactly the ARM64 APK to an isolated prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=zulguin/newenaraucania
+          tag=newen-3d-0.6.3-android-qa
+          source=6b518cfcbebfc9f4ec47a506aaafdf5a808b5289
+          run=50532444504
+          artifact=17327229573
+          apk=Newen_3D_0.6.3_QA_ARM64_NO_ACTUALIZABLE.apk
+          digest=9ba97b3f0f6891f6dabd897e905ebba5b263d438a1ce2deb5ff9cda0cc0ee85c
+          latest_before=$(gh api "repos/$repo/releases/latest" --jq .id)
+          classic_before=$(gh api "repos/$repo/releases/tags/v317.18.378" --jq '[.id,.tag_name,.target_commitish,[.assets[]|[.name,.digest]]]')
+          meta=$(gh api "repos/$repo/actions/artifacts/$artifact")
+          jq -e --argjson run "$run" '.workflow_run.id == $run and .name == "Newen-3D-0.6.3-Android-QA-No-Actualizable" and .expired == false' <<< "$meta" >/dev/null
+          mkdir incoming
+          gh run download "$run" --repo "$repo" --name Newen-3D-0.6.3-Android-QA-No-Actualizable --dir incoming
+          test "$(stat -c %s "incoming/$apk")" = 76052709
+          printf '%s  %s\n' "$digest" "incoming/$apk" | sha256sum -c
+          cat > /tmp/newen-qa-notes.txt <<'NOTES'
+          APK independiente de prueba: **Newen Survival 3D 0.6.3, Android ARM64**.
+
+          - Solo para probar; no sustituye Newen clásico .378 ni la alfa 3D .03.
+          - Paquete cl.newen.survival.tresd.qa. Firma de prueba de un solo uso: no es un canal de actualizaciones ni OTA.
+          - No desinstales tus otras versiones ni borres partidas. Las partidas del clásico permanecen en su aplicación.
+          - Artefacto comprobado por identidad, firma de prueba, versión, permisos y SHA-256. Esto no certifica una prueba en tu teléfono.
+          - Origen: compilación de prueba https://github.com/zulguin/newenaraucania/actions/runs/50532444504.
+          NOTES
+          if gh release view "$tag" --repo "$repo" --json assets,isPrerelease,isDraft > existing.json 2> lookup-error.txt; then
+            echo 'Release ya existente. Verificando sin sobrescribir.'
+          else
+            if ! grep -qi 'release not found\|HTTP 404' lookup-error.txt; then cat lookup-error.txt; exit 1; fi
+            gh release create "$tag" "incoming/$apk" --repo "$repo" --target "$source" \
+              --title 'Newen Survival 3D 0.6.3 · Android ARM64 de prueba' \
+              --notes-file /tmp/newen-qa-notes.txt --prerelease --latest=false
+            gh release view "$tag" --repo "$repo" --json assets,isPrerelease,isDraft > existing.json
+          fi
+          jq -e --arg apk "$apk" '.isPrerelease and (.isDraft|not) and (.assets|length)==1 and .assets[0].name==$apk and .assets[0].state=="uploaded" and .assets[0].size==76052709' existing.json >/dev/null
+          release_info=$(gh api "repos/$repo/releases/tags/$tag")
+          jq -e --arg apk "$apk" --arg digest "sha256:$digest" '.prerelease and (.draft|not) and (.assets|length)==1 and .assets[0].name==$apk and .assets[0].digest==$digest' <<< "$release_info" >/dev/null
+          ref=$(gh api "repos/$repo/git/ref/tags/$tag" --jq .object.sha)
+          test "$ref" = "$source"
+          latest_after=$(gh api "repos/$repo/releases/latest" --jq .id)
+          classic_after=$(gh api "repos/$repo/releases/tags/v317.18.378" --jq '[.id,.tag_name,.target_commitish,[.assets[]|[.name,.digest]]]')
+          test "$latest_before" = "$latest_after"
+          test "$classic_before" = "$classic_after"
+          echo "Verified release: https://github.com/$repo/releases/tag/$tag"
+          echo "Direct APK: https://github.com/$repo/releases/download/$tag/$apk"
