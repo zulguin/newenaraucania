@@ -1,0 +1,408 @@
+--- a/game/CorteReal.gd
++++ b/game/CorteReal.gd
+@@ -33,8 +33,8 @@
+  return mesh(root,s,m,p,r)
+ static func oval(root:Node3D,p:Vector3,dim:Vector3,m:Material,r:=Vector3.ZERO):
+  var s:=SphereMesh.new()
+- s.radial_segments=12
+- s.rings=6
++ s.radial_segments=18
++ s.rings=9
+  var n=mesh(root,s,m,p,r)
+  n.scale=dim
+  return n
+@@ -47,7 +47,7 @@
+  var n=mesh(root,c,m,(a+b)*.5)
+  n.quaternion=Quaternion(Vector3.UP,(b-a).normalized())
+  return n
+-static func garment(root:Node3D,rings:Array,m:Material,sides:=20,begin:=0.,end:=TAU):
++static func garment(root:Node3D,rings:Array,m:Material,sides:=20,begin:=0.,end:=TAU,hem_shift:=0.,folds:=0.,fold_count:=9.):
+  var t:=SurfaceTool.new()
+  t.begin(Mesh.PRIMITIVE_TRIANGLES)
+  for y in rings.size()-1:
+@@ -56,10 +56,18 @@
+    var b:=lerpf(begin,end,float(i+1)/sides)
+    var p:Vector4=rings[y]
+    var q:Vector4=rings[y+1]
+-   var va:=Vector3(sin(a)*p.y,p.x,cos(a)*p.z+p.w)
+-   var vb:=Vector3(sin(b)*p.y,p.x,cos(b)*p.z+p.w)
+-   var vc:=Vector3(sin(a)*q.y,q.x,cos(a)*q.z+q.w)
+-   var vd:=Vector3(sin(b)*q.y,q.x,cos(b)*q.z+q.w)
++   var p_ratio:=clampf((rings[-1].x-p.x)/(rings[-1].x-rings[0].x),0.,1.)
++   var q_ratio:=clampf((rings[-1].x-q.x)/(rings[-1].x-rings[0].x),0.,1.)
++   var av:=Vector2(sin(a),cos(a))
++   var bv:=Vector2(sin(b),cos(b))
++   var pa:float=cos(a*fold_count)*folds*p_ratio
++   var pb:float=cos(b*fold_count)*folds*p_ratio
++   var qa:float=cos(a*fold_count)*folds*q_ratio
++   var qb:float=cos(b*fold_count)*folds*q_ratio
++   var va:=Vector3(av.x*(p.y+pa)+hem_shift*p_ratio,p.x,av.y*(p.z+pa)+p.w)
++   var vb:=Vector3(bv.x*(p.y+pb)+hem_shift*p_ratio,p.x,bv.y*(p.z+pb)+p.w)
++   var vc:=Vector3(av.x*(q.y+qa)+hem_shift*q_ratio,q.x,av.y*(q.z+qa)+q.w)
++   var vd:=Vector3(bv.x*(q.y+qb)+hem_shift*q_ratio,q.x,bv.y*(q.z+qb)+q.w)
+    for x in [va,vb,vc,vb,vd,vc]:t.add_vertex(x)
+  t.generate_normals()
+  return mesh(root,t.commit(),m,Vector3.ZERO)
+@@ -70,6 +78,134 @@
+   var pos:=Vector3(sin(q)*width,y+.043,cos(q)*width*.86)
+   shaft(root,pos,pos+Vector3(sin(q)*.032,.09 if i%2==0 else .064,cos(q)*.025),width*.20,width*.039,metal)
+   if i%2==0:oval(root,pos+Vector3(0,.077,.011),Vector3.ONE*.039,ruby)
++static func _manto_sobre_brazo(u:Node3D,cloth:Material,gold:Material,shoulder:float,hip:float)->void:
++ # The outer side of the seated king's cloak drops over the outside armrest.
++ var rows=[
++  [Vector3(-.225,shoulder-.01,-.00),Vector3(-.327,shoulder-.018,-.009),Vector3(-.378,shoulder-.054,-.077)],
++  [Vector3(-.324,hip+.186,.184),Vector3(-.463,hip+.215,.20),Vector3(-.545,hip+.192,.037)],
++  [Vector3(-.437,hip+.085,.376),Vector3(-.547,hip+.118,.35),Vector3(-.642,hip+.073,.248)],
++  [Vector3(-.484,hip-.269,.415),Vector3(-.640,hip-.268,.441),Vector3(-.757,hip-.245,.297)],
++  [Vector3(-.498,hip-.46,.393),Vector3(-.656,hip-.49,.416),Vector3(-.814,hip-.468,.287)]]
++ var t:=SurfaceTool.new()
++ t.begin(Mesh.PRIMITIVE_TRIANGLES)
++ for i in rows.size()-1:
++  for j in 2:
++   for v in [rows[i][j],rows[i][j+1],rows[i+1][j],rows[i][j+1],rows[i+1][j+1],rows[i+1][j]]:
++    t.add_vertex(v)
++ t.generate_normals()
++ mesh(u,t.commit(),cloth,Vector3.ZERO)
++ for j in [0,2]:
++  for i in rows.size()-1:
++   shaft(u,rows[i][j],rows[i+1][j],.012,.012,gold)
++ for j in 2:shaft(u,rows[-1][j],rows[-1][j+1],.023,.021,gold)
++
++static func _royal_lion(u:Node3D,p:Vector3,gold:Material,ink:Material)->void:
++ # Raised lion of the classic breastplate, with readable directional silhouette.
++ oval(u,p,Vector3(.150,.117,.028),gold,Vector3(0.,0.,-.55))
++ oval(u,p+Vector3(.052,.058,.003),Vector3(.116,.107,.031),gold)
++ oval(u,p+Vector3(.085,.058,.020),Vector3(.068,.042,.024),gold)
++ oval(u,p+Vector3(.079,.074,.030),Vector3(.009,.009,.008),ink)
++ for arm in [-1.,1.]:
++  shaft(u,p+Vector3(0.,.018*arm,0.),p+Vector3(-.067,.041*arm,.008),.024,.019,gold)
++  oval(u,p+Vector3(-.071,.045*arm,.011),Vector3(.059,.038,.029),gold)
++ var last:=p+Vector3(-.024,-.041,.001)
++ for q in [Vector3(-.067,-.072,.003),Vector3(-.105,-.042,.004),Vector3(-.112,.01,.004),Vector3(-.098,.075,.006)]:
++  shaft(u,last,p+q,.010,.011,gold)
++  last=p+q
++ oval(u,last,Vector3(.037,.047,.027),gold,Vector3(0.,0.,-.35))
++
++static func _sword(u:Node3D,hilt:Vector3,tip:Vector3,silver:Material,gleam:Material,gold:Material,ink:Material)->void:
++ var axis:=(tip-hilt).normalized()
++ var across:=axis.cross(Vector3.BACK).normalized()
++ shaft(u,hilt-axis*.105,hilt,.026,.033,ink)
++ oval(u,hilt-axis*.112,Vector3.ONE*.067,gold)
++ shaft(u,hilt-across*.089,hilt+across*.089,.022,.022,gold)
++ var t:=SurfaceTool.new()
++ t.begin(Mesh.PRIMITIVE_TRIANGLES)
++ var a:=hilt+axis*.016-across*.046
++ var b:=hilt+axis*.016+across*.046
++ var ridge:=hilt+axis*.016+Vector3.BACK*.026
++ for points in [[a,ridge,tip],[ridge,b,tip],[a,tip,b]]:
++  for v in points:t.add_vertex(v)
++ t.generate_normals()
++ mesh(u,t.commit(),silver,Vector3.ZERO)
++ shaft(u,ridge,tip,.008,.001,gleam)
++
++static func _wire(t:SurfaceTool,a:Vector3,b:Vector3,width:float):
++ var span:=Vector3(-(b.y-a.y),b.x-a.x,0.).normalized()*width*.5
++ for p in [a-span,b-span,a+span,b-span,b+span,a+span]:t.add_vertex(p)
++
++static func _filigrana(u:Node3D,h0:float,hip:float,drape:float,hem:float,gold:Material):
++ # Crown's original gold thread is drawn as a single lightweight ornament mesh over the skirt.
++ var t:=SurfaceTool.new()
++ t.begin(Mesh.PRIMITIVE_TRIANGLES)
++ for side in [-1.,1.]:
++  var last:=Vector3.ZERO
++  for j in 19:
++   var a:=j/18.
++   var h:=lerpf(h0+.072,hip-.008,a)
++   var pos:=_front_skirt(h,h0,hip,drape,hem,.411*side,.014)
++   if j>0:_wire(t,last,pos,.012)
++   last=pos
++  for j in 7:
++   var a:float=(j+.52)/7.9
++   var h:=lerpf(h0+.098,hip-.055,a)
++   var pos:=_front_skirt(h,h0,hip,drape,hem,.28*side,.015)
++   for q in 2:
++    var outer:float=side*(.47+.12*q)
++    var bend:=_front_skirt(h+.018+q*.019,h0,hip,drape,hem,outer,.016)
++    var tip:=_front_skirt(h+.042+q*.019,h0,hip,drape,hem,outer+side*.065,.015)
++    _wire(t,pos,bend,.008)
++    _wire(t,bend,tip,.007)
++   var cx:=pos.x
++   var top:=_front_skirt(h+.035,h0,hip,drape,hem,.28*side,.018)
++   var bot:=_front_skirt(h-.035,h0,hip,drape,hem,.28*side,.018)
++   var left:=Vector3(cx-.020,pos.y,pos.z)
++   var right:=Vector3(cx+.020,pos.y,pos.z)
++   _wire(t,top,left,.008)
++   _wire(t,left,bot,.008)
++   _wire(t,bot,right,.008)
++   _wire(t,right,top,.008)
++ for j in 19:
++  var a:=lerpf(-.89,.89,j/19.)
++  var b:=lerpf(-.89,.89,(j+1)/19.)
++  var mid:float=(a+b)*.5
++  var bot:=_front_skirt(h0+.047,h0,hip,drape,hem,a,.016)
++  var peak:=_front_skirt(h0+.076,h0,hip,drape,hem,mid,.016)
++  var next:=_front_skirt(h0+.047,h0,hip,drape,hem,b,.016)
++  _wire(t,bot,peak,.010)
++  _wire(t,peak,next,.010)
++ t.generate_normals()
++ mesh(u,t.commit(),gold,Vector3.ZERO)
++
++static func _front_skirt(h:float,h0:float,hip:float,drape:float,hem:float,angle:float,lift:float)->Vector3:
++ var rib:=Vector3(hem+.037,.311,.11+drape)
++ var middle:=Vector3(hem*.81,.263,.09+drape*.67)
++ var waist:=Vector3(.193,.169,0.)
++ var p:=rib.lerp(middle,clampf((h-h0-.085)/(hip-.18-h0-.085),0.,1.))
++ if h>hip-.18:p=middle.lerp(waist,clampf((h-(hip-.18))/.18,0.,1.))
++ p.x+=lift
++ p.y+=lift
++ return Vector3(sin(angle)*p.x,h,cos(angle)*p.y+p.z)
++
++static func _victoria_tiara(u:Node3D,y:float,gold:Material,gem:Material):
++ var t:=SurfaceTool.new()
++ t.begin(Mesh.PRIMITIVE_TRIANGLES)
++ var points:=[
++  Vector3(-.102,y-.016,.114),Vector3(-.077,y+.006,.128),
++  Vector3(-.047,y+.025,.144),Vector3(-.028,y+.013,.151),
++  Vector3(0.,y+.057,.155),Vector3(.028,y+.013,.151),
++  Vector3(.047,y+.025,.144),Vector3(.077,y+.006,.128),
++  Vector3(.102,y-.016,.114)]
++ for i in points.size()-1:_wire(t,points[i],points[i+1],.016)
++ for j in 8:
++  var a:=lerpf(-1.,1.,j/8.)
++  var b:=lerpf(-1.,1.,(j+1)/8.)
++  _wire(t,Vector3(.103*a,y-.017,.143-.029*a*a),Vector3(.103*b,y-.017,.143-.029*b*b),.014)
++ t.generate_normals()
++ mesh(u,t.commit(),gold,Vector3.ZERO)
++ oval(u,Vector3(0.,y+.019,.162),Vector3(.037,.041,.022),gem)
++
+ static func citizen(root:Node3D,kind:String,house:String,seated:bool)->Figure:
+  var f:=Figure.new()
+  f.name={"king":"ReyReal","queen":"ReinaReal","child":"PrincesaVictoria","guest":"Asistente"}[kind]
+@@ -82,7 +218,10 @@
+  var child:=kind=="child"
+  var king:=kind=="king"
+  var guest:=kind=="guest"
+- var accent:=Color("bd786c") if child else Color(COLORS.get(house,"663246"))
++ var castilla:=house=="castilla"
++ var queen:=kind=="queen"
++ var accent:=Color("965c59") if child else Color(COLORS.get(house,"663246"))
++ if castilla and not guest and not child:accent=Color("851f2a" if king else "92212e")
+  if guest:accent=accent.darkened(.55)
+  var dark:=mat(accent.darkened(.39))
+  var robe:=mat(accent)
+@@ -90,12 +229,16 @@
+  var gold:=mat(GOLD,.46)
+  var vellum:=mat(PEARL)
+  var skin:=mat(Color("ce8e6d") if king else Color("e1ad87"))
+- var hair:=mat(Color("2f211c") if king else Color("6c3829"))
++ var hair:=mat(Color("2a211d" if king else ("502e27" if child else "713819")))
++ var hair_light:=mat(Color("5b4331" if king else ("8e5a3b" if child else "b9672f")))
++ var ivory:=mat(Color("f7dfbf"))
++ var carmine:=mat(Color("a9132b"),.15)
++ var gleam:=mat(Color("d8e3eb"),.54)
+  var blush:=mat(Color("d58773"))
+  var ink:=mat(Color("32221e"))
+  var silver:=mat(Color("8c9aaa"),.55)
+  var base:=.54 if seated else 0.
+- var size_:float=.66 if child else 1.
++ var size_:float=.64 if child else 1.
+  u.scale=Vector3.ONE*size_
+  if seated:base/=size_
+  var hip:=base+.23 if seated else .91
+@@ -103,36 +246,95 @@
+  var neck:=shoulder+.085
+  var face:=neck+(.153 if child else .159)
+  var shoulder_width:=.23 if child else (.32 if king else .255)
+- var gem:=mat(accent.lightened(.29),.15)
++ var gem:=carmine if castilla and not child else mat(accent.lightened(.29),.15)
+  if king:
+   garment(u,[Vector4(hip-.12,.26,.19,0),Vector4(hip+.10,.235,.177,0),Vector4(shoulder,.30,.153,0),Vector4(neck,.105,.10,0)],silver)
+   garment(u,[Vector4(hip-.13,.26,.194,0),Vector4(hip-.06,.264,.197,0)],dark)
+-  garment(u,[Vector4(hip-.42,.42,.28,-.17),Vector4(hip-.22,.38,.252,-.14),Vector4(shoulder-.01,.33,.175,-.05),Vector4(neck,.147,.1,-.02)],robe,16,.95,TAU-.95)
+-  garment(u,[Vector4(hip-.43,.422,.282,-.17),Vector4(hip-.376,.40,.27,-.162)],gold,16,.95,TAU-.95)
+-  for j in 12:
+-   var a:=TAU*j/12.
+-   oval(u,Vector3(sin(a)*.197,shoulder+.025,cos(a)*.154),Vector3(.108,.13,.108),vellum)
+-  for j in 4:
+-   var p:=Vector3(-.118+.065*j,hip+.13+.06*j,.18)
+-   oval(u,p,Vector3(.062,.091,.028),gold,Vector3(0,0,.40))
+-  oval(u,Vector3(.0,hip+.24,.202),Vector3(.107,.117,.042),gold)
+-  oval(u,Vector3(.0,hip+.24,.223),Vector3(.062,.074,.034),gem)
++  var cape_bottom:=hip-.50 if seated else .091
++  var cape_width:=.44 if seated else .55
++  var cloak:=[Vector4(cape_bottom,cape_width,.32,-.18),Vector4(cape_bottom+.08,cape_width*.995,.31,-.18),Vector4(hip-.15,.421,.26,-.12),Vector4(shoulder-.015,.40,.186,-.05),Vector4(neck,.174,.133,0)]
++  var cloak_shift:=(-.15 if not seated else -.115)
++  garment(u,cloak,robe,38,.83,TAU-.83,cloak_shift,.023,5.)
++  var hem:MeshInstance3D=garment(u,[cloak[0],Vector4(cape_bottom+.047,cape_width*.999,.325,-.179)],gold,38,.83,TAU-.83,0.,.022,5.)
++  hem.position.x=cloak_shift
++  if castilla:
++   if seated:_manto_sobre_brazo(u,robe,gold,shoulder,hip)
++   var crest_center:=Vector3(-.615,hip-.326,.439) if seated else Vector3(-.374+cloak_shift*.64,lerpf(cape_bottom,shoulder,.22),-.052)
++   var heraldry:=Node3D.new()
++   u.add_child(heraldry)
++   heraldry.position=crest_center
++   heraldry.rotation.y=-.42 if seated else -.29
++   oval(heraldry,Vector3.ZERO,Vector3(.207,.24,.04),gold)
++   oval(heraldry,Vector3(0.,0.,.022),Vector3(.164,.192,.026),carmine)
++   for h in [-1.,1.]:
++    for i in [-1.,1.]:
++     block(heraldry,Vector3(i*.033,h*.045,.037),Vector3(.033,.048,.014),ivory if i==h else gold)
++   block(heraldry,Vector3(0.,.13,.022),Vector3(.131,.044,.026),gold)
++  for side in [-1.,1.]:
++   var edge:float=.83*side
++   for j in cloak.size()-1:
++    var low:Vector4=cloak[j]
++    var high:Vector4=cloak[j+1]
++    var lo_shift:float=cloak_shift*(neck-low.x)/(neck-cape_bottom)
++    var hi_shift:float=cloak_shift*(neck-high.x)/(neck-cape_bottom)
++    shaft(u,Vector3(sin(edge)*(low.y+.005)+lo_shift,low.x,cos(edge)*low.z+low.w+.022),Vector3(sin(edge)*(high.y+.005)+hi_shift,high.x,cos(edge)*high.z+high.w+.022),.012,.010,gold)
++   oval(u,Vector3(side*.195,shoulder+.016,.148),Vector3(.084,.081,.043),gold)
++   oval(u,Vector3(side*.195,shoulder+.016,.173),Vector3(.041,.043,.023),carmine)
++  garment(u,[Vector4(shoulder-.018,.365,.190,-.023),Vector4(shoulder+.060,.330,.183,-.023),Vector4(neck+.014,.155,.115,-.008)],ivory,24,.57,TAU-.57)
++  for j in 17:
++   var a:=lerpf(.62,TAU-.62,float(j)/16.)
++   oval(u,Vector3(sin(a)*.317,shoulder+.031+sin(j*2.6)*.013,cos(a)*.184-.017),Vector3(.105,.11,.101),ivory,Vector3(.15*sin(j*4.),.0,sin(a)*.44))
++   if j%2==0:
++    oval(u,Vector3(sin(a)*.348,shoulder+.014,cos(a)*.207-.01),Vector3(.018,.036,.017),ink,Vector3(0.,0.,a*.75))
++  _royal_lion(u,Vector3(0,hip+.205,.185),gold,ink)
++  garment(u,[Vector4(hip-.082,.263,.201,0),Vector4(hip-.030,.266,.201,0)],mat(Color("624228")))
++  oval(u,Vector3(0,hip-.057,.207),Vector3(.087,.061,.025),gold)
++  if castilla:
++   _sword(u,Vector3(-.350,hip+.052,.20 if not seated else .43),Vector3(.42,hip-.18,.52 if not seated else .89),silver,gleam,gold,ink)
+  else:
+   var h0:=.045 if not seated else base-.39
+   var drape:=.54 if seated else .0
+-  garment(u,[Vector4(h0,.34,.27,.10+drape),Vector4(h0+.08,.36,.28,.11+drape),Vector4(hip-.14,.29,.23,.09+drape*.67),Vector4(hip,.185,.15,0),Vector4(shoulder,.235,.155,0),Vector4(neck,.11,.093,0)],robe)
+-  garment(u,[Vector4(h0+.048,.358,.285,.11+drape),Vector4(h0+.083,.359,.283,.11+drape)],gold if not guest else lining)
+-  garment(u,[Vector4(h0+.095,.276,.284,.12+drape),Vector4(hip-.10,.166,.217,.075+drape*.63),Vector4(hip,.1,.153,0)],lining,10,-.53,.53)
+-  garment(u,[Vector4(hip+.031,.188,.159,0),Vector4(hip+.061,.184,.153,0)],gold if not guest else dark)
++  var hem:=.43 if queen else (.32 if child else .34)
++  var train_lengths:=[Vector4(h0,hem,.27,.10+drape),Vector4(h0+.085,hem+.02,.28,.11+drape),Vector4(hip-.18,hem*.78,.23,.09+drape*.67),Vector4(hip,.185,.15,0),Vector4(shoulder,.235,.155,0),Vector4(neck,.11,.093,0)]
++  garment(u,train_lengths,robe,60,0.,TAU,0.,.025 if child else (.036 if queen else .00),12.)
++  garment(u,[Vector4(h0+.038,hem+.020,.286,.107+drape),Vector4(h0+.075,hem+.021,.285,.11+drape)],lining if child or guest else gold,60,0.,TAU,0.,.006 if child else .013,12.)
++  var inset:=ivory if queen else lining
++  if queen:
++   garment(u,[Vector4(h0+.040,hem+.035,.308,.11+drape),Vector4(h0+.085,hem+.037,.311,.11+drape),Vector4(hip-.18,hem*.81,.263,.09+drape*.67),Vector4(hip,.193,.169,0)],inset,14,-.43,.43)
++   _filigrana(u,h0,hip,drape,hem,gold)
++  elif child:
++   garment(u,[Vector4(h0+.062,hem+.028,.311,.11+drape),Vector4(h0+.085,hem+.038,.311,.11+drape),Vector4(hip-.18,hem*.81,.263,.09+drape*.67),Vector4(hip,.193,.175,0)],lining,14,-.49,.49)
++  garment(u,[Vector4(hip+.025,.188,.164,0),Vector4(hip+.064,.185,.158,0)],gold if not guest and not child else dark)
+   for j in range(1,5):
+-   oval(u,Vector3(0,hip+.07+j*.057,.163),Vector3(.032,.035,.03),gold)
+-  garment(u,[Vector4(shoulder-.025,.141,.162,0),Vector4(neck,.11,.099,0)],vellum)
++   oval(u,Vector3(0,hip+.07+j*.057,.163),Vector3(.032,.035,.03),gold if not child else ivory)
++  garment(u,[Vector4(shoulder-.023,.147,.166,0),Vector4(neck,.11,.099,0)],vellum)
++  if queen:
++   var velvet_outline:=mat(Color("6d182c")) if castilla else dark
++   garment(u,[Vector4(h0+.018,hem+.075,.315,.085+drape),Vector4(hip-.20,hem+.003,.245,.07+drape*.67),Vector4(hip,.22,.18,-.02),Vector4(shoulder+.027,.28,.135,-.04)],velvet_outline,24,.54,TAU-.54)
++   for side in [-1.,1.]:
++    shaft(u,Vector3(.272*side,h0+.055,.253+drape),Vector3(.093*side,hip,.149),.013,.011,gold)
++    for j in 6:
++     var f_:float=float(j)/6.
++     var gem_pos:=Vector3(side*lerpf(.30,.12,f_),lerpf(h0+.13,hip-.075,f_),lerpf(.23+drape,.17,f_))
++     oval(u,gem_pos,Vector3(.059,.085,.026),gold,Vector3(0.,0.,side*.3))
++   oval(u,Vector3(0,shoulder-.15,.162),Vector3(.089,.106,.045),gold)
++   oval(u,Vector3(0,shoulder-.15,.190),Vector3(.040,.060,.028),carmine)
++  if child:
++   for side in [-1.,1.]:
++    shaft(u,Vector3(side*.126,hip+.055,.144),Vector3(side*.059,shoulder-.036,.15),.018,.019,ivory)
++    shaft(u,Vector3(side*.145,h0+.031,.263+drape),Vector3(side*.077,hip-.009,.161),.009,.012,dark)
+  for side in [-1.,1.]:
+   var arm:=Vector3(side*shoulder_width,shoulder-.055,.00)
+   var elbow:=Vector3(side*(shoulder_width+.072),hip+.16,.115)
+   var wrist:=Vector3(side*(shoulder_width+.025),hip+.065,.28 if seated else .17)
+-  oval(u,arm,Vector3(.195,.202,.199),silver if king else lining)
+-  shaft(u,arm,elbow,.095,.069,robe)
++  oval(u,arm,Vector3(.195,.202,.199) if not child else Vector3(.159,.139,.172),silver if king else (ivory if queen else lining))
++  if queen:oval(u,arm+Vector3(side*.017,-.059,.004),Vector3(.188,.114,.18),robe)
++  if king:
++   oval(u,arm+Vector3(0,-.041,.056),Vector3(.173,.137,.118),gleam)
++   for stripe in 3:
++    var plate_center:=arm.lerp(elbow,.30+stripe*.155)+Vector3(0.,.0,.055)
++    oval(u,plate_center,Vector3(.155,.065,.136),gleam,Vector3(.35,0.,-side*.13))
++  shaft(u,arm,elbow,.095,.069,silver if king else robe)
+   shaft(u,elbow,wrist,.066,.047,silver if king else robe)
+   oval(u,wrist,Vector3(.097,.105,.093),skin if not king else silver)
+   if king:
+@@ -162,25 +364,46 @@
+  for side in [-1.,1.]:
+   var side_=Vector3(side*.104,face+.078,.055)
+   oval(u,side_,Vector3(.128,.19,.17),hair,Vector3(-.10,0,-side*.45))
+-  oval(u,Vector3(side*.059,face+.007,.136),Vector3(.051,.041,.018),vellum)
+-  oval(u,Vector3(side*.060,face+.006,.147),Vector3(.020,.031,.015),ink)
++  oval(u,Vector3(side*.059,face+.007,.136),Vector3(.043,.029,.016),vellum)
++  oval(u,Vector3(side*.060,face+.006,.147),Vector3(.018,.022,.013),ink)
+   oval(u,Vector3(side*.061,face+.04,.142),Vector3(.047,.015,.013),hair,Vector3(0,0,-side*.14))
++  oval(u,Vector3(side*.058+.003,face+.013,.153),Vector3(.006,.008,.007),ivory)
+   oval(u,Vector3(side*.102,face-.057,.116),Vector3(.029,.017,.01),blush)
+-  if not king:
+-   for j in (4 if child else 6):
+-    var p:=Vector3(side*(.159+.015*sin(j*2.)),face+.015-j*.066,-.095-j*.018)
+-    oval(u,p,Vector3(.102,.132,.13),hair,Vector3(.16,0,-side*.35))
+-   oval(u,Vector3(side*.145,face-.078,.062),Vector3(.033,.051,.025),gold)
++  if queen or guest:
++   for j in (8 if queen else 4):
++    var z_:float=(-.049-.011*j) if queen else -.047-.020*j
++    var y_:float=face+.010-(.079 if queen else .064)*j
++    var x_:float=side*(.151+.038*sin(.9+j*1.7)+(.021 if queen else .014)*j)
++    oval(u,Vector3(x_,y_,z_),Vector3(.154,.132,.168),hair,Vector3(.11,0,-side*.42))
++    oval(u,Vector3(x_+side*.011,y_+.017,z_+.053),Vector3(.092,.081,.073),hair_light,Vector3(.08,0,-side*.38))
++   if queen:
++    for j in 5:
++     var p:=Vector3(side*(.231+.032*sin(j*1.52)),face-.182-j*.072,.016-.019*j)
++     oval(u,p,Vector3(.106,.149,.094),hair,Vector3(.20,0.,side*.42))
++     oval(u,p+Vector3(side*.013,.009,.029),Vector3(.065,.105,.054),hair_light,Vector3(.14,0.,side*.39))
++    oval(u,Vector3(side*.153,face-.08,.055),Vector3(.033,.059,.027),gold)
++  elif child:
++   oval(u,Vector3(side*.090,face+.077,-.14),Vector3(.115,.133,.177),hair)
++   oval(u,Vector3(side*.125,face+.066,-.19),Vector3(.051,.048,.03),lining)
+   else:
+    oval(u,Vector3(side*.062,face-.083,.136),Vector3(.092,.030,.05),hair,Vector3(0,0,-side*.20))
+  if king:oval(u,Vector3(0,face-.132,.100),Vector3(.129,.115,.12),hair)
+- oval(u,Vector3(0,face-.035,.151),Vector3(.053,.061,.06),skin)
++ oval(u,Vector3(0,face-.035,.151),Vector3(.044,.047,.049),skin)
+  if guest:
+   oval(u,Vector3(0,face+.153,-.020),Vector3(.37,.12,.29),dark)
+  elif child:
+-  garment(u,[Vector4(face+.105,.161,.133,0),Vector4(face+.123,.161,.134,0)],gold)
+-  oval(u,Vector3(0,face+.135,.131),Vector3(.052,.062,.030),gem)
+- else:crown(u,face+.137,.151,gem,gold,7 if king else 9)
++  # Petite original coronet beside the tied ribbon, separate from the adult crowns.
++  oval(u,Vector3(0,face+.068,-.189),Vector3(.205,.161,.162),hair)
++  oval(u,Vector3(0,face+.112,-.168),Vector3(.151,.095,.108),hair_light)
++  oval(u,Vector3(-.038,face+.095,-.247),Vector3(.101,.046,.037),lining,Vector3(0.,0.,.40))
++  oval(u,Vector3(.038,face+.095,-.247),Vector3(.101,.046,.037),lining,Vector3(0.,0.,-.40))
++  _victoria_tiara(u,face+.132,gold,mat(Color("548d87")))
++ else:
++  crown(u,face+.135,.165 if king else .151,gem,gold,8 if king else 10)
++  oval(u,Vector3(0,face+.172,.143),Vector3(.057,.063,.033),carmine)
++  if queen:
++   for side in [-1.,1.]:
++    oval(u,Vector3(side*.102,face+.149,.104),Vector3(.041,.043,.03),carmine)
+  return f
+ 
+ static func throne(root:Node3D,x:float,house:String,small:bool):
+--- a/game/project.godot
++++ b/game/project.godot
+@@ -2,7 +2,7 @@
+ [application]
+ config/name="Newen Survival 3D"
+ config/icon="res://bandada_192.png"
+-config/version="0.6.0"
++config/version="0.6.1"
+ run/main_scene="res://Main.tscn"
+ [display]
+ window/size/viewport_width=1152
+--- a/game/export_presets.cfg
++++ b/game/export_presets.cfg
+@@ -29,8 +29,8 @@
+ export_path=""
+ [preset.2.options]
+ package/unique_name="cl.newen.survival.tresd.prueba"
+-version/name="0.6.0"
+-version/code=21
++version/name="0.6.1"
++version/code=22
+ package/name="Newen Survival 3D"
+ architectures/arm64-v8a=true
+ architectures/armeabi-v7a=false
