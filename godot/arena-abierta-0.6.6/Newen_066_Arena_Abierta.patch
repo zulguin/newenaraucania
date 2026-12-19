@@ -1,0 +1,42 @@
+--- a/Main.gd
++++ b/Main.gd
+@@ -482,7 +482,7 @@
+  zone=Zone.new()
+  if not arena and not inside:zone.cuero_habitat=Leyenda.HABITATS.get(world.id+"/"+here.id,"")
+  add_child(zone)
+- zone.generate(world,here,village,arena or data.boss_atlas,inside)
++ zone.generate(world,here,village,arena or data.boss_atlas,inside,arena)
+  if world.modo!="surface" and not arena and not inside:
+   zone.vault(world,here)
+   zone.seal.visible=false
+--- a/Zone.gd
++++ b/Zone.gd
+@@ -133,7 +133,7 @@
+  m.vertex_color_use_as_albedo=true
+  m.cull_mode=BaseMaterial3D.CULL_DISABLED
+  piece(st.commit(),m,p)
+-func generate(m,n,village,arena,inside):
++func generate(m,n,village,arena,inside,open_arena:bool=false):
+  indoor=inside
+  random.seed=abs(hash(m.id+n.id))
+  var biome=m.bioma
+@@ -225,7 +225,7 @@
+    var a=TAU*j/22
+    var p=Vector3(sin(a)*7.7,0,cos(a)*7.7)
+    plate(Vector3(2.11,.055,.28),gold,p).rotation.y=a
+-   if p.z<2 and j%2==0:
++   if not open_arena and p.z<2 and j%2==0:
+     piece(cylinder(.35,.52,3.2,8),beam,p+Vector3.UP*1.6)
+     piece(cylinder(.52,.44,.24,8),gold,p+Vector3.UP*3.2)
+     piece(cylinder(.04,.29,.92,6),glass,p+Vector3.UP*3.69)
+--- a/game/project.godot
++++ b/game/project.godot
+@@ -2,7 +2,7 @@
+ [application]
+ config/name="Newen Survival 3D"
+ config/icon="res://bandada_192.png"
+-config/version="0.6.5"
++config/version="0.6.6"
+ run/main_scene="res://Main.tscn"
+ [display]
+ window/size/viewport_width=1152
