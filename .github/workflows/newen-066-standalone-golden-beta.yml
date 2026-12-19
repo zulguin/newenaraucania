@@ -4,7 +4,9 @@ on:
     branches: [qa/newen-066-standalone-golden-beta]
     paths:
       - '.github/workflows/newen-066-standalone-golden-beta.yml'
-      - 'qa-standalone-beta/**'
+      - 'qa-standalone-beta/stage.py'
+      - 'qa-standalone-beta/verify.py'
+      - 'qa-standalone-beta/package-lock.json'
 permissions:
   contents: read
 concurrency:
@@ -67,10 +69,10 @@ jobs:
           (
             cd project/android
             chmod +x gradlew
-            if ! ./gradlew assembleRelease --no-daemon > ../../report/gradle.log 2>&1; then
+            if ! ./gradlew assembleRelease --no-daemon -Pandroid.enableResourceOptimizations=false > ../../report/gradle.log 2>&1; then
               grep -q '429.*Too Many Requests' ../../report/gradle.log || exit 1
               sleep 15
-              ./gradlew assembleRelease --no-daemon > ../../report/gradle.log 2>&1
+              ./gradlew assembleRelease --no-daemon -Pandroid.enableResourceOptimizations=false > ../../report/gradle.log 2>&1
             fi
           ) || { tail -n 60 report/gradle.log; exit 1; }
       - name: Sign only with a fresh, unrelated beta key; verify exact output
