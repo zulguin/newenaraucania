@@ -1,0 +1,18 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+OK abre vista previa desde archivo real .378
+OK vista previa no escribe partidas
+OK Cacu .378 abre en su pueblo con inventario y economía
+OK objeto real conservado por ID y etiqueta
+OK copia original idéntica, guardada por separado
+OK no hay duplicados, reemplazos ni nuevos respaldos al reimportar
+OK importación de ambos bandos
+OK mismo sector reconocido y porcentaje XP conservado
+OK título visible y armadura clásica archivada; sin equivalencia inventada
+OK sector restringido vuelve al pueblo más cercano sin abrir permisos
+PUEBLO_CERCANO Villa del Lirio
+OK si no hay sector reconocible comienza en el pueblo de su clase
+OK ningún mismo héroe se restaura en dos ranuras implícitas
+OK rechaza datos inválidos
+OK reapertura nueva conserva partida y legado
+IMPORT_CLASICA_PASS
