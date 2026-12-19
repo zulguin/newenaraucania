@@ -1,0 +1,314 @@
+--- a/Main.gd
++++ b/Main.gd
+@@ -1,4 +1,5 @@
+ extends Node3D
++const WebReceipt=preload("res://WebSaveMirror.gd")
+ var progress=preload("res://Progress.gd").new()
+ var booting=true
+ var faction=0
+@@ -84,6 +85,11 @@
+  settings.load("user://presentacion.cfg")
+  language=clampi(int(settings.get_value("game","lang",0)),0,6)
+  age=clampi(int(settings.get_value("game","age",-1)),-1,1)
++ if age<0 and WebReceipt.supported():
++  var confirmation:=WebReceipt.presentation()
++  if not confirmation.is_empty():
++   age=confirmation.age
++   language=confirmation.lang
+  stage=preload("res://Escenario.gd").new()
+  add_child(stage)
+  if OS.has_feature("web") or OS.has_feature("mobile"):get_viewport().scaling_3d_scale=.8
+@@ -266,7 +272,7 @@
+  if only_if_changed and c==previous_checkpoint:return
+  s.checkpoint=c
+  progress.problem=not progress.write_save(s)
+- if progress.problem:say("No se pudo guardar. Revisa el espacio libre.")
++ if progress.problem:say(progress.web_problem if not progress.web_problem.is_empty() else "No se pudo guardar. Revisa el espacio libre.")
+  else:previous_checkpoint=c.duplicate(true)
+ func quality():
+  get_viewport().msaa_3d=Viewport.MSAA_DISABLED if s.light or OS.has_feature("web") or OS.has_feature("mobile") else Viewport.MSAA_2X
+--- a/Hud.gd
++++ b/Hud.gd
+@@ -641,6 +641,7 @@
+  g.settings.set_value("game","lang",g.language)
+  g.settings.set_value("game","age",g.age)
+  if g.settings.save("user://presentacion.cfg")!=OK:error="No se guardó la preferencia"
++ if g.WebReceipt.supported():g.WebReceipt.store("presentation",JSON.stringify({"lang":g.language,"age":g.age}))
+  language_panel=false
+ func welcome():
+  identity()
+@@ -730,7 +731,10 @@
+   button(349,497,454,"Volver","back",true,60)
+   return
+  txt(222,117,"Pausa",33,gold,708)
+- txt(222,154,"No se pudo guardar. Revisa el almacenamiento." if g.progress.problem else "Progreso guardado en este dispositivo",18,red if g.progress.problem else teal,708)
++ var save_error:String=g.progress.web_problem
++ if g.progress.problem and save_error.is_empty():save_error="No se pudo guardar. Revisa el almacenamiento."
++ if save_error.is_empty() and g.progress.web_memory_only:save_error="Guardado rápido bloqueado; espera antes de cerrar esta pestaña."
++ txt(222,154,"Progreso guardado en este dispositivo" if save_error.is_empty() else save_error,18,red if not save_error.is_empty() else teal,708)
+  button(311,184,530,"Seguir jugando","play",true,60)
+  button(311,260,530,"Aprende a jugar","help",false,55)
+  button(311,331,530,"Gráficos   ·   "+("Ligeros" if g.s.light else "Normales"),"quality",false,55)
+--- a/Progress.gd
++++ b/Progress.gd
+@@ -1,4 +1,5 @@
+ extends RefCounted
++const WebReceipt=preload("res://WebSaveMirror.gd")
+ const LAST_FACTION_FILE="user://newen3d_last_faction.txt"
+ const LEGACY_FILE="user://newen3d_v1.json"
+ const FACTION_FILES=["user://newen3d_originarios_v1.json","user://newen3d_colonos_v1.json"]
+@@ -19,7 +20,8 @@
+  if slot in [0,1]:FILE=hero_file(slot,hero_id) if hero_id>=0 else FACTION_FILES[slot]
+ static func last_hero(side:int,defaults,maps)->int:
+  var pref=FileAccess.get_file_as_string(preference_file(side))
+- if pref.is_valid_int():
++ var web:=WebReceipt.supported()
++ if not web and pref.is_valid_int():
+   var h=int(pref)
+   if h in range(22) and faction_for_hero(h)==side:
+    var choice=new(side,h)
+@@ -30,8 +32,9 @@
+  for h in (range(12,22) if side==1 else range(12)):
+   var reader=new(side,h)
+   reader.read_save(defaults,maps,false)
+-  if reader.loaded and reader.read_stamp>latest:
+-   latest=reader.read_stamp
++  var stamp:int=reader.web_order_ms if web else reader.read_stamp
++  if reader.loaded and (stamp>latest or (web and stamp==latest and str(h)==pref)):
++   latest=stamp
+    selected=h
+  if selected>=0:return selected
+  var old=new(side)
+@@ -64,22 +67,29 @@
+  DirAccess.rename_absolute(temp,LAST_FACTION_FILE)
+ static func starting_faction(defaults,maps):
+  var preferred=previous_faction()
++ var web:=WebReceipt.supported()
+  var selected=-1
+  var latest=-1
+  for side in 2:
+   var h=last_hero(side,defaults,maps)
+   if h<0:continue
+-  if side==preferred:return side
++  if not web and side==preferred:return side
+   var p=new(side,h)
+   p.read_save(defaults,maps)
+-  if p.loaded and p.read_stamp>latest:
++  var stamp:int=p.web_order_ms if web else p.read_stamp
++  if p.loaded and (stamp>latest or (web and stamp==latest and side==preferred)):
+    selected=side
+-   latest=p.read_stamp
++   latest=stamp
+  if selected!=-1:return selected
+  var old=new()
+  var candidate=old.read_save(defaults,maps,false)
+  return faction_for_hero(candidate.hero) if old.loaded else 0
+ var read_stamp=-1
++var web_order_ms:=0
++var web_revision:=0
++var web_raw:=""
++var web_memory_only:=false
++var web_problem:=""
+ var recovered=false
+ var loaded=false
+ var problem=false
+@@ -144,16 +154,46 @@
+  migrated_legacy=false
+  legacy_unreadable=false
+  read_stamp=-1
++ web_order_ms=0
++ web_revision=0
++ web_raw=""
++ var web_slot:=WebReceipt.supported() and faction>=0 and hero_slot>=0
+  var found=false
++ var file_model=null
++ var file_raw:=""
+  for path in [FILE,FILE+".tmp",FILE+".bak"]:
+   if not FileAccess.file_exists(path):continue
+   found=true
+-  var candidate=decode(FileAccess.get_file_as_string(path),defaults,maps)
++  var raw:=FileAccess.get_file_as_string(path)
++  var candidate=decode(raw,defaults,maps)
+   if candidate!=null and (faction<0 or faction_for_hero(candidate.hero)==faction) and (hero_slot<0 or candidate.hero==hero_slot):
+    read_stamp=FileAccess.get_modified_time(path)
+    loaded=true
+    recovered=path!=FILE
+-   return candidate
++   if not web_slot:return candidate
++   file_model=candidate
++   file_raw=raw
++   break
++ if web_slot:
++  var mirror_raw:=WebReceipt.get_raw(WebReceipt.slot(faction,hero_slot))
++  var mirror:=WebReceipt.envelope(mirror_raw)
++  var file_data:=WebReceipt.envelope(file_raw,false)
++  if not mirror.is_empty() and WebReceipt.may_restore(mirror,file_data,file_raw,read_stamp):
++   var restored=decode(mirror_raw,defaults,maps)
++   if restored!=null and restored.hero==hero_slot and faction_for_hero(restored.hero)==faction:
++    loaded=true
++    recovered=true
++    unreadable=found and file_model==null
++    web_revision=WebReceipt.revision(mirror)
++    web_order_ms=web_revision
++    read_stamp=int(web_revision/1000.)
++    web_raw=mirror_raw
++    return restored
++  if file_model!=null:
++   web_revision=WebReceipt.revision(file_data)
++   web_order_ms=web_revision if web_revision>0 else maxi(0,read_stamp)*1000
++   web_raw=file_raw
++   return file_model
+  unreadable=found
+  if hero_slot>=0 and allow_legacy and not found:
+   # Import only the hero identified by the old shared snapshot. Never overwrite it.
+@@ -164,6 +204,7 @@
+    recovered=old.recovered
+    migrated_legacy=true
+    read_stamp=old.read_stamp
++   web_order_ms=maxi(0,read_stamp)*1000
+    return legacy
+  elif faction!=-1 and allow_legacy and not found:
+   var old=get_script().new()
+@@ -174,6 +215,7 @@
+    recovered=old.recovered
+    migrated_legacy=true
+    read_stamp=old.read_stamp
++   web_order_ms=maxi(0,read_stamp)*1000
+    return legacy
+  return defaults.duplicate(true)
+ func preserve_invalid_files():
+@@ -183,6 +225,42 @@
+    if DirAccess.copy_absolute(path,path+".invalid-"+stamp)!=OK:return false
+  return true
+ func write_save(s):
++ web_memory_only=false
++ web_problem=""
++ var web:=WebReceipt.supported()
++ var next_revision:=0
++ var snapshot:Dictionary=s
++ if web and faction>=0 and hero_slot>=0:
++  var existing_raw:=WebReceipt.get_raw(WebReceipt.slot(faction,hero_slot))
++  var existing:=WebReceipt.envelope(existing_raw)
++  var r:=WebReceipt.revision(existing)
++  # A second tab cannot silently replace a more recent save for this slot.
++  if r>web_revision and existing.get("hero",-1)==hero_slot:
++   web_problem="Otra pestaña guardó este héroe. Recarga antes de guardar."
++   return false
++  next_revision=maxi(WebReceipt.time_ms(),web_revision+1)
++  snapshot=s.duplicate(false)
++  snapshot[WebReceipt.REV_FIELD]=next_revision
++  var ancestor=WebReceipt.envelope(web_raw,false).get(WebReceipt.BASE_FIELD,"")
++  snapshot[WebReceipt.BASE_FIELD]=web_raw.sha256_text() if web_revision==0 and not web_raw.is_empty() else ancestor
++ var written:=write_file(snapshot,web)
++ if not written:
++  if web and web_problem.is_empty():web_problem="No se pudo verificar el guardado de esta partida."
++  return false
++ if not web:return true
++ web_revision=next_revision
++ web_order_ms=next_revision
++ web_raw=FileAccess.get_file_as_string(FILE)
++ if WebReceipt.store(WebReceipt.slot(faction,hero_slot),web_raw):return true
++ web_memory_only=true
++ if not OS.is_userfs_persistent():
++  web_problem="No hay guardado persistente. No cierres esta pestaña."
++  return false
++ if not WebReceipt.within_limit(web_raw):web_problem="Partida grande: espera el guardado del navegador antes de cerrar."
++ # IndexedDB is available but it may still be syncing. Do not claim a receipt.
++ return true
++
++func write_file(s,web:bool=false)->bool:
+  # Legacy snapshots remain read-only, even if called through a stale instance.
+  if faction==-1 or hero_slot!=s.hero or faction_for_hero(s.hero)!=faction:return false
+  var was_unreadable=unreadable
+@@ -196,6 +274,7 @@
+  if FileAccess.file_exists(FILE) and not recovered and not was_unreadable:
+   if DirAccess.copy_absolute(FILE,FILE+".bak")!=OK:return false
+  if DirAccess.rename_absolute(FILE+".tmp",FILE)!=OK:return false
++ if web and FileAccess.get_file_as_string(FILE)!=data:return false
+  recovered=false
+  unreadable=false
+  migrated_legacy=false
+--- a/project.godot
++++ b/project.godot
+@@ -2,7 +2,7 @@
+ [application]
+ config/name="Newen Survival 3D"
+ config/icon="res://bandada_192.png"
+-config/version="0.6.2"
++config/version="0.6.3"
+ run/main_scene="res://Main.tscn"
+ [display]
+ window/size/viewport_width=1152
+--- a/export_presets.cfg
++++ b/export_presets.cfg
+@@ -10,6 +10,7 @@
+ variant/thread_support=false
+ html/canvas_resize_policy=2
+ html/experimental_virtual_keyboard=true
++html/head_include="<script>window.NewenSaveMirror={read(key){try{return window.localStorage.getItem(key)||\"\";}catch(_){return \"\";}},write(key,value){try{window.localStorage.setItem(key,value);return window.localStorage.getItem(key)===value;}catch(_){return false;}}};</script>"
+ [preset.1]
+ name="Windows"
+ platform="Windows Desktop"
+--- /dev/null
++++ b/WebSaveMirror.gd
+@@ -0,0 +1,56 @@
++extends RefCounted
++## Optional same-origin synchronous receipt for Web. Native and the classic game never use it.
++const MAX_BYTES:=2097152
++const REV_FIELD:="_newen_web_revision"
++const BASE_FIELD:="_newen_web_prior"
++const PREFIX:="newenaraucania.survival3d.browser-save.v1."
++static func supported()->bool:
++ return OS.has_feature("web")
++static func bridge():
++ return JavaScriptBridge.get_interface("NewenSaveMirror") if supported() else null
++static func get_raw(name:String)->String:
++ var b=bridge()
++ if not b:return ""
++ var value=b.read(PREFIX+name)
++ return value if value is String and within_limit(value) else ""
++static func store(name:String,raw:String)->bool:
++ if not within_limit(raw):return false
++ var b=bridge()
++ return b!=null and b.write(PREFIX+name,raw)==true
++static func slot(side:int,hero:int)->String:
++ return "f%d.h%02d"%[side,hero]
++static func time_ms()->int:
++ return int(Time.get_unix_time_from_system()*1000.)
++static func within_limit(raw:String)->bool:
++ return raw.length()<=MAX_BYTES and raw.to_utf8_buffer().size()<=MAX_BYTES
++static func envelope(raw:String,limited:bool=true)->Dictionary:
++ if raw.is_empty() or (limited and not within_limit(raw)):return {}
++ var result=JSON.parse_string(raw)
++ return result if result is Dictionary else {}
++static func revision(data:Dictionary)->int:
++ var r=data.get(REV_FIELD,0)
++ if not r is float and not r is int:return 0
++ if not is_finite(r) or floor(r)!=r or r<=0 or r>time_ms()+86400000:return 0
++ return int(r)
++static func may_restore(mirror:Dictionary,file_snapshot:Dictionary,file_raw:String,file_mtime_sec:int)->bool:
++ var r:=revision(mirror)
++ if r<=0:return false
++ if file_snapshot.is_empty():return true
++ var f:=revision(file_snapshot)
++ if f>0:return r>f
++ # A legacy browser tab can still write an unversioned save. Preserve newer
++ # files even when times are tied at filesystem-second precision unless the
++ # actual predecessor matches the one read when making this receipt.
++ var prior=mirror.get(BASE_FIELD,"")
++ if r/1000.>float(file_mtime_sec+1):return true
++ return prior is String and prior.length()==64 and prior==file_raw.sha256_text() and int(r/1000.)>=file_mtime_sec
++static func presentation()->Dictionary:
++ return decode_presentation(get_raw("presentation"))
++static func decode_presentation(raw:String)->Dictionary:
++ var d:=envelope(raw)
++ var age=d.get("age",-1)
++ var lang=d.get("lang",-1)
++ if not age is int and not age is float:return {}
++ if not lang is int and not lang is float:return {}
++ if age<0 or age>1 or floor(age)!=age or lang<0 or lang>6 or floor(lang)!=lang:return {}
++ return {"age":int(age),"lang":int(lang)}
+--- /dev/null
++++ b/WebSaveMirror.gd.uid
+@@ -0,0 +1 @@
++uid://dljmeqb6xjobo
