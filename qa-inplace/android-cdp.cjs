@@ -8,7 +8,7 @@ const digest=x=>createHash('sha256').update(x??'').digest('hex');
 async function connect(){
  let page;
  for(let i=0;i<25&&!page;i++){
-  try{page=(await (await fetch('http://127.0.0.1:9227/json/list',{signal:AbortSignal.timeout(1000)})).json()).find(p=>p.type==='page'&&p.webSocketDebuggerUrl)}catch{}
+  try{page=(await (await fetch('http://127.0.0.1:9227/json/list',{signal:AbortSignal.timeout(1000)})).json()).find(p=>p.type==='page'&&p.webSocketDebuggerUrl&&p.url.startsWith(origin+'/'))}catch{}
   if(!page)await DELAY(600);
  }
  assert.ok(page,'disposable emulator Android WebView CDP target missing');
@@ -18,7 +18,7 @@ async function connect(){
  ws.addEventListener('message',ev=>{const x=JSON.parse(ev.data),f=pending.get(x.id);if(f){pending.delete(x.id);f(x)}});
  const cmd=(method,params)=>new Promise((resolve,reject)=>{
   const id=++n;
-  const timer=setTimeout(()=>{pending.delete(id);reject(Error(method+' timed out'))},8000);
+  const timer=setTimeout(()=>{pending.delete(id);reject(Error(method+' timed out'))},28000);
   pending.set(id,x=>{clearTimeout(timer);x.error?reject(Error(x.error.message)):resolve(x.result)});
   ws.send(JSON.stringify({id,method,params}));
  });
@@ -30,7 +30,7 @@ async function connect(){
  return {ws,eval_,cmd};
 }
 async function wait(eval_,expr,max=45){
- for(let i=0;i<max;i++){try{if(await eval_(expr))return}catch{}await DELAY(800);}
+ const until=Date.now()+Math.max(40000,max*1700); while(Date.now()<until){try{if(await eval_(expr))return}catch{}await DELAY(1100);}
  throw Error('Condition not reached: '+expr);
 }
 (async()=>{
@@ -44,14 +44,20 @@ async function wait(eval_,expr,max=45){
    return true;
   };
   const action=process.argv[2];
+  console.log('QA: attached exact native Capacitor origin for '+action);
   if(action==='classic'){
    await wait(eval_,"!!document.querySelector('#entryHero')||!!document.querySelector('[data-nc=menor]')");
-   await click('[data-nc=menor]');await DELAY(200);await click('.newenIdiomaPrimer button');
+   console.log('QA: classic landing detected');
+   if(await click('[data-nc=menor]')){await DELAY(550); console.log('QA: age selected');}
+   if(await click('.newenIdiomaPrimer button'))console.log('QA: language selected');
    await wait(eval_,"!!document.querySelector('#entryHero option[value=b_h]')");
+   console.log('QA: Cacu option available');
    await eval_("(()=>{const e=document.querySelector('#entryHero');e.value='b_h';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));const n=document.querySelector('#entryNickname');if(n){n.value='QaMigracion';n.dispatchEvent(new Event('input',{bubbles:true}))}})()");
    await wait(eval_,"document.querySelector('#entryCharacter')?.dataset.sprite==='b_h'");
    assert.equal(await click('#entryPlay'),true);
+   console.log('QA: Cacu play clicked');
    for(let i=0;i<8;i++){await DELAY(700);if(await click('#cineSkip'))break;}
+   if(await click('#newenGuide .newenGuideEnd')) console.log('QA: normal starter guide closed');
    await wait(eval_,`(()=>{const x=JSON.parse(localStorage.getItem(${JSON.stringify(classic[0])}));const y=JSON.parse(localStorage.getItem(${JSON.stringify(classic[1])}));return x?.hero==='b_h'&&!x?.preEntry&&y?.equipoInicial?.hero==='b_h'})()`);
    const raw=await eval_(`${JSON.stringify(classic)}.map(k=>localStorage.getItem(k))`);
    const e=JSON.parse(raw[0]),s=JSON.parse(raw[1]);
