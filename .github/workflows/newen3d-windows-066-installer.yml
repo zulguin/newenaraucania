@@ -59,13 +59,24 @@ jobs:
           $ErrorActionPreference='Stop'
           $setup="$PWD/build/Newen_3D_0.6.6_Setup_QA.exe"
           $dest="$env:RUNNER_TEMP/Newen_066_Isolated_Setup"
-          $res=Start-Process $setup -ArgumentList "/S /D=$dest" -PassThru
+          $psi=[System.Diagnostics.ProcessStartInfo]::new($setup)
+          $psi.UseShellExecute=$false
+          $psi.ArgumentList.Add('/S')
+          $psi.ArgumentList.Add("/D=$dest")
+          $res=[Diagnostics.Process]::Start($psi)
           if (!$res.WaitForExit(50000)) { taskkill.exe /PID $res.Id /T /F; throw 'Instalador no cerró en 50 segundos' }
           $exe="$dest/Newen_3D_0.6.6_Windows_x64.exe"
-          if ($res.ExitCode -ne 0 -or !(Test-Path $exe) -or (Get-FileHash $exe).Hash.ToLower() -ne '47e2e799de33038358191ecaf51a8566825ccfcbd81760462e66b1afeaf9e9cb') { throw 'Instalacion aislada inválida' }
+          Write-Host "Installer exit code $($res.ExitCode); intended folder $dest"
+          if (!(Test-Path $exe)) { Get-ChildItem $dest -ErrorAction Ignore; throw "EXE instalado no existe: $exe" }
+          $found=(Get-FileHash $exe).Hash.ToLower()
+          Write-Host "Installed EXE sha256: $found"
+          if ($res.ExitCode -ne 0 -or $found -ne '47e2e799de33038358191ecaf51a8566825ccfcbd81760462e66b1afeaf9e9cb') { throw 'Instalacion aislada inválida' }
           python qa-066/verify-pe-icon.py "$dest/Desinstalar_Newen_3D_QA.exe" result/newen-N-installer.ico result/icono-desinstalador.png
           if ($LASTEXITCODE) { throw 'Desinstalador sin marca' }
-          $run=Start-Process $exe -ArgumentList @('--headless','--quit-after','180','--log-file',"$PWD/result/instalado-arranque.log") -PassThru
+          $pci=[Diagnostics.ProcessStartInfo]::new($exe)
+          $pci.UseShellExecute=$false
+          foreach ($arg in @('--headless','--quit-after','180','--log-file',"$PWD/result/instalado-arranque.log")) { $pci.ArgumentList.Add($arg) }
+          $run=[Diagnostics.Process]::Start($pci)
           if (!$run.WaitForExit(60000)) { taskkill.exe /PID $run.Id /T /F; throw 'Arranque instalado superó 60 segundos' }
           if ($run.ExitCode -ne 0 -or !(Test-Path result/instalado-arranque.log) -or (Get-Content result/instalado-arranque.log -Raw) -match 'SCRIPT ERROR|Parse Error|ERROR:') { throw 'Arranque instalado falló' }
           $len=(Get-Item $setup).Length
