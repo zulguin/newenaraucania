@@ -67,8 +67,8 @@ start
 timeout -k 6 75 node <<'NODE' | tee -a report/UPGRADE-QA.txt
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
-const expected=JSON.parse(fs.readFileSync('qa-baseline.json','utf8')).proof;
-const keys=['newen25d-entry-v1','newen-25d-rutas-eventos-20261208-v1'];
+const prior=JSON.parse(fs.readFileSync('qa-baseline.json','utf8'));
+const expected=prior.proof,keys=prior.proofKeys;
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  let page;
@@ -87,7 +87,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
    });
    assert.ok(values?.every(v=>typeof v==='string'&&v.length>0),'Fixture is not durable across classic-only process restart: stop before upgrading');
    assert.deepEqual(values.map(v=>createHash('sha256').update(v).digest('hex')),expected,'Fixture bytes changed on classic-only process restart: stop before upgrading');
-   console.log('PASS: official classic process fully restarted and both fixture values read back with identical hashes before upgrade.');
+   console.log('PASS: official classic process fully restarted and all independent save fixture values read back with identical hashes before upgrade.');
  } finally {ws.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
 NODE
