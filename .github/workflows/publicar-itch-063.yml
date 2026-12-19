@@ -1,0 +1,48 @@
+name: Publicar beta 3D 0.6.3 en itch.io
+on:
+  push:
+    branches: [publicacion/newen-063-itch]
+    paths: ['.github/workflows/publicar-itch-063.yml']
+permissions: {}
+concurrency: newen-itch-html5
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descargar y verificar la exportación aprobada
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir site
+          cd site
+          cat > /tmp/newen-063.sha256 <<'SUMS'
+          3d4dafa944ab7779a70d73722537d98659c7550450b7309b92775690d9411cd7  index.apple-touch-icon.png
+          9563a71ccf01e408b2ca37f5a0c9945a49f03c24971c3c7b88bc0c8f047a74a9  index.audio.position.worklet.js
+          5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3  index.audio.worklet.js
+          0054fffab05b64d22907c2441f66305d080a797d6a4135c7dc0d57fefc954c1b  index.html
+          3d5207b82e091ac9d867061810972061cf08625ef94d503ff98a28df245025a9  index.icon.png
+          c430d0e8fbfdbb756b1809ef7b5bb5a3131325ed100bd23c8ff9f353129bbd16  index.js
+          c319526beca957c1762718f8e77b14dbcadef2b63de89394f118a54fc190105d  index.pck
+          3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e  index.png
+          ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0  index.wasm
+          SUMS
+          while read -r hash name; do
+            curl --fail --silent --show-error --location --retry 3 --max-time 120 "https://zulguin.github.io/newenaraucania/prueba-3d/jugar/$name" -o "$name"
+          done </tmp/newen-063.sha256
+          sha256sum --check /tmp/newen-063.sha256
+      - name: Publicar únicamente el canal HTML5 existente
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$BUTLER_API_KEY" ]]; then
+            echo '::error::No se publicó: no hay credencial Butler configurada.'
+            exit 1
+          fi
+          curl --fail --silent --show-error --location --retry 3 https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o butler.zip
+          unzip -q butler.zip -d butler-bin
+          chmod +x butler-bin/butler
+          ./butler-bin/butler push site zulguin/newen-survival-chile:html5 --userversion 0.6.3
+          ./butler-bin/butler status zulguin/newen-survival-chile
