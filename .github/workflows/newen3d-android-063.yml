@@ -1,0 +1,78 @@
+name: Newen 3D 0.6.3 Android · QA aislada
+on:
+  push:
+    branches: [qa/newen3d-android-063]
+    paths:
+      - '.github/workflows/newen3d-android-063.yml'
+      - 'qa-android/**'
+permissions:
+  contents: read
+concurrency:
+  group: newen3d-android-063
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen3d-android-063'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Reconstruct exact 0.6.3 Android source from frozen public overlay
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/zulguin/newenaraucania/da3ef060529a9d09b9c0419c4ea3a83a6ab0e17b/qa-063
+          curl -fsSL --retry 3 "$base/reconstruir.py" -o reconstruir.py
+          curl -fsSL --retry 3 "$base/Newen_063_Source_Overlay.zip" -o source.zip
+          python3 reconstruir.py unpack source.zip game --sha 462ccd449b1d5e4f880ed092dbded6e4e822bb340a0410500541663ed302abfb
+          grep -Fx 'config/version="0.6.3"' game/project.godot
+      - name: Compile and verify separate Android QA packages
+        id: compiled
+        run: |
+          mkdir -p out
+          bash qa-android/build.sh
+          echo "ok=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.compiled.outputs.ok == 'yes'
+        with:
+          name: Newen-3D-0.6.3-Android-QA-No-Actualizable
+          path: out/
+          if-no-files-found: error
+          retention-days: 4
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Newen-3D-0.6.3-Android-Build-Logs
+          path: out/*.log
+          if-no-files-found: ignore
+          retention-days: 4
+  android-emulator:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen3d-android-063'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Newen-3D-0.6.3-Android-QA-No-Actualizable
+          path: build-files
+      - name: Install, create disposable emulator save and resume
+        run: bash qa-android/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Newen-3D-0.6.3-Android-Emulator-Evidencia
+          path: |
+            evidence/*.png
+            evidence/*.txt
+            evidence/*.log
+          if-no-files-found: ignore
+          retention-days: 4
