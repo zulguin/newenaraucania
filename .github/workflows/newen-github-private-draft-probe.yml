@@ -1,0 +1,73 @@
+name: Newen · comprobar acceso a borrador privado con archivo de texto
+on:
+  push:
+    branches: [qa/newen-github-private-draft-probe]
+    paths: ['.github/workflows/newen-github-private-draft-probe.yml']
+permissions:
+  contents: write
+jobs:
+  private-draft-probe:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen-github-private-draft-probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Verify audience then create, download and remove a harmless draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          d=$(mktemp -d)
+          cd "$d"
+          repo=zulguin/newenaraucania
+          tag="qa-owner-access-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh api "repos/$repo" > repo.json
+          gh api --paginate --slurp "repos/$repo/collaborators?affiliation=all&per_page=100" > collaborators.json
+          python3 - <<'AUDIT'
+          import json
+          r=json.load(open("repo.json"))
+          a=json.load(open("collaborators.json"))
+          assert r["owner"]["login"]=="zulguin" and r["owner"]["type"]=="User"
+          assert isinstance(a,list) and a and all(isinstance(page,list) for page in a)
+          other=[u for page in a for u in page if u.get("login")!="zulguin" and (not u.get("permissions") or any(u["permissions"].get(p) for p in ("push","maintain","admin")) or u.get("role_name") not in ("read","triage",None))]
+          if other:raise SystemExit("STOP: another push-capable collaborator exists; no draft created.")
+          print("AUDIENCE: personal repository, no non-owner push collaborators enumerated.")
+          AUDIT
+          draft=''
+          cleanup(){
+            r=$?
+            trap - EXIT
+            if [ -n "$draft" ];then
+              if gh api "repos/$repo/releases/$draft" --jq '.draft' | grep -Fxq true; then
+                gh api --method DELETE "repos/$repo/releases/$draft"
+                echo 'Temporary draft removed.'
+              else
+                echo 'ERROR: no automatic cleanup; release was no longer a confirmed draft.'
+                exit 2
+              fi
+            fi
+            rm -rf "$d"
+            exit "$r"
+          }
+          trap cleanup EXIT
+          printf '%s\n' 'Private access test; no game, APK, secrets or personal data.' > dummy.txt
+          gh api --method POST "repos/$repo/releases" -f tag_name="$tag" -f target_commitish="${GITHUB_SHA}" -f name="QA de acceso temporal — sin juego" -F draft=true -F prerelease=false -f make_latest=false > draft.json
+          draft=$(jq -er 'select(.draft==true and .prerelease==false).id' draft.json)
+          [[ "$draft" =~ ^[0-9]+$ ]]
+          gh api --method POST --input dummy.txt -H "Content-Type: text/plain" "https://uploads.github.com/repos/$repo/releases/$draft/assets?name=owner-access-dummy.txt" > asset.json
+          asset=$(jq -er '.id' asset.json)
+          url=$(jq -er '.browser_download_url' asset.json)
+          [[ "$url" =~ ^https://github.com/zulguin/newenaraucania/releases/download/[a-zA-Z0-9-]+/owner-access-dummy\.txt$ ]]
+          gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$asset" > owner.txt
+          cmp --silent owner.txt dummy.txt
+          echo 'AUTH_ASSET_DOWNLOAD: SHA-verified plain text from authenticated official release asset endpoint.'
+          for url0 in "$url" "https://api.github.com/repos/$repo/releases/assets/$asset"; do
+            status=$(curl -sS --max-time 18 -o guest.txt -w '%{http_code}' -H 'Accept: application/octet-stream' "$url0")
+            case "$status" in 401|403|404) ;; *) echo "STOP: unexpected guest response $status";exit 1;; esac
+            if cmp --silent guest.txt dummy.txt; then echo 'STOP: guest retrieved bytes.';exit 1;fi
+            echo "GUEST_DENIED: HTTP $status"
+          done
+          if gh api "repos/$repo/git/ref/tags/$tag" > tag-check 2>tag-err; then echo 'STOP: unexpected tag creation'; exit 1;fi
+          grep -q 'HTTP 404' tag-err
+          test "$(gh api "repos/$repo/releases/$draft" --jq '.draft')" = true
+          echo 'PASS: draft stayed draft, no tag, no public guest access. Browser sign-in itself was not simulated.'
