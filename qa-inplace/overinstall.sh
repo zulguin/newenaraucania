@@ -58,6 +58,39 @@ timeout -k 10 95 adb -e install downloads/Newen-Araucania-317.18.378-beta-debug.
 start
 node qa-inplace/android-cdp.cjs classic | tee -a report/UPGRADE-QA.txt
 droid exec-out screencap -p > report/01-classic.png
+echo "[emulator] let classic WebView flush and prove its save after a process restart"
+droid shell input keyevent KEYCODE_HOME
+sleep 15
+droid shell am force-stop "$app"
+if droid shell pidof "$app" | grep -Eq '[0-9]'; then echo 'Old classic process did not stop'; exit 1; fi
+start
+timeout -k 6 75 node <<'NODE' | tee -a report/UPGRADE-QA.txt
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {createHash}=require('node:crypto');
+const expected=JSON.parse(fs.readFileSync('qa-baseline.json','utf8')).proof;
+const keys=['newen25d-entry-v1','newen-25d-rutas-eventos-20261208-v1'];
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ let page;
+ for(let i=0;i<38&&!page;i++){
+   try{page=(await (await fetch('http://127.0.0.1:9227/json/list',{signal:AbortSignal.timeout(1000)})).json()).find(p=>p.type==='page'&&p.url.startsWith('https://localhost/')&&p.webSocketDebuggerUrl)}catch{}
+   if(!page)await delay(700);
+ }
+ assert.ok(page,'Need original WebView following classic process restart');
+ const ws=new WebSocket(page.webSocketDebuggerUrl);
+ try {
+   await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
+   const expression="(()=>{if(location.origin!=='https://localhost'||window.Capacitor?.getPlatform()!=='android'||!window.Capacitor?.isNativePlatform())return null;return "+JSON.stringify(keys)+".map(k=>localStorage.getItem(k));})()";
+   let values=await new Promise((resolve,reject)=>{
+     ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id!==1)return;if(m.error||m.result?.exceptionDetails){reject(Error('Native classic WebView expression failed'));return}resolve(m.result?.result?.value);});
+     ws.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression,returnByValue:true}}));
+   });
+   assert.ok(values?.every(v=>typeof v==='string'&&v.length>0),'Fixture is not durable across classic-only process restart: stop before upgrading');
+   assert.deepEqual(values.map(v=>createHash('sha256').update(v).digest('hex')),expected,'Fixture bytes changed on classic-only process restart: stop before upgrading');
+   console.log('PASS: official classic process fully restarted and both fixture values read back with identical hashes before upgrade.');
+ } finally {ws.close();}
+})().catch(e=>{console.error(e);process.exit(1)});
+NODE
 echo "[emulator] overlay install, no uninstall/clear/downgrade"
 droid shell am force-stop "$app"
 timeout -k 10 95 adb -e install -r candidate-DO-NOT-DISTRIBUTE.apk
