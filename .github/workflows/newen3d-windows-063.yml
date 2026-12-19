@@ -1,0 +1,69 @@
+name: Newen 0.6.3 · Windows QA
+on:
+  push:
+    branches: [qa/newen3d-windows-063]
+    paths:
+      - '.github/workflows/newen3d-windows-063.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-qa:
+    runs-on: windows-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconstruir fuente exacta
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python qa-063/reconstruir.py unpack qa-063/Newen_063_Source_Overlay.zip game --sha 462ccd449b1d5e4f880ed092dbded6e4e822bb340a0410500541663ed302abfb
+          if ($LASTEXITCODE) { throw "Fuente inválida" }
+      - name: Descargar motor y plantilla oficial verificados
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $u = 'https://github.com/godotengine/godot/releases/download/4.8-stable'
+          $e = 'Godot_v4.8-stable_win64.exe.zip'
+          curl.exe -fLsS --retry 2 --max-time 240 "$u/$e" -o "$env:RUNNER_TEMP/engine.zip"
+          if ($LASTEXITCODE -or (Get-FileHash "$env:RUNNER_TEMP/engine.zip").Hash.ToLower() -ne 'a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001') { throw "Motor inválido" }
+          Expand-Archive "$env:RUNNER_TEMP/engine.zip" "$env:RUNNER_TEMP/godot"
+          python qa-063/windows-template.py "$u/Godot_v4.8-stable_export_templates.tpz" "$env:APPDATA/Godot/export_templates/4.8.stable"
+          if ($LASTEXITCODE) { throw "Plantilla inválida" }
+      - name: Exportar y ejecutar Newen en Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ed = "$env:RUNNER_TEMP/godot/Godot_v4.8-stable_win64_console.exe"
+          New-Item -ItemType Directory -Force build, result | Out-Null
+          & $ed --headless --path "$PWD/game" --editor --import *> result/import.log
+          if ($LASTEXITCODE) { Get-Content result/import.log -Tail 20; throw "Importación inválida" }
+          $exe = "$PWD/build/Newen_3D_0.6.3_Windows.exe"
+          & $ed --headless --path "$PWD/game" --export-release Windows "$exe" *> result/export.log
+          if ($LASTEXITCODE -or !(Test-Path $exe)) { Get-Content result/export.log -Tail 20; throw "Exportación inválida" }
+          $len = (Get-Item $exe).Length
+          if ($len -lt 50000000 -or $len -gt 2000000000) { throw "Peso fuera de presupuesto: $len" }
+          Get-FileHash $exe | Format-List | Out-String | Set-Content result/SHA256.txt
+          $run = Start-Process $exe -ArgumentList @('--headless','--quit-after','180','--log-file',"$PWD/result/ejecutable.log") -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "El ejecutable salió con $($run.ExitCode)" }
+          if (!(Test-Path result/ejecutable.log) -or (Get-Content result/ejecutable.log -Raw) -match 'SCRIPT ERROR|Parse Error|ERROR:') { Get-Content result/ejecutable.log -ErrorAction SilentlyContinue; throw "Errores de inicio" }
+          Write-Host "WINDOWS_EXE_PASS $len bytes: arranque del ejecutable exportado"
+          & $ed --headless --path "$PWD/game" --script "$PWD/qa-063/windows-save.gd" *> result/partida.log
+          if ($LASTEXITCODE -or !(Select-String -Path result/partida.log -Pattern 'WINDOWS_SAVE_PASS' -Quiet)) { Get-Content result/partida.log; throw "Partida Windows no comprobada" }
+          if (Test-Path game/CREDITOS_Inicio_CJK.txt) { Copy-Item game/CREDITOS_Inicio_CJK.txt build/ }
+          if (Test-Path game/Licencia_CJK.txt) { Copy-Item game/Licencia_CJK.txt build/ }
+          if (Test-Path game/Godot-LICENSE.txt) { Copy-Item game/Godot-LICENSE.txt build/ }
+          if (Test-Path game/Godot-COPYRIGHT.txt) { Copy-Item game/Godot-COPYRIGHT.txt build/ }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Newen-0.6.3-Windows-QA
+          path: |
+            build/
+            result/SHA256.txt
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Newen-0.6.3-Windows-resultados
+          path: result/
+          retention-days: 7
