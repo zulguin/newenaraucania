@@ -42,6 +42,37 @@ with zipfile.ZipFile(old) as z,zipfile.ZipFile(new) as w:
     for n,raw in expected.items():assert w.read(n)==raw,n
     assert {'assets/public/index.wasm','assets/public/index.pck','assets/public/newen-classic-upgrade.js'}.issubset(expected)
     assert 'assets/public/nuevo-aviso-android.js' not in w.namelist()
+    resources=run('aapt','dump','resources',new)
+    def res_id(kind,name):
+        m=re.search(r'(?m)^\s*resource (0x[0-9a-f]+)\s+[^\s:]+:'+kind+'/'+name+r':',resources,re.I)
+        assert m, f'missing compiled {kind}/{name}'
+        return m[1].lower()
+    manifest=run('aapt','dump','xmltree',new,'AndroidManifest.xml')
+    def attr(xml,name):
+        m=re.search(r'(?m)^\s*A: android:'+name+r'\([^)]*\)=@(0x[0-9a-f]+)',xml,re.I)
+        assert m, f'missing native icon attribute {name}'
+        return m[1].lower()
+    assert attr(manifest,'icon')==res_id('mipmap','newen_launcher')
+    assert attr(manifest,'roundIcon')==res_id('mipmap','newen_launcher_round')
+    color=res_id('color','newen_icon_background')
+    foreground=res_id('mipmap','newen_launcher_foreground')
+    for name in ('newen_launcher','newen_launcher_round'):
+        pkg='res/mipmap-anydpi-v26/'+name+'.xml'
+        axml=run('aapt','dump','xmltree',new,pkg)
+        assert re.search(r'E: adaptive-icon',axml)
+        assert re.findall(r'(?m)^\s*A: android:drawable\([^)]*\)=@(0x[0-9a-f]+)',axml)==[color,foreground],pkg
+    for density,unit in (('mdpi',1),('hdpi',1.5),('xhdpi',2),('xxhdpi',3),('xxxhdpi',4)):
+        for suffix,dim in (('',48),('_round',48),('_foreground',108)):
+            path=re.compile(r'res/mipmap-'+density+r'(?:-v4)?/newen_launcher'+suffix+r'\.png')
+            matches=[n for n in w.namelist() if path.fullmatch(n)]
+            assert len(matches)==1,(density,suffix,matches)
+            raw=w.read(matches[0])
+            assert raw.startswith(b'\x89PNG\r\n\x1a\n')
+            assert tuple(int.from_bytes(raw[o:o+4],'big') for o in (16,20))==(int(dim*unit),)*2
+            template=matches[0].replace('newen_launcher','ic_launcher')
+            assert template not in z.namelist() or z.read(template)!=raw
+            print(f'BANDADA_NATIVE {matches[0]} {int(dim*unit)}x{int(dim*unit)} {hashlib.sha256(raw).hexdigest()}')
+    print('BANDADA_MANIFEST_OK: legacy + round references and Android adaptive background/foreground.')
     assert w.testzip() is None
 with new.open('rb') as f: sha=hashlib.file_digest(f,'sha256').hexdigest()
 print(f'Verified QA APK: {app}, code 317018380, official matching signer, unchanged config/plugins/permissions, only 3D local web assets, no updater. {new.stat().st_size} bytes SHA256 {sha}')
