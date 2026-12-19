@@ -1,0 +1,86 @@
+name: Newen 0.6.6 Windows installer follow-up QA
+on:
+  push:
+    branches: [qa/newen3d-windows-066]
+    paths: ['.github/workflows/newen3d-windows-066-installer.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installer-qa:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen3d-windows-066'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Newen-0.6.6-Windows-x64-portable-QA
+          path: .
+          run-id: 50543486339
+          github-token: ${{ github.token }}
+      - name: Verificar entrada de QA y generar la N original para el instalador
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if ((Get-FileHash build/Newen_3D_0.6.6_Windows_x64.exe).Hash.ToLower() -ne '47e2e799de33038358191ecaf51a8566825ccfcbd81760462e66b1afeaf9e9cb') { throw 'EXE inesperado' }
+          python -m pip install --disable-pip-version-check --quiet Pillow==11.3.0
+          if ($LASTEXITCODE) { throw 'Pillow no disponible' }
+          curl.exe -fLsS --retry 2 --max-time 45 https://raw.githubusercontent.com/zulguin/newenaraucania/respaldo/newen-2p5d-2026-12-10/tools/newen361/newen-icon.png.b64 -o result/art.b64
+          if ($LASTEXITCODE) { throw 'No se obtuvo marca original' }
+          @'
+          from pathlib import Path
+          import base64, hashlib, io
+          from PIL import Image
+          b=base64.b64decode(''.join(Path('result/art.b64').read_text().split()),validate=True)
+          assert hashlib.sha256(b).hexdigest()=='bc26223a1661c9b5b51213bde9b13a7490ae8bcdff28371dcd67df3c77552a0a'
+          i=Image.open(io.BytesIO(b)).convert('RGBA').resize((256,256),Image.Resampling.LANCZOS)
+          i.save('result/newen-N-installer.ico',sizes=[(s,s) for s in (16,24,32,48,64,128,256)],bitmap_format='bmp')
+          '@ | python -
+          if ($LASTEXITCODE) { throw 'Marca inválida' }
+      - name: Compilar instalador per-user e inspeccionar icono PE
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          (Get-Content qa-066/setup.nsi -Raw).Replace('SetCompressor /SOLID lzma','SetCompressor zlib') | Set-Content -Encoding UTF8 qa-066/setup-fast.nsi
+          $ns = "${env:ProgramFiles(x86)}/NSIS/makensis.exe"
+          if (!(Test-Path $ns)) { $ns = (Get-Command makensis.exe -ErrorAction Stop).Source }
+          & $ns /V3 "$PWD/qa-066/setup-fast.nsi" *> result/instalador.log
+          if ($LASTEXITCODE) { Get-Content result/instalador.log -Tail 40; throw 'NSIS falló' }
+          python qa-066/verify-pe-icon.py build/Newen_3D_0.6.6_Setup_QA.exe result/newen-N-installer.ico result/icono-instalador.png | Tee-Object result/icono-instalador.log
+          if ($LASTEXITCODE) { throw 'Instalador sin la N original embebida' }
+      - name: Ejecutar instalador y arrancar el binario instalado en Windows
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $setup="$PWD/build/Newen_3D_0.6.6_Setup_QA.exe"
+          $dest="$env:RUNNER_TEMP/Newen_066_Isolated_Setup"
+          $res=Start-Process $setup -ArgumentList "/S /D=$dest" -PassThru
+          if (!$res.WaitForExit(50000)) { taskkill.exe /PID $res.Id /T /F; throw 'Instalador no cerró en 50 segundos' }
+          $exe="$dest/Newen_3D_0.6.6_Windows_x64.exe"
+          if ($res.ExitCode -ne 0 -or !(Test-Path $exe) -or (Get-FileHash $exe).Hash.ToLower() -ne '47e2e799de33038358191ecaf51a8566825ccfcbd81760462e66b1afeaf9e9cb') { throw 'Instalacion aislada inválida' }
+          python qa-066/verify-pe-icon.py "$dest/Desinstalar_Newen_3D_QA.exe" result/newen-N-installer.ico result/icono-desinstalador.png
+          if ($LASTEXITCODE) { throw 'Desinstalador sin marca' }
+          $run=Start-Process $exe -ArgumentList @('--headless','--quit-after','180','--log-file',"$PWD/result/instalado-arranque.log") -PassThru
+          if (!$run.WaitForExit(60000)) { taskkill.exe /PID $run.Id /T /F; throw 'Arranque instalado superó 60 segundos' }
+          if ($run.ExitCode -ne 0 -or !(Test-Path result/instalado-arranque.log) -or (Get-Content result/instalado-arranque.log -Raw) -match 'SCRIPT ERROR|Parse Error|ERROR:') { throw 'Arranque instalado falló' }
+          $len=(Get-Item $setup).Length
+          "$( (Get-FileHash $setup).Hash.ToLower() )  $(Split-Path $setup -Leaf)  $len bytes" | Tee-Object result/SHA256-installer.txt
+          Write-Host "WINDOWS_066_INSTALLER_PASS $len bytes, install and start on isolated Windows"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Newen-0.6.6-Windows-x64-installer-QA
+          path: |
+            build/Newen_3D_0.6.6_Setup_QA.exe
+            result/SHA256-installer.txt
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Newen-0.6.6-installer-resultados-QA
+          path: result/
+          retention-days: 7
