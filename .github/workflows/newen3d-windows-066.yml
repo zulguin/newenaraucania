@@ -9,7 +9,7 @@ jobs:
   windows-qa:
     if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen3d-windows-066'
     runs-on: windows-2022
-    timeout-minutes: 27
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,7 +40,9 @@ jobs:
           $rc = "$env:RUNNER_TEMP/rcedit-x64.exe"
           curl.exe -fLsS --retry 2 --max-time 70 https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe -o $rc
           if ($LASTEXITCODE -or (Get-FileHash $rc).Hash.ToLower() -ne '3e7801db1a5edbec91b49a24a094aad776cb4515488ea5a4ca2289c400eade2a') { throw "Rcedit inválido" }
-          & $rc "$templates/windows_release_x86_64.exe" --set-icon "$PWD/game/newen-N-golden.ico" --set-file-version "0.6.6.0" --set-product-version "0.6.6.0" --set-version-string "FileDescription" "Newen Survival 3D 0.6.6" --set-version-string "ProductName" "Newen Survival 3D"
+          & $rc "$templates/windows_release_x86_64.exe" --set-file-version "0.6.6.0" --set-product-version "0.6.6.0" --set-version-string "FileDescription" "Newen Survival 3D 0.6.6" --set-version-string "ProductName" "Newen Survival 3D"
+          if ($LASTEXITCODE) { throw "No se estableció metadata de versión PE" }
+          python qa-066/embed-win-icon.py "$templates/windows_release_x86_64.exe" game/newen-N-golden.ico
           if ($LASTEXITCODE) { throw "No se reemplazó la marca PE" }
           python qa-066/verify-pe-icon.py "$templates/windows_release_x86_64.exe" game/newen-N-golden.ico
           if ($LASTEXITCODE) { throw "Plantilla sin N original" }
