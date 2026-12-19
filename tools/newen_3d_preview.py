@@ -179,6 +179,12 @@ def upgrade_063(output: Path, temp: Path, delta: Path | None = None):
         "Se corrigieron el campo de nombre táctil y los símbolos del mapa. Antes de cerrar o recargar, usa Pausa → Guardar y volver al inicio.",
         "El guardado rápido protege la partida al recargar. Si el navegador bloquea el almacenamiento, Newen lo indica."
     )
+    apk = "https://github.com/zulguin/newenaraucania/releases/download/newen-3d-0.6.3-android-qa/Newen_3D_0.6.3_QA_ARM64_NO_ACTUALIZABLE.apk"
+    page = page.replace("Esta prueba no reemplaza la beta clásica ni instala una APK.", "Esta es la beta 3D pública. Puedes jugar desde el navegador o instalar la APK de prueba en Android.")
+    page = page.replace(' · <a href="../">Volver a Newen</a></p>',
+        ' <a class="play" href="' + apk + '">Descargar APK Android · 76 MB</a></p>'
+        '<p>La APK es de prueba, para Android ARM64. Se instala aparte; no borres la app anterior si conservas una partida.</p>'
+        '<p><a href="../#sugerencias">Reportar un error</a> · <a href="../">Volver a Newen</a></p>')
     (output / "index.html").write_text(page, encoding="utf-8")
 
 def install(site_root: Path, archive: Path | None = None, delta: Path | None = None, delta_062: Path | None = None, delta_063: Path | None = None):
