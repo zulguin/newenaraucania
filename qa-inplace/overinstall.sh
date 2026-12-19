@@ -64,7 +64,7 @@ sleep 15
 droid shell am force-stop "$app"
 if droid shell pidof "$app" | grep -Eq '[0-9]'; then echo 'Old classic process did not stop'; exit 1; fi
 start
-timeout -k 6 75 node <<'NODE' | tee -a report/UPGRADE-QA.txt
+timeout -k 6 115 node <<'NODE' | tee -a report/UPGRADE-QA.txt
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const prior=JSON.parse(fs.readFileSync('qa-baseline.json','utf8'));
@@ -81,11 +81,20 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  try {
    await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
    const expression="(()=>{if(location.origin!=='https://localhost'||window.Capacitor?.getPlatform()!=='android'||!window.Capacitor?.isNativePlatform())return null;return "+JSON.stringify(keys)+".map(k=>localStorage.getItem(k));})()";
-   let values=await new Promise((resolve,reject)=>{
-     ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id!==1)return;if(m.error||m.result?.exceptionDetails){reject(Error('Native classic WebView expression failed'));return}resolve(m.result?.result?.value);});
-     ws.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression,returnByValue:true}}));
-   });
-   assert.ok(values?.every(v=>typeof v==='string'&&v.length>0),'Fixture is not durable across classic-only process restart: stop before upgrading');
+   const pending=new Map();
+   ws.addEventListener('message',e=>{const m=JSON.parse(e.data),p=pending.get(m.id);if(!p)return;clearTimeout(p[2]);pending.delete(m.id);if(m.error||m.result?.exceptionDetails)p[1](Error('Native classic WebView expression failed'));else p[0](m.result?.result?.value);});
+   let values=null;
+   for(let id=1;id<=25&&!Array.isArray(values);id++){
+     values=await new Promise((resolve,reject)=>{
+       const timer=setTimeout(()=>{pending.delete(id);resolve(null);},2200);
+       pending.set(id,[resolve,reject,timer]);
+       ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,returnByValue:true}}));
+     });
+     if(!Array.isArray(values))await delay(800);
+   }
+   assert.ok(Array.isArray(values),'Classic native Capacitor never became ready after full restart; not a storage test');
+   const missing=values.flatMap((v,i)=>typeof v==='string'&&v.length>0?[]:[keys[i]]);
+   assert.deepEqual(missing,[],'Fixture keys not durable across classic-only restart; stop before upgrading');
    assert.deepEqual(values.map(v=>createHash('sha256').update(v).digest('hex')),expected,'Fixture bytes changed on classic-only process restart: stop before upgrading');
    console.log('PASS: official classic process fully restarted and all independent save fixture values read back with identical hashes before upgrade.');
  } finally {ws.close();}
