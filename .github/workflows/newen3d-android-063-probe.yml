@@ -1,0 +1,23 @@
+name: Newen 3D Android QA runner probe
+on:
+  push:
+    branches: [qa/newen3d-android-063-probe]
+    paths: ['.github/workflows/newen3d-android-063-probe.yml']
+permissions:
+  contents: read
+jobs:
+  platform:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen3d-android-063-probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm installed Android tools
+        run: |
+          set -euo pipefail
+          java -version
+          test -n "${ANDROID_HOME:-}"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/emulator/emulator"
+          find "$ANDROID_HOME/build-tools" -name apksigner -type f -print
+          test -c /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
