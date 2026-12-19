@@ -28,8 +28,15 @@ jobs:
           artifact=17327229573
           apk=Newen_3D_0.6.3_QA_ARM64_NO_ACTUALIZABLE.apk
           digest=9ba97b3f0f6891f6dabd897e905ebba5b263d438a1ce2deb5ff9cda0cc0ee85c
-          latest_before=$(gh api "repos/$repo/releases/latest" --jq .id)
+          latest_id() {
+            if gh api "repos/$repo/releases/latest" --jq .id 2> latest-error.txt; then :
+            elif grep -q "HTTP 404" latest-error.txt; then printf "none\\n"
+            else cat latest-error.txt >&2; return 1; fi
+          }
+          latest_before=$(latest_id)
+          echo "Stable latest id before: $latest_before"
           classic_before=$(gh api "repos/$repo/releases/tags/v317.18.378" --jq '[.id,.tag_name,.target_commitish,[.assets[]|[.name,.digest]]]')
+          echo "Checking pinned Actions artifact $artifact"
           meta=$(gh api "repos/$repo/actions/artifacts/$artifact")
           jq -e --argjson run "$run" '.workflow_run.id == $run and .name == "Newen-3D-0.6.3-Android-QA-No-Actualizable" and .expired == false' <<< "$meta" >/dev/null
           mkdir incoming
@@ -59,7 +66,8 @@ jobs:
           jq -e --arg apk "$apk" --arg digest "sha256:$digest" '.prerelease and (.draft|not) and (.assets|length)==1 and .assets[0].name==$apk and .assets[0].digest==$digest' <<< "$release_info" >/dev/null
           ref=$(gh api "repos/$repo/git/ref/tags/$tag" --jq .object.sha)
           test "$ref" = "$source"
-          latest_after=$(gh api "repos/$repo/releases/latest" --jq .id)
+          latest_after=$(latest_id)
+          echo "Stable latest id after: $latest_after"
           classic_after=$(gh api "repos/$repo/releases/tags/v317.18.378" --jq '[.id,.tag_name,.target_commitish,[.assets[]|[.name,.digest]]]')
           test "$latest_before" = "$latest_after"
           test "$classic_before" = "$classic_after"
