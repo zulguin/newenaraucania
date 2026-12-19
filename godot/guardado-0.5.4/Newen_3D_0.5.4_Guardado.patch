@@ -1,0 +1,318 @@
+--- a/game/Progress.gd
++++ b/game/Progress.gd
+@@ -4,13 +4,39 @@
+ const FACTION_FILES=["user://newen3d_originarios_v1.json","user://newen3d_colonos_v1.json"]
+ var FILE=LEGACY_FILE
+ var faction=-1
++var hero_slot=-1
+ var migrated_legacy=false
+ var legacy_unreadable=false
+ static func faction_for_hero(hero_id):
+  return 1 if hero_id>=12 else 0
+-func _init(slot=-1):
++static func hero_file(side:int,hero_id:int)->String:
++ return "user://newen3d_f%d_h%02d_v2.json"%[side,hero_id]
++static func preference_file(side:int)->String:
++ return "user://newen3d_f%d_hero.txt"%side
++func _init(slot=-1,hero_id=-1):
+  faction=slot
+- if slot in [0,1]:FILE=FACTION_FILES[slot]
++ hero_slot=hero_id
++ if slot in [0,1]:FILE=hero_file(slot,hero_id) if hero_id>=0 else FACTION_FILES[slot]
++static func last_hero(side:int,defaults,maps)->int:
++ var pref=FileAccess.get_file_as_string(preference_file(side))
++ if pref.is_valid_int():
++  var h=int(pref)
++  if h in range(22) and faction_for_hero(h)==side:
++   var choice=new(side,h)
++   choice.read_save(defaults,maps)
++   if choice.loaded:return h
++ var latest=-1
++ var selected=-1
++ for h in (range(12,22) if side==1 else range(12)):
++  var reader=new(side,h)
++  reader.read_save(defaults,maps,false)
++  if reader.loaded and reader.read_stamp>latest:
++   latest=reader.read_stamp
++   selected=h
++ if selected>=0:return selected
++ var old=new(side)
++ var legacy=old.read_save(defaults,maps)
++ return legacy.hero if old.loaded else -1
+ static func previous_faction()->int:
+  var select_file=FileAccess.open(LAST_FACTION_FILE,FileAccess.READ)
+  if not select_file:return -1
+@@ -19,6 +45,14 @@
+  if value==48:return 0
+  if value==49:return 1
+  return -1
++func _remember_hero():
++ var path=preference_file(faction)
++ if FileAccess.get_file_as_string(path)==str(hero_slot):return
++ var out=FileAccess.open(path+".tmp",FileAccess.WRITE)
++ if not out:return
++ out.store_string(str(hero_slot))
++ out.close()
++ DirAccess.rename_absolute(path+".tmp",path)
+ func _remember_faction():
+  if previous_faction()==faction:return
+  var temp=LAST_FACTION_FILE+".tmp"
+@@ -33,9 +67,11 @@
+  var selected=-1
+  var latest=-1
+  for side in 2:
+-  var p=new(side)
+-  p.read_save(defaults,maps,false)
+-  if p.loaded and side==preferred:return side
++  var h=last_hero(side,defaults,maps)
++  if h<0:continue
++  if side==preferred:return side
++  var p=new(side,h)
++  p.read_save(defaults,maps)
+   if p.loaded and p.read_stamp>latest:
+    selected=side
+    latest=p.read_stamp
+@@ -113,13 +149,23 @@
+   if not FileAccess.file_exists(path):continue
+   found=true
+   var candidate=decode(FileAccess.get_file_as_string(path),defaults,maps)
+-  if candidate!=null and (faction<0 or faction_for_hero(candidate.hero)==faction):
++  if candidate!=null and (faction<0 or faction_for_hero(candidate.hero)==faction) and (hero_slot<0 or candidate.hero==hero_slot):
+    read_stamp=FileAccess.get_modified_time(path)
+    loaded=true
+    recovered=path!=FILE
+    return candidate
+  unreadable=found
+- if faction!=-1 and allow_legacy and not found:
++ if hero_slot>=0 and allow_legacy and not found:
++  # Import only the hero identified by the old shared snapshot. Never overwrite it.
++  var old=get_script().new(faction)
++  var legacy=old.read_save(defaults,maps)
++  if old.loaded and legacy.hero==hero_slot:
++   loaded=true
++   recovered=old.recovered
++   migrated_legacy=true
++   read_stamp=old.read_stamp
++   return legacy
++ elif faction!=-1 and allow_legacy and not found:
+   var old=get_script().new()
+   var legacy=old.read_save(defaults,maps,false)
+   legacy_unreadable=old.unreadable
+@@ -138,7 +184,7 @@
+  return true
+ func write_save(s):
+  # Legacy snapshots remain read-only, even if called through a stale instance.
+- if faction==-1 or faction_for_hero(s.hero)!=faction:return false
++ if faction==-1 or hero_slot!=s.hero or faction_for_hero(s.hero)!=faction:return false
+  var was_unreadable=unreadable
+  if was_unreadable and not preserve_invalid_files():return false
+  var f=FileAccess.open(FILE+".tmp",FileAccess.WRITE)
+@@ -156,5 +202,6 @@
+  loaded=true
+  if was_unreadable or not FileAccess.file_exists(FILE+".bak"):
+   if DirAccess.copy_absolute(FILE,FILE+".bak")!=OK:return false
++ _remember_hero()
+  _remember_faction()
+  return true
+--- a/game/Main.gd
++++ b/game/Main.gd
+@@ -145,25 +145,26 @@
+   if resume_kind!="exact":yaw=-.52
+   camera(0)
+ 
+-func read_faction(side):
++func read_faction(side,selected_hero:int=-1):
+  routes.target=""
+  routes.path=[]
+  faction=side
+- progress=preload("res://Progress.gd").new(faction)
+  var defaults=state.duplicate(true)
+- if faction==1:
+-  castilla.setup(maps,1)
+-  defaults.hero=12
+-  if castilla.w>=0:
+-   defaults.world=castilla.w
+-   defaults.point=castilla.town
++ if selected_hero<0:
++  selected_hero=progress.last_hero(side,defaults,maps)
++ if selected_hero<0:selected_hero=12 if side==1 else 8
++ defaults.hero=selected_hero
++ progress=preload("res://Progress.gd").new(faction,selected_hero)
+  s=progress.read_save(defaults,maps)
+- dev.energy=dev.capacity()
+  if faction==0 and not progress.loaded:select_origin()
+- if faction==1 and progress.loaded:
+-  # 0.3.2 and older slots had only the Castilla route, regardless of hero.
+-  if s.colono_inicio==0:s.colono_inicio=1
+-  castilla.setup(maps,int(s.colono_inicio))
++ if faction==1:
++  if progress.loaded and s.colono_inicio==0:s.colono_inicio=1
++  var route=int(s.colono_inicio) if progress.loaded else Castilla.route_for_hero(s.hero)
++  castilla.setup(maps,route)
++  if not progress.loaded and castilla.w>=0:
++   s.world=castilla.w
++   s.point=castilla.town
++ dev.energy=dev.capacity()
+  recovered=progress.recovered
+ 
+ func choose_faction(side):
+@@ -184,25 +185,15 @@
+  camera(0.)
+ 
+ func cycle_hero(step):
+- if qa:s.hero=posmod(s.hero+step,22)
+- elif faction==0:
+-  s.hero=posmod(s.hero+step,12)
+-  if mode=="start" and not progress.loaded:
+-   select_origin()
+-   preview_faction()
+-   return
+- else:
+-  s.hero=12+posmod(s.hero-12+step,10)
+-  if mode=="start" and s.colono_inicio==0:
+-   var route=Castilla.route_for_hero(s.hero)
+-   if route!=castilla.route_code:
+-    castilla.setup(maps,route)
+-    if castilla.w>=0:
+-     s.world=castilla.w
+-     s.point=castilla.town
+-     preview_faction()
+-     return
+- refresh()
++ if qa:
++  s.hero=posmod(s.hero+step,22)
++  refresh()
++  return
++ if mode!="start":return
++ var selected=posmod(s.hero+step,12) if faction==0 else 12+posmod(s.hero-12+step,10)
++ if selected==s.hero:return
++ read_faction(faction,selected)
++ preview_faction()
+ 
+ func show_title():
+  save()
+--- a/game/Hud.gd
++++ b/game/Hud.gd
+@@ -568,8 +568,8 @@
+  entry.text=names[a.randi_range(0,11) if not g.faction else a.randi_range(12,15)]+str(a.randi_range(11,999))
+  error=""
+ func identity():
+- if last_side==g.faction:return
+- last_side=g.faction
++ if last_side==g.s.hero:return
++ last_side=g.s.hero
+  error=""
+  closeup=false
+  if g.s.nick!="":entry.text=g.s.nick
+@@ -580,10 +580,15 @@
+  return k
+ func leaderboard():
+  var rows=[]
++ const Reader=preload("res://Progress.gd")
+  for side in 2:
+-  var reader=preload("res://Progress.gd").new(side)
+-  var x=reader.read_save(g.state,g.maps,false)
+-  if reader.loaded and x.nick!="":rows.append(x)
++  var legacy_reader=Reader.new(side)
++  var legacy=legacy_reader.read_save(g.state,g.maps)
++  for hero_id in (range(12,22) if side==1 else range(12)):
++   var reader=Reader.new(side,hero_id)
++   var x=reader.read_save(g.state,g.maps,false)
++   if reader.loaded and x.nick!="":rows.append(x)
++   elif not reader.unreadable and legacy_reader.loaded and legacy.hero==hero_id and legacy.nick!="":rows.append(legacy)
+  rows.sort_custom(func(a,b):return a.xp>b.xp or (a.xp==b.xp and a.best>b.best))
+  return rows
+ var board=[]
+--- a/game/project.godot
++++ b/game/project.godot
+@@ -2,7 +2,7 @@
+ [application]
+ config/name="Newen Survival 3D"
+ config/icon="res://bandada_192.png"
+-config/version="0.5.3"
++config/version="0.5.4"
+ run/main_scene="res://Main.tscn"
+ [display]
+ window/size/viewport_width=1152
+--- a/game/export_presets.cfg
++++ b/game/export_presets.cfg
+@@ -29,8 +29,8 @@
+ export_path=""
+ [preset.2.options]
+ package/unique_name="cl.newen.survival.tresd.prueba"
+-version/name="0.5.3"
+-version/code=14
++version/name="0.5.4"
++version/code=15
+ package/name="Newen Survival 3D"
+ architectures/arm64-v8a=true
+ architectures/armeabi-v7a=false
+--- /dev/null
++++ b/tools/guardado_heroes.gd
+@@ -0,0 +1,66 @@
++extends SceneTree
++const Reader=preload("res://Progress.gd")
++var g
++func _initialize():call_deferred("run")
++func ensure(ok:bool,label:String):
++ if not ok:
++  push_error("FALLO "+label)
++  OS.kill(OS.get_process_id())
++ print("OK "+label)
++func open_game():
++ g=load("res://Main.tscn").instantiate()
++ root.add_child(g)
++ await process_frame
++func run():
++ if not OS.get_environment("XDG_DATA_HOME").begins_with("/tmp/newen-maestro."):
++  quit(3)
++  return
++ var old_file=Reader.FACTION_FILES[0]
++ var old_bytes=FileAccess.get_file_as_bytes(old_file)
++ ensure(not old_bytes.is_empty(),"existe partida 0.5.3 real")
++ await open_game()
++ ensure(g.s.hero==0 and g.s.xp==444 and g.s.quest==3 and g.resume_kind=="exact" and g.dev.profile().rank==1,"Cacu migra con XP, encargo, rango y punto exacto")
++ var p:Vector3=g.pos
++ g.hud.press("begin")
++ ensure(g.mode=="play","continuar por el menú")
++ g.hud.press("pick8")
++ ensure(g.s.hero==0,"no se cambia de héroe fuera del título")
++ g.show_title()
++ g.hud.press("pick8")
++ ensure(g.s.hero==8 and not g.progress.loaded and g.s.xp==0 and g.s.quest==0 and g.dev.profile().rank==0,"otro héroe del mismo bando empieza limpio")
++ ensure(Vector2i(g.s.world,g.s.point)==g.home_location(),"otro héroe parte en su propio pueblo")
++ g.hud.identity()
++ g.hud.entry.text="Boldo54"
++ g.hud.press("begin")
++ ensure(g.mode=="play" and g.s.nick=="Boldo54","identidad propia en el menú")
++ g.s.xp=73
++ g.s.tonics=3
++ g.save()
++ g.show_title()
++ g.hud.press("pick0")
++ ensure(g.resume_kind=="exact" and g.pos.distance_to(p)<.01 and g.s.xp==444 and g.s.quest==3 and g.dev.profile().rank==1 and g.s.tonics!=3,"volver a Cacu mantiene progreso, inventario y posición")
++ g.hud.press("pick8")
++ ensure(g.resume_kind=="exact" and g.s.xp==73 and g.s.quest==0 and g.s.tonics==3 and g.s.nick=="Boldo54","el segundo héroe conserva solo sus propios datos")
++ g.queue_free()
++ await process_frame
++ await open_game()
++ ensure(g.s.hero==8 and g.s.xp==73 and g.s.tonics==3,"reinicio en el último héroe jugado")
++ g.hud.press("faction1")
++ ensure(g.s.hero==12 and g.s.xp==0 and g.s.castilla==0,"colonos no hereda estado de Originarios")
++ g.hud.press("pick15")
++ ensure(g.s.hero==15 and g.castilla.route_code==CastillaCode(15) and Vector2i(g.s.world,g.s.point)==g.home_location(),"colono nuevo en su ruta y pueblo")
++ g.hud.press("faction0")
++ ensure(g.s.hero==8 and g.s.xp==73,"cambiar de bando restaura el último héroe jugado")
++ ensure(FileAccess.get_file_as_bytes(old_file)==old_bytes,"la partida anterior queda intacta byte por byte")
++ var file=Reader.hero_file(0,8)
++ var corrupt=FileAccess.open(file,FileAccess.WRITE)
++ corrupt.store_string("roto")
++ corrupt.close()
++ g.queue_free()
++ await process_frame
++ await open_game()
++ ensure(g.s.hero==8 and g.recovered and g.s.xp==73,"recupera respaldo del mismo héroe, no el del otro")
++ print("HERO_SAVES_PASS")
++ quit()
++func CastillaCode(hero_id:int)->int:
++ return preload("res://Castilla.gd").route_for_hero(hero_id)
