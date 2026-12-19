@@ -97,7 +97,18 @@ jobs:
           python3 - <<'PY'
           import json,re
           p=open('qa-inplace/android-cdp.cjs').read()
-          m=re.search(r'(?m)^   const originalUiFixture=(\{.*\});
+          line=next(x for x in p.splitlines() if x.startswith('   const originalUiFixture='))
+          fixture=json.loads(line.split('=',1)[1].removesuffix(';'))
+          keys=('newen25d-entry-v1','newen-25d-rutas-eventos-20261208-v1')
+          with open('report/synthetic-378-fixture.json','w') as f:json.dump({k:fixture[k] for k in keys},f)
+          PY
+          {
+            node --test notice-feature/qa-notice-production/notice.test.cjs
+            node recovery-feature/qa-recovery-066/bridge.test.cjs qa-inplace report/synthetic-378-fixture.json
+          } | tee report/MOCKS.txt
+          rm -f report/synthetic-378-fixture.json
+          bash qa-inplace/build_web.sh
+          python3 notice-feature/qa-notice-production/stage_notice.py stage project --production-opt-in --version-name 317.18.381 --version-code 317018381
           python3 qa-inplace/brand_066.py game project
           ( cd project
             npm install --no-audit --no-fund
@@ -143,70 +154,6 @@ jobs:
           test -x "$aapt"
           python3 notice-feature/qa-notice-production/stage_notice.py verify candidate-DO-NOT-DISTRIBUTE.apk --aapt "$aapt" --version-name 317.18.381 --version-code 317018381 | tee -a report/VERIFICACION.txt
       - name: Clean signer file immediately after compile
-        if: always()
-        run: rm -f "$HOME/.android/debug.keystore"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Newen-381-Evidence-Only-No-APK
-          path: |
-            report/VERIFICACION.txt
-            report/CANONICAL-PLAN.txt
-            report/COLLISION-CHECK.txt
-            report/MOCKS.txt
-          if-no-files-found: ignore
-          retention-days: 3
-      - name: Destroy scratch APK and any signing material
-        if: always()
-        run: |
-          rm -f candidate-DO-NOT-DISTRIBUTE.apk project/android/app/build/outputs/apk/debug/app-debug.apk
-          rm -f "$HOME/.android/debug.keystore"
-,p)
-          assert m
-          d=json.loads(m[1])
-          keys=('newen25d-entry-v1','newen-25d-rutas-eventos-20261208-v1')
-          with open('report/synthetic-378-fixture.json','w') as f:json.dump({k:d[k] for k in keys},f)
-          PY
-          {
-            node --test notice-feature/qa-notice-production/notice.test.cjs
-            node recovery-feature/qa-recovery-066/bridge.test.cjs qa-inplace report/synthetic-378-fixture.json
-          } | tee report/MOCKS.txt
-          rm -f report/synthetic-378-fixture.json
-          bash qa-inplace/build_web.sh
-          python3 notice-feature/qa-notice-production/stage_notice.py stage project --production-opt-in --version-name 317.18.381 --version-code 317018381
-          python3 qa-inplace/brand_066.py game project
-          ( cd project
-            npm install --no-audit --no-fund
-            test -d android || npx cap add android
-            npx cap sync android
-            python3 ../verified-canvas-native/tools/prepare_v317.py --android v317.18.380
-          )
-      - name: Restore existing verified Android signer without exposing it
-        env:
-          ANDROID_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
-        run: |
-          set -euo pipefail
-          test -n "${ANDROID_KEY:-}" || { echo 'Official classic signer unavailable; stop without producing a different signer.'; exit 1; }
-          umask 077
-          mkdir -p "$HOME/.android"
-          printf '%s' "$ANDROID_KEY" | base64 -d > "$HOME/.android/debug.keystore"
-          pin=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
-          test "$pin" = b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
-      - name: Build signed in-place QA for this runner only
-        run: |
-          set -euo pipefail
-          (
-            cd project/android
-            chmod +x gradlew
-            if ! ./gradlew assembleDebug --no-daemon > ../../report/gradle.log 2>&1; then
-              grep -q '429.*Too Many Requests' ../../report/gradle.log || exit 1
-              sleep 15
-              ./gradlew assembleDebug --no-daemon > ../../report/gradle.log 2>&1
-            fi
-          ) || { tail -n 65 report/gradle.log; exit 1; }
-          cp project/android/app/build/outputs/apk/debug/app-debug.apk candidate-DO-NOT-DISTRIBUTE.apk
-          python3 qa-inplace/verify_inplace.py downloads/Newen-Araucania-317.18.378-beta-debug.apk candidate-DO-NOT-DISTRIBUTE.apk project/web | tee report/VERIFICACION.txt
-      - name: Clean signer file before device test
         if: always()
         run: rm -f "$HOME/.android/debug.keystore"
       - uses: actions/upload-artifact@v4
