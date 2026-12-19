@@ -1,0 +1,51 @@
+--- a/game/Hud.gd
++++ b/game/Hud.gd
+@@ -26,8 +26,8 @@
+ func _ready():
+  opening_font_jp.base_font=ThemeDB.fallback_font
+  opening_font_sc.base_font=ThemeDB.fallback_font
+- opening_font_jp.fallbacks=[preload("res://InicioCJKJP.otf")]
+- opening_font_sc.fallbacks=[preload("res://InicioCJKSC.otf")]
++ opening_font_jp.fallbacks=[preload("res://InicioCJKJP.otf"),title_font]
++ opening_font_sc.fallbacks=[preload("res://InicioCJKSC.otf"),title_font]
+  font=opening_font_jp
+  setup_name()
+  for n in ["bandada","danza-mareas","descarga-grifo","furia-tronco","grietas-lava","lluvia-flechas"]:
+@@ -260,7 +260,9 @@
+  var e=g.entries[m.id+"/"+n.id]
+  txt(739,166,"DESTINO    ·    %d / %d"%[chosen+1,m.nodos.size()],16,teal)
+  txt(739,205,n.nombre.left(30),19,ink)
+- if g.restriction(region,chosen)=="":txt(739,233,("Jefe  ·  " if e.boss_atlas else "")+str(e.especie_id if e.especie_id else e.tipo_nodo).capitalize(),17,gold)
++ if g.restriction(region,chosen)=="":
++  var category=str(e.especie_id).capitalize() if e.especie_id else str({"village":"Poblado","hunt":"Coto","junction":"Ruta","portal":"Portal","ambush":"Emboscada","npc":"Personaje","temple":"Templo","forest":"Bosque","fruta":"Fruta","relic":"Reliquia"}.get(e.tipo_nodo,"Ruta"))
++  txt(739,233,("Jefe  ·  " if e.boss_atlas else "")+category,17,gold)
+  button(739,253,73,"‹","node-")
+  var tag=m.id+"/"+n.id
+  var actual=region==g.s.world and chosen==g.s.point and not g.inside and not g.arena
+--- a/game/project.godot
++++ b/game/project.godot
+@@ -2,7 +2,7 @@
+ [application]
+ config/name="Newen Survival 3D"
+ config/icon="res://bandada_192.png"
+-config/version="0.6.1"
++config/version="0.6.2"
+ run/main_scene="res://Main.tscn"
+ [display]
+ window/size/viewport_width=1152
+@@ -15,4 +15,4 @@
+ renderer/rendering_method.mobile="gl_compatibility"
+ anti_aliasing/quality/msaa_3d=0
+ [input_devices]
+-pointing/emulate_mouse_from_touch=false
++pointing/emulate_mouse_from_touch=true
+--- a/game/export_presets.cfg
++++ b/game/export_presets.cfg
+@@ -9,6 +9,7 @@
+ [preset.0.options]
+ variant/thread_support=false
+ html/canvas_resize_policy=2
++html/experimental_virtual_keyboard=true
+ [preset.1]
+ name="Windows"
+ platform="Windows Desktop"
