@@ -1,0 +1,3 @@
+# Newen 3D 0.6.4 · Candidata de migración Android
+
+La fuente reproducible no es una APK ni una actualización pública. Reconstruir con `python qa-063/reconstruir.py unpack qa-064/Newen_064_Source_Overlay.zip game --sha 6ee68f49e7148ce3db368decbcd43707a18178b4f14a8a677c81e52b6b9407e3`. El instalador aún necesita firma original, prueba de sobreinstalación conservando datos y aprobación de los criterios de salida. No activar el feed de la clásica con este archivo.
