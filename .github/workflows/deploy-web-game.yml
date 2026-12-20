@@ -675,6 +675,21 @@ jobs:
         run: python tools/newen_web_078.py _site
       - name: Verificar y publicar las cinemáticas opcionales de Newen
         run: python tools/newen_cine_r1.py _site
+      - name: Corregir dos retratos vacíos de la galería .078
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'df9b63e4f0aeb4b32c0b3a450765e60579955dc8a38d1ab7a91ac1630615f8f1  paquetes/web-retratos-r2/m_f.webp' '6d8bb79e11332a7fe784769b57a360ca09352eb4eb686d67e9d73697ccfbc9d0  paquetes/web-retratos-r2/spanish_f.webp' | sha256sum -c
+          install -m 644 paquetes/web-retratos-r2/m_f.webp paquetes/web-retratos-r2/spanish_f.webp _site/portal/personajes-godot-078/
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('_site/index.html')
+          html = page.read_text()
+          for hero in ('m_f', 'spanish_f'):
+              old = f'portal/personajes-godot-078/{hero}.webp'
+              assert html.count(old) == 2, (hero, html.count(old))
+              html = html.replace(old, old + '?v=render2')
+          page.write_text(html)
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
