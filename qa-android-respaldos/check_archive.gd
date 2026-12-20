@@ -1,0 +1,18 @@
+extends SceneTree
+func _initialize():call_deferred("run")
+func run():
+ assert(ProjectSettings.load_resource_pack("res://android-383.pck",false))
+ var f=load("res://ClassicUpgradeVerified.gd")
+ assert(f!=null)
+ var a=f.new()
+ var original=JSON.stringify({"id":"h_testing","hero":"b_f","recursos":{"comida":18}})
+ var digest=original.sha256_text()
+ assert(f.archive_matches(original,digest))
+ assert(not f.archive_matches(original.left(15),digest))
+ assert(not f.archive_matches("",digest))
+ assert(not f.archive_matches(original,"0".repeat(64)))
+ assert(not f.archive_matches(original,"a"))
+ assert(not f.archive_matches("x".repeat(4000000),"x".repeat(4000000).sha256_text()))
+ assert(not a.archive(original.left(15),digest))
+ print("PASS .383 PCK dependencies and archive integrity guard 7 assertions; no physical overinstall or localStorage test")
+ quit()
