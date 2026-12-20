@@ -1,4 +1,4 @@
-name: Newen clásico .378 a 3D 0.7.8 Rev1.3 · candidato 317.18.383 · archivo cifrado para Android alternativo
+name: Newen clásico .378 a 3D 0.7.8 Rev1.3 · candidato 317.18.383 · AVD fijado · archivo cifrado para Android alternativo
 on:
   push:
     branches: [qa/newen-078-383-owner-private]
@@ -165,7 +165,7 @@ jobs:
       - name: Real native classic overinstall and restart on disposable emulator
         id: native_qa
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           bash qa-078-383/native-overinstall.sh 2>&1 | tee report/NATIVE-CONSOLE.txt
@@ -192,13 +192,14 @@ jobs:
             report/UPGRADE-QA.txt
             report/NATIVE-VERSION.txt
             report/ANDROID-NATIVE-STATUS.txt
+            report/AVD-LIST.txt
             report/emulator-runtime.log
             report/DIAG.jsonl
           if-no-files-found: ignore
           retention-days: 3
       - name: Encrypt verified .383 for the owner only and discard plaintext
         env:
-          AGE_RECIPIENT: age1kcruw88clhct79w0la8fyzzdx7jten02n8f0v2uzl5gqj4mr69gq0twu7t
+          AGE_RECIPIENT: age1r6jl3cmft6rz8h62lxaux43kl746tr9pfq3ym582mwawxvygh9lqt3ja0h
         run: |
           set -euo pipefail
           umask 077
