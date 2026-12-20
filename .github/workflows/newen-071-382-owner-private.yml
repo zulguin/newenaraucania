@@ -1,0 +1,217 @@
+name: Newen clásico .378 a 3D 0.7.1 · candidato 317.18.382 · archivo cifrado para Android alternativo
+on:
+  push:
+    branches: [qa/newen-071-382-owner-private]
+    paths:
+      - '.github/workflows/newen-071-382-owner-private.yml'
+      - 'qa-inplace/**'
+      - 'qa-071-382/**'
+permissions:
+  contents: read
+concurrency:
+  group: newen-071-382-owner-private
+  cancel-in-progress: false
+jobs:
+  isolated-compile:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen-071-382-owner-private'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a7e8d2a9d38a9e60c32d78a2a2d608d1cde645d
+          path: verified-canvas-native
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 16757792202bf690a5f144f85bfc016802f38509
+          path: recovery-feature
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6502779aee7ddbaf264b6a2e9436de0d531be2dd
+          path: notice-feature
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - name: Read-only version collision and feed audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p report
+          gh api --paginate --slurp 'repos/zulguin/newenaraucania/releases?per_page=100' > "$RUNNER_TEMP/newen-live-releases.json"
+          python3 - <<'PY' | tee report/COLLISION-CHECK.txt
+          import json,os,re
+          rs=json.load(open(os.environ['RUNNER_TEMP']+'/newen-live-releases.json'))
+          tags={a['tag_name'] for page in rs for a in page if re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+',a.get('tag_name',''))}
+          assert 'v317.18.378' in tags
+          newest=max((tuple(map(int,t[1:].split('.'))) for t in tags))
+          assert newest<(317,18,382),newest
+          print('Highest numeric release visible with repository access:', '.'.join(map(str,newest)))
+          print('Requested stage epoch: versionName 317.18.382 / Android versionCode 317018382.')
+          PY
+          if gh api 'repos/zulguin/newenaraucania/git/ref/tags/v317.18.382' > "$RUNNER_TEMP/newen-ref-check" 2>"$RUNNER_TEMP/newen-ref-error"; then
+            echo 'A tag conflict exists. Stop.'; exit 1
+          fi
+          grep -q 'HTTP 404' "$RUNNER_TEMP/newen-ref-error"
+          printf '%s\n' 'No matching GitHub release or tag; no write performed.' | tee -a report/COLLISION-CHECK.txt
+          cat > report/CANONICAL-PLAN.txt <<'PLAN'
+          NOT PUBLISHED. This file documents a planned canonical mapping only.
+          Checked tag: v317.18.382
+          Canonical eventual asset: Newen-Araucania-317.18.382-beta-debug.apk
+          Canonical eventual URL: https://github.com/zulguin/newenaraucania/releases/download/v317.18.382/Newen-Araucania-317.18.382-beta-debug.apk
+          Separate required gates: physical Android result, final verified consent, same signer/preservation, update notice proof, higher-epoch recovery.
+          PLAN
+      - name: Reconstruct immutable native shell plus exact Godot source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p downloads report
+          base=https://raw.githubusercontent.com/zulguin/newenaraucania/6b518cfcbebfc9f4ec47a506aaafdf5a808b5289/qa-063
+          curl -fsSL --retry 3 "${base%/*}/qa-063/reconstruir.py" -o reconstruir.py
+          printf '%s  %s\n' c65ad0c3c44ceaacbd67b5aeb4bf41f5f587cde367e87725d85ac10dd578bd12 reconstruir.py | sha256sum -c
+          cat qa-071-382/overlay.b64.[0-9][0-9] | base64 --decode > source.zip
+          python3 reconstruir.py unpack source.zip game --sha 965a9a031e961594025602b0880a3381a73a249a07f1853235583a3d6d2a3df5 | tee report/FUENTE-071.txt
+          grep -Fx 'RECONSTRUIDO_OK: 386 archivos verificados' report/FUENTE-071.txt
+          grep -Fx 'config/version="0.6.6"' game/project.godot
+          git apply --check --directory=game qa-071-382/migracion-064-only.patch
+          git apply --directory=game qa-071-382/migracion-064-only.patch
+          cp qa-071-382/ClassicUpgrade.gd qa-071-382/ClassicUpgrade.gd.uid game/
+          gh release download v316.0.0 --repo zulguin/newenaraucania --pattern 'Newen_Araucania_V316_Beta_Proyecto.zip' --dir downloads
+          gh release download v317.18.378 --repo zulguin/newenaraucania --pattern 'Newen_Araucania_V317_18_378_Web.zip' --pattern 'Newen-Araucania-317.18.378-beta-debug.apk' --dir downloads
+          (
+            cd downloads
+            sha256sum -c <<'SUMS'
+          c9b827929f3bce9cc9a54782bc1e4769b2a1feb3a72b08ea1e4a918b5372bd2e  Newen_Araucania_V316_Beta_Proyecto.zip
+          533cc3daf972de5ecda304bc68f548696df1a94df19276be21a2fb545726d00c  Newen_Araucania_V317_18_378_Web.zip
+          f18a772a57bbdfdc62a4184e9bcc67cbfa1a19383cbc9b423bf6005a50a941e2  Newen-Araucania-317.18.378-beta-debug.apk
+          SUMS
+          )
+          python3 verified-canvas-native/tools/prepare_v317.py downloads/Newen_Araucania_V316_Beta_Proyecto.zip downloads/Newen_Araucania_V317_18_378_Web.zip v317.18.378
+      - name: Package only local Godot Web 3D in the same Capacitor origin
+        run: |
+          set -euo pipefail
+          python3 qa-071-382/apply_retry_071.py game qa-inplace/classic-upgrade.js
+          sha256sum game/Checkpoint.gd game/Progress.gd game/GuardacostasRutas.gd > report/GAMEPLAY-PINS.txt
+          python3 - <<'PY'
+          import json,re
+          p=open('qa-inplace/android-cdp.cjs').read()
+          line=next(x for x in p.splitlines() if x.startswith('   const originalUiFixture='))
+          fixture=json.loads(line.split('=',1)[1].removesuffix(';'))
+          keys=('newen25d-entry-v1','newen-25d-rutas-eventos-20261208-v1')
+          with open('report/synthetic-378-fixture.json','w') as f:json.dump({k:fixture[k] for k in keys},f)
+          PY
+          {
+            node --test notice-feature/qa-notice-production/notice.test.cjs
+            node recovery-feature/qa-recovery-066/bridge.test.cjs qa-inplace report/synthetic-378-fixture.json
+          } | tee report/MOCKS.txt
+          rm -f report/synthetic-378-fixture.json
+          bash qa-inplace/build_web.sh
+          python3 notice-feature/qa-notice-production/stage_notice.py stage project --production-opt-in --version-name 317.18.382 --version-code 317018382
+          python3 qa-inplace/brand_066.py game project
+          ( cd project
+            npm install --no-audit --no-fund
+            test -d android || npx cap add android
+            npx cap sync android
+            python3 ../verified-canvas-native/tools/prepare_v317.py --android v317.18.382
+          )
+      - name: Restore existing verified Android signer without exposing it
+        env:
+          ANDROID_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "${ANDROID_KEY:-}" || { echo 'Official classic signer unavailable; stop without producing a different signer.'; exit 1; }
+          umask 077
+          mkdir -p "$HOME/.android"
+          printf '%s' "$ANDROID_KEY" | base64 -d > "$HOME/.android/debug.keystore"
+          pin=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          test "$pin" = b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
+      - name: Build and verify signed stage APK inside this runner only
+        run: |
+          set -euo pipefail
+          (
+            cd project/android
+            chmod +x gradlew
+            if ! ./gradlew assembleDebug --no-daemon > ../../report/gradle.log 2>&1; then
+              grep -q '429.*Too Many Requests' ../../report/gradle.log || exit 1
+              sleep 15
+              ./gradlew assembleDebug --no-daemon > ../../report/gradle.log 2>&1
+            fi
+          ) || { tail -n 65 report/gradle.log; exit 1; }
+          cp project/android/app/build/outputs/apk/debug/app-debug.apk candidate-DO-NOT-DISTRIBUTE.apk
+          python3 - <<'PY'
+          from pathlib import Path
+          source=Path('qa-inplace/verify_inplace.py')
+          p=source.read_text()
+          old="    assert 'assets/public/nuevo-aviso-android.js' not in w.namelist()"
+          assert p.count(old)==1 and p.count("317018380")==2 and p.count("317.18.380")==1
+          p=p.replace(old,old.replace("not in","in")).replace("317018380","317018382").replace("317.18.380","317.18.382").replace("no updater.", "pinned opt-in official updater.")
+          Path('verify-production.py').write_text(p)
+          PY
+          python3 verify-production.py downloads/Newen-Araucania-317.18.378-beta-debug.apk candidate-DO-NOT-DISTRIBUTE.apk project/web | tee report/VERIFICACION.txt
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          python3 notice-feature/qa-notice-production/stage_notice.py verify candidate-DO-NOT-DISTRIBUTE.apk --aapt "$aapt" --version-name 317.18.382 --version-code 317018382 | tee -a report/VERIFICACION.txt
+      - name: Clean signer file immediately after compile
+        if: always()
+        run: rm -f "$HOME/.android/debug.keystore"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Newen-382-Evidence-Only-No-APK
+          path: |
+            report/VERIFICACION.txt
+            report/CANONICAL-PLAN.txt
+            report/COLLISION-CHECK.txt
+            report/MOCKS.txt
+            report/FUENTE-071.txt
+            report/GAMEPLAY-PINS.txt
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Encrypt verified .381 for the owner only and discard plaintext
+        env:
+          AGE_RECIPIENT: age1mk36gdyyvv4j222pk7tkfcx7z5722ls2y07rk7jpz0ctp4qdfemq3metlr
+        run: |
+          set -euo pipefail
+          umask 077
+          grep -q '^GOLDEN_N_MANIFEST_OK' report/VERIFICACION.txt
+          test "$(grep -c '^GOLDEN_N_NATIVE ' report/VERIFICACION.txt)" -eq 15
+          grep -q 'pinned opt-in official updater.' report/VERIFICACION.txt
+          grep -q '6fb09e28a11b1b0e0604ddf5db30ea2c506dc03342b1f6875258c548b530a317' report/VERIFICACION.txt
+          grep -q '# pass 7' report/MOCKS.txt
+          grep -q '^PASS native storage unavailable' report/MOCKS.txt
+          work=$(mktemp -d "${RUNNER_TEMP}/newen-age.XXXXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          curl -fsSL --max-time 35 'https://deb.debian.org/debian/pool/main/a/age/age_1.2.1-1+b5_amd64.deb' -o "$work/age.deb"
+          printf '%s  %s\n' a87ab5ba69a99bc6d8c95935ae467fa877daef50d11d9dabe0520ae01411f85c "$work/age.deb" | sha256sum -c
+          dpkg-deb -x "$work/age.deb" "$work/pinned"
+          install -d -m 700 encrypted
+          "$work/pinned/usr/bin/age" -r "$AGE_RECIPIENT" -o encrypted/newen-382-owner-test.age candidate-DO-NOT-DISTRIBUTE.apk
+          test "$(head -n1 encrypted/newen-382-owner-test.age)" = 'age-encryption.org/v1'
+          sha256sum encrypted/newen-382-owner-test.age
+          grep -F 'Verified QA APK:' report/VERIFICACION.txt > encrypted/manifest.txt
+          rm -f candidate-DO-NOT-DISTRIBUTE.apk project/android/app/build/outputs/apk/debug/app-debug.apk
+          test ! -e candidate-DO-NOT-DISTRIBUTE.apk
+          test ! -e project/android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Newen-382-Owner-Ciphertext-Only-24h
+          path: |
+            encrypted/newen-382-owner-test.age
+            encrypted/manifest.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Destroy scratch APK and any signing material
+        if: always()
+        run: |
+          rm -f candidate-DO-NOT-DISTRIBUTE.apk project/android/app/build/outputs/apk/debug/app-debug.apk
+          rm -f "$HOME/.android/debug.keystore"
+          rm -rf encrypted
