@@ -1,0 +1,12 @@
+{
+  "newen-prologo-r1": {
+    "sha256": "4554dab7f14360fbbbc0f7acc90e922d43e0a78439077dae959b26d86127bce2",
+    "bytes": 2267774,
+    "chunks": 53
+  },
+  "newen-vado-r1": {
+    "sha256": "693fc6e12e68d104fb334a6360a4394741a388346071a1f0479bf694ecb27104",
+    "bytes": 2230668,
+    "chunks": 52
+  }
+}

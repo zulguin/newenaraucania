@@ -673,6 +673,8 @@ jobs:
         run: python tools/newen_web_brand.py _site
       - name: Instalar y verificar los modelos de Newen 3D Web .078
         run: python tools/newen_web_078.py _site
+      - name: Verificar y publicar las cinemáticas opcionales de Newen
+        run: python tools/newen_cine_r1.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
