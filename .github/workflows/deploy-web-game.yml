@@ -671,6 +671,8 @@ jobs:
           python3 -c 'from pathlib import Path; assert sum(p.stat().st_size for p in Path("_site").rglob("*") if p.is_file())<1_000_000_000'
       - name: Verificar y aplicar el icono original de Newen al portal web
         run: python tools/newen_web_brand.py _site
+      - name: Instalar y verificar los modelos de Newen 3D Web .078
+        run: python tools/newen_web_078.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
