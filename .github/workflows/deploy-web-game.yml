@@ -10,6 +10,8 @@ on:
       - 'tools/newen_3d_preview.py'
       - 'tools/newen_web_brand.py'
       - 'tools/newen_current_web.py'
+      - 'tools/newen_web_386.py'
+      - 'paquetes/web-386/**'
       - 'tools/resolve_web_release.py'
       - 'tools/test_resolve_web_release.py'
       - 'tools/newen1865_mounts.js'
