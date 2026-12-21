@@ -1,0 +1,390 @@
+--- a/Actor.gd
++++ b/Actor.gd
+@@ -1,5 +1,8 @@
+ extends Node3D
+ const AcabadoElenco=preload("res://AcabadoElenco.gd")
++const Espaldar=preload("res://Espaldar.gd")
++var back_parts:Dictionary={}
++var back_visual:int=0
+ const AlasSkin=preload("res://AlasSkin.gd")
+ const BASE=[preload("res://assets/Q_Male_Low.glb"),preload("res://assets/Q_Female_Low.glb")]
+ var body
+@@ -55,7 +58,9 @@
+    gear.orb("spine_03",Vector3(j*width*.8,1.435,-.052),Vector3(.122,.079,.16),gear.mats.metal)
+    gear.orb("spine_03",Vector3(j*width*.8,1.463,-.052),Vector3(.115,.066,.155),gear.mats.edge)
+   cloth=gear.shell("spine_03",Vector3(0,0,-.086),[[.66,.317,.235,-.135],[1.05,.265,.20,-.066],[1.455,.227,.158]],18,gear.mats.linen,1.92,4.36)
+-  gear.shell("spine_03",Vector3(0,0,-.086),[[.659,.318,.236,-.136],[.705,.316,.235,-.13]],18,gear.mats.edge,1.92,4.36)
++  var hem=gear.shell("spine_03",Vector3(0,0,-.086),[[.659,.318,.236,-.136],[.705,.316,.235,-.13]],18,gear.mats.edge,1.92,4.36)
++  Espaldar.put(self,Espaldar.CAPE,cloth)
++  hem.reparent(cloth,true)
+  if outfit in [2,3]:
+   for side in [-1,1]:
+    for j in 6:
+@@ -78,7 +83,8 @@
+   gear.orb("spine_03",Vector3(0,1.255,.201),Vector3(.057,.071,.027),trim)
+   gear.orb("spine_03",Vector3(0,1.255,.219),Vector3(.039,.049,.025),badge)
+   for j in range(-2,3):
+-   gear.orb("spine_03",Vector3(.084*j,.765,-.405+.011*abs(j)),Vector3(.019,.09,.017),badge if j==0 else trim,Vector3(0,0,.37*j))
++   var pin=gear.orb("spine_03",Vector3(.084*j,.765,-.405+.011*abs(j)),Vector3(.019,.09,.017),badge if j==0 else trim,Vector3(0,0,.37*j))
++   if is_instance_valid(cloth):pin.reparent(cloth,true)
+  tick(0,false,false)
+ func apply_playable_finish(id:int,kind:String,outfit:int,armor:int)->void:
+  if not cacu_semireal:
+@@ -220,18 +226,19 @@
+    var size=.055+j*.013
+    gear.orb(back,Vector3(side*(.23+.027*j),1.46-.037*j,-.042),Vector3(size,.046,.147),trim if j!=1 else edge,Vector3(0,0,-side*.38))
+   gear.orb(back,Vector3(side*.078,1.32,.175),Vector3(.014,.123,.015),edge,Vector3(0,0,-side*.64))
+-  gear.orb(back,Vector3(side*.071,1.213,-.331),Vector3(.019,.102,.024),edge,Vector3(0,0,-side*.73))
++  var tie=gear.orb(back,Vector3(side*.071,1.213,-.331),Vector3(.019,.102,.024),edge,Vector3(0,0,-side*.73))
++  if is_instance_valid(cloth):tie.reparent(cloth,true)
+  if outfit==4:
+   for i in 10:
+    var a=TAU*i/10
+-   gear.orb(back,Vector3(.34*cos(a),1.64+.34*sin(a),-.295),Vector3(.041,.113,.036),edge if i%2 else trim,Vector3(0,0,a-PI/2))
++   Espaldar.put(self,Espaldar.SKIN_RING,gear.orb(back,Vector3(.34*cos(a),1.64+.34*sin(a),-.295),Vector3(.041,.113,.036),edge if i%2 else trim,Vector3(0,0,a-PI/2)))
+  elif outfit==5:
+   for side in [-1.,1.]:wings.append(AlasSkin.build(gear,side,outfit))
+  elif outfit==6:
+   for side in [-1,1]:
+    for j in 4:
+     gear.orb(back,Vector3(side*(.23+.038*j),1.54+j*.045,-.11),Vector3(.05,.135,.067),edge if j==2 else trim,Vector3(-.6,0,-side*.54))
+-  gear.shell("pelvis",Vector3(0,0,-.02),[[.47,.323,.258],[.98,.237,.19]],18,trim,1.24,5.04)
++  Espaldar.put(self,Espaldar.CAPE,gear.shell("pelvis",Vector3(0,0,-.02),[[.47,.323,.258],[.98,.237,.19]],18,trim,1.24,5.04))
+  elif outfit>=7:
+   var flare=gear.col(["ff7b30","60ffd2","ead9ff"][outfit-7],.29,.28)
+   flare.emission_enabled=true
+@@ -246,9 +253,9 @@
+    else:
+     for j in 6:
+      var theta=j*PI/6
+-     gear.orb(back,Vector3(sign_*.39*sin(theta),1.29+.39*cos(theta),-.39),Vector3(.048,.048,.052),flare if j%2 else trim)
++     Espaldar.put(self,Espaldar.SKIN_RING,gear.orb(back,Vector3(sign_*.39*sin(theta),1.29+.39*cos(theta),-.39),Vector3(.048,.048,.052),flare if j%2 else trim))
+     gear.orb("Head",Vector3(.112*sign_,1.81,-.03),Vector3(.026,.17,.04),flare,Vector3(-.45,0,-sign_*.57))
+-  if outfit==9:gear.shell("pelvis",Vector3(0,0,-.04),[[.48,.337,.265],[.52,.331,.257],[.96,.241,.20]],20,m.linen,1.38,4.90)
++  if outfit==9:Espaldar.put(self,Espaldar.CAPE,gear.shell("pelvis",Vector3(0,0,-.04),[[.48,.337,.265],[.52,.331,.257],[.96,.241,.20]],20,m.linen,1.38,4.90))
+ func relic(kind,m):
+  var core=gear.col("76f4ff")
+  core.emission_enabled=true
+--- a/CacuSemireal.gd
++++ b/CacuSemireal.gd
+@@ -90,8 +90,8 @@
+  g.orb("spine_02",Vector3(0,1.213,.146),Vector3(.013,.017,.009),aura)
+  if use_set:
+   cape=make_cape(g,plum,silk)
+-  g.orb("spine_03",Vector3(-.127,1.417,.136),Vector3(.025,.024,.011),steel)
+-  g.orb("spine_03",Vector3(-.127,1.417,.149),Vector3(.018,.016,.008),aura)
++  for part in [g.orb("spine_03",Vector3(-.127,1.417,.136),Vector3(.025,.024,.011),steel),g.orb("spine_03",Vector3(-.127,1.417,.149),Vector3(.018,.016,.008),aura)]:
++   part.reparent(cape,true)
+  if skin_variant in [5,8]:
+   var wing_builder=preload("res://AlasSkin.gd")
+   for side in [-1.0,1.0]:
+--- a/AcabadoElenco.gd
++++ b/AcabadoElenco.gd
+@@ -112,7 +112,10 @@
+   var stride:=.026 if ((j+token)%2)==0 else .015
+   stamp(hem,Vector3(x,y,z),crest((token+5)%11),stride*.69,stride,.004)
+  hem.generate_normals()
+- g.place("spine_03",hem.commit(),Vector3.ZERO,alloy).name="Bordado_del_manto"
++ var mantle:MeshInstance3D=g.place("spine_03",hem.commit(),Vector3.ZERO,alloy)
++ mantle.name="Bordado_del_manto"
++ if is_instance_valid(a.cloth):mantle.reparent(a.cloth,true)
++ else:mantle.hide()
+ 
+ static func hide_generic_shoulders(g)->void:
+  # Exact generated Orb signatures only: never remove custom wing/skin attachments.
+--- a/Main.gd
++++ b/Main.gd
+@@ -13,6 +13,7 @@
+ const Infra=preload("res://InframundoClasico.gd")
+ const MisionesRuta=preload("res://MisionesRuta.gd")
+ var mision_nav=preload("res://Rutas.gd").new()
++const Espaldar=preload("res://Espaldar.gd")
+ const CadenasTopo=preload("res://CadenasSubsuelo.gd")
+ const OleadasInfra=preload("res://InframundoOleadas.gd")
+ var infra_waves=OleadasInfra.new(self)
+@@ -521,7 +522,21 @@
+   "cerb_back":
+    if rank<3:return
+    s.cerbero.back=posmod(s.cerbero.back+1,rank-1)
++   if s.cerbero.back==0:dev.profile().erase("back_visual")
++   else:dev.profile().back_visual=Espaldar.LAVA_WINGS if s.cerbero.back==1 else Espaldar.CERBERUS_RING
+  refresh()
++func back_option_ready(option:int)->bool:
++ if option==Espaldar.LAVA_WINGS:return s.cerbero.rank>=3
++ if option==Espaldar.CERBERUS_RING:return s.cerbero.rank>=4
++ return option==Espaldar.NONE or hero.back_parts.has(option)
++
++func pick_back(option:int)->void:
++ if not back_option_ready(option):return
++ if option==Espaldar.LAVA_WINGS:s.cerbero.back=1
++ if option==Espaldar.CERBERUS_RING:s.cerbero.back=2
++ dev.profile().back_visual=option
++ refresh()
++
+ func cerbero_visible(e:Dictionary)->bool:
+  return not e.has("cerb_stage") or e.get("cerb_seen",false)
+ func available(index):return [true,true,true,s.arena>0,(s.quest==3 or colonos_reward()),s.kills>=5,s.seals.size()>=1,s.arena>0,s.kills>=12,s.seals.size()>=3][index]
+@@ -569,6 +584,7 @@
+   figure.gear.mats.iron.emission=Color("429bff")*(.12*s.forge)
+   figure.gear.mats.edge.emission_enabled=true
+   figure.gear.mats.edge.emission=Color("ff7c31")*(.11*s.forge)
++ Espaldar.apply(figure,dev.profile())
+  return figure
+ func sync_music():
+  var title_music:bool=mode=="start"
+--- a/Hud.gd
++++ b/Hud.gd
+@@ -143,6 +143,7 @@
+    "misiones":mission_board()
+    "arenas":classical_arena_menu()
+    "hero":sheet()
++   "backslot":backslot_sheet()
+    "cerbero":cerbero_sheet()
+    "inframundo":infra_sheet()
+    "topo_tesoros":topo_tesoros()
+@@ -399,18 +400,18 @@
+ var loadout_key:Array=[]
+ var mount_key:=-1
+ func sync_miniatures():
+- if not g or g.mode!="hero":return
++ if not g or g.mode not in ["hero","backslot"]:return
+  if miniatures.is_empty():
+   for i in 2:
+    var mini=VistaEquipo.new()
+    miniatures.append(mini)
+    add_child(mini)
+  var s=g.s
+- var sig=[g.hero.get_instance_id()]
++ var sig=[g.hero.get_instance_id(),g.mode]
+  if loadout_key!=sig:
+-  miniatures[0].replace_with(g.build_loadout(miniatures[0].stage),false)
++  miniatures[0].replace_with(g.build_loadout(miniatures[0].stage),false,g.mode=="backslot")
+   loadout_key=sig
+- if mount_key!=s.mount:
++ if g.mode=="hero" and mount_key!=s.mount:
+   miniatures[1].replace_with(g.mounts.make(s.mount,miniatures[1].stage),true)
+   mount_key=s.mount
+ func _process(_delta):
+@@ -481,12 +482,32 @@
+  else:txt(86,590,"Armas nuevas por victoria, encargo y sello",15,ink,469)
+  button(598,364,226,("Solo a pie" if g.arena else ("Desmontar" if s.ride else "Montar")),"ride",s.ride and not g.arena,34)
+  button(831,364,231,("Forja máxima  +5" if s.forge>=5 else "Forja  +%d  ·  Obsidiana %d / 1"%[s.forge+1,s.relics]),"forge",s.relics>0 and s.forge<5,34)
+- txt(598,421,"Rivales %d     Arena %d     Maqui %d     XP %d"%[s.kills,s.arena,s.herbs,s.xp],16,ink,464)
++ button(598,398,464,translator.render("Espalda",g.language)+" · "+translator.render(g.Espaldar.LABELS[g.hero.back_visual],g.language),"backslot",true,28)
+  button(598,427,226,"Música  ·  "+("Sí" if s.music else "No"),"music",s.music,34)
+  button(831,427,231,"Volver al juego","play",true,34)
+  if s.cerbero.rank>0:button(598,468,464,"Botín del Jinete de Cérbero","cerbero",false,35)
+  if not s.classic.is_empty():button(598,508,464,"Legado clásico","classic_archive",false,35)
+  if g.Errantes.CACHORRO in s.errantes.loot:button(598,548,464,"Cachorro Carmesí · "+("Activo" if s.errantes.pet else "Acompañar"),"event-pet",s.errantes.pet,35)
++func backslot_sheet()->void:
++ txt(92,172,"Espalda",30,gold)
++ txt(92,205,"Solo un accesorio a la vez",20,teal)
++ box(88,239,464,205,Color("152832"),Color("78664d"))
++ panel_model(0,94,260)
++ txt(92,478,g.Espaldar.LABELS[g.hero.back_visual],22,gold,460)
++ var choices:Array=[g.Espaldar.NONE]
++ for choice in [g.Espaldar.CAPE,g.Espaldar.DEPTH_CAPE,g.Espaldar.SKIN_WINGS,g.Espaldar.LAVA_WINGS,g.Espaldar.PERSONAL_RING,g.Espaldar.SKIN_RING,g.Espaldar.CERBERUS_RING]:
++  if g.back_option_ready(choice):choices.append(choice)
++ for i in choices.size():
++  var option:int=choices[i]
++  button(592+(i%2)*235,249+int(i/2)*54,228,g.Espaldar.LABELS[option],"backpick:"+str(option),g.hero.back_visual==option,48)
++ txt(92,514,"Elegir aro elemental",17,teal)
++ var profile:Dictionary=g.dev.profile()
++ var ring:int=int(profile.ring)
++ if ring==2 and profile.get("ring_water",false)==true:ring=4
++ for i in 4:
++  button(92+i*116,530,109,["Lava","Aire","Solar","Agua"][i],"backring:"+str(i+1),g.hero.back_visual==g.Espaldar.PERSONAL_RING and ring==i+1,40)
++ txt(592,482,"Cambiarlo no consume ni elimina tus accesorios.",15,ink,470)
++ button(592,516,464,"Volver a Equipo","hero",true)
+ func topo_tesoros():
+  var stock:Dictionary=g.s.cadenas_topo
+  var catalog:Dictionary=g.CadenasTopo.inventory()
+@@ -542,7 +563,7 @@
+  button(92,223,440,"Guardar mascota ★★★" if c.pet else "Invocar mascota ★★★","cerb_pet",c.pet)
+  button(568,223,440,"Elegir montura Cérbero" if c.rank>=2 else "Montura · Segunda victoria","cerb_mount",g.s.mount==1 and c.rank>=2)
+  button(92,303,440,"Látigos: "+g.Cerbero.WHIPS[c.whip-1] if c.whip>0 else "Látigos: elegir arma","cerb_whip",c.whip>0)
+- button(568,303,440,["Espalda: elegir","Alas de Lava","Aro de Lava"][c.back] if c.rank>=3 else "Espalda · Tercera victoria","cerb_back",c.back>0)
++ button(568,303,440,["Espalda: elegir","Alas de Lava","Aro de Lava"][c.back] if c.rank>=3 else "Espalda · Tercera victoria","cerb_back",g.hero.back_visual in [g.Espaldar.CERBERUS_RING,g.Espaldar.LAVA_WINGS])
+  txt(92,386,"Cérbero acompaña tus ataques cercanos y concede un aura breve fuera de la arena.",16,ink)
+  txt(92,425,"La compatibilidad del látigo depende de la clase, como en la edición clásica.",16,ink)
+  button(92,500,440,"Volver a Equipo","hero",true)
+@@ -635,6 +656,19 @@
+   if g.mode=="misiones":g.choose_mission(id.trim_prefix("mission:"))
+   return
+  var s=g.s
++ if id.begins_with("backpick:"):
++  if g.mode!="backslot":return
++  var option:=int(id.trim_prefix("backpick:"))
++  g.pick_back(option)
++  return
++ if id.begins_with("backring:"):
++  if g.mode=="backslot":
++   var value:=int(id.trim_prefix("backring:"))
++   if value in [1,2,3,4]:press("ring"+str(value))
++  return
++ if id=="backslot":
++  if g.mode=="hero":open("backslot",false)
++  return
+  if id.begins_with("arena_match"):
+   if g.mode=="arenas" or (g.arena_round and not g.arena_round.result.is_empty()):g.classic_arena_start(int(id.substr(11)))
+   return
+@@ -660,8 +694,10 @@
+     if option<0 or option>4:return
+     profile.ring_water=(option==4)
+     profile.ring=2 if option==4 else option
++    if option>0:profile.back_visual=g.Espaldar.PERSONAL_RING
++    elif profile.get("back_visual",-1)==g.Espaldar.PERSONAL_RING:profile.erase("back_visual")
+    else:profile[k]=option
+-   g.refresh(k=="ring" and g.progress.loaded)
++   g.refresh(k=="ring" and (g.mode=="backslot" or g.progress.loaded))
+    return
+  if id.begins_with("spell"):picked=int(id.substr(5));error="";return
+  if id.begins_with("slot"):
+@@ -688,6 +724,9 @@
+   "topo_traje","topo_espalda","topo_arma":
+    if g.mode=="topo_tesoros":
+     g.CadenasTopo.cycle(s.cadenas_topo,id.trim_prefix("topo_"),g.topo_weapon_ok())
++    if id=="topo_espalda":
++     if s.cadenas_topo.equip.espalda.is_empty():g.dev.profile().erase("back_visual")
++     else:g.dev.profile().back_visual=g.Espaldar.DEPTH_CAPE
+     g.refresh()
+   "office_ok":g.work()
+   "bag":open("bag")
+@@ -842,6 +881,9 @@
+    elif ev.keycode==KEY_ESCAPE:press("profiles_roster")
+    elif ev.keycode==KEY_TAB:press("profiles_side"+str(1-partidas.side))
+    return
++  if g.mode=="backslot" and ev.keycode==KEY_ESCAPE:
++   open("hero",false)
++   return
+   if g.mode=="profile_backups":
+    if ev.keycode==KEY_ESCAPE:press("backup_back")
+    return
+--- a/Idioma.gd
++++ b/Idioma.gd
+@@ -1,6 +1,20 @@
+ extends RefCounted
+ const NAMES=["Español","English","Français","简体中文","日本語","Deutsch","Português"]
+-const LINES="""Mis personajes|My characters|Mes personnages|我的角色|マイキャラクター|Meine Charaktere|Meus personagens
++const LINES="""Espalda|Back slot|Dos|背饰|背中装備|Rückenplatz|Costas
++Solo un accesorio a la vez|One accessory at a time|Un accessoire à la fois|一次仅装备一件饰品|装備は一度に一つ|Nur ein Zubehör gleichzeitig|Um acessório por vez
++Sin accesorio|No accessory|Aucun accessoire|无饰品|なし|Kein Zubehör|Sem acessório
++Capa del equipo|Gear cape|Cape d’équipement|装备披风|装備マント|Ausrüstungsumhang|Capa do equipamento
++Alas de la skin|Skin wings|Ailes de l’apparence|外观翅膀|スキンの翼|Skin-Flügel|Asas da skin
++Aro elemental|Elemental ring|Anneau élémentaire|元素环|属性の輪|Elementarring|Aro elemental
++Alas de Lava|Lava wings|Ailes de lave|熔岩翅膀|溶岩の翼|Lavaflügel|Asas de lava
++Aro de Cérbero|Cerberus ring|Anneau de Cerbère|刻耳柏洛斯之环|ケルベロスの輪|Zerberusring|Aro de Cérbero
++Aro de la skin|Skin ring|Anneau de l’apparence|外观光环|スキンの輪|Skin-Ring|Aro da skin
++Capa del Subsuelo|Underground cape|Cape du souterrain|地下披风|地下のマント|Untergrundumhang|Capa do Subsolo
++Elegir aro elemental|Choose elemental ring|Choisir l’anneau élémentaire|选择元素环|属性の輪を選ぶ|Elementarring wählen|Escolher aro elemental
++Cambiarlo no consume ni elimina tus accesorios.|Switching does not remove your accessories.|Changer ne retire pas vos accessoires.|切换不会移除饰品。|切り替えても装備は失われません。|Wechseln entfernt kein Zubehör.|Trocar não remove seus acessórios.
++Aire|Air|Air|风|風|Luft|Ar
++Solar|Solar|Solaire|太阳|太陽|Solar|Solar
++Mis personajes|My characters|Mes personnages|我的角色|マイキャラクター|Meine Charaktere|Meus personagens
+ Personajes guardados|Saved characters|Personnages sauvegardés|已保存角色|保存済みキャラクター|Gespeicherte Charaktere|Personagens salvos
+ + Crear personaje|+ New character|+ Nouveau personnage|+ 新建角色|+ キャラクター作成|+ Neuer Charakter|+ Novo personagem
+ Copias de partida|Save backups|Copies de sauvegarde|存档备份|セーブのバックアップ|Spielstandkopien|Cópias das partidas
+--- a/VistaEquipo.gd
++++ b/VistaEquipo.gd
+@@ -22,12 +22,12 @@
+  key.light_energy=1.33
+  key.light_color=Color("ffe4c4")
+  add_child(key)
+-func replace_with(new_model:Node3D,is_mount:bool):
++func replace_with(new_model:Node3D,is_mount:bool,back_view:=false):
+  if is_instance_valid(model):model.free()
+  model=new_model
+  model.rotation=Vector3.ZERO
+  # Calculate the orthographic crop with the same rotation as the camera.
+- var direction=Vector3(1.1,.47,1.45) if is_mount else Vector3(1.35,.3,2.4)
++ var direction=Vector3(1.1,.47,1.45) if is_mount else Vector3(1.05,.30,-2.7) if back_view else Vector3(1.35,.3,2.4)
+  lens.position=direction.normalized()*60.
+  lens.look_at(Vector3.ZERO)
+  var inv=lens.global_basis.inverse()
+--- a/Cerbero.gd
++++ b/Cerbero.gd
+@@ -1,4 +1,5 @@
+ extends RefCounted
++const Espaldar=preload("res://Espaldar.gd")
+ # Exact classic identities and sequential claim gates (ref378 cerbStages).
+ const LEVELS=[50,85,95,100]
+ const HP=[14,19,24,29]
+@@ -57,7 +58,6 @@
+  if back==1:
+   for side in [-1,1]:
+    for j in 6:
+-    actor.gear.orb("spine_03",Vector3(side*(.25+j*.075),1.39+j*.034,-.28),Vector3(.067,.22+j*.025,.026),hot if j%2 else dark,Vector3(-.27,0,-side*.61))
++    Espaldar.put(actor,Espaldar.LAVA_WINGS,actor.gear.orb("spine_03",Vector3(side*(.25+j*.075),1.39+j*.034,-.28),Vector3(.067,.22+j*.025,.026),hot if j%2 else dark,Vector3(-.27,0,-side*.61)))
+  else:
+-  if is_instance_valid(actor.halo):actor.halo.hide()
+   actor.cerbero_halo=preload("res://AroElemental.gd").attach(actor.gear,5)
+--- a/CadenasSubsuelo.gd
++++ b/CadenasSubsuelo.gd
+@@ -1,4 +1,5 @@
+ extends RefCounted
++const Espaldar=preload("res://Espaldar.gd")
+ ## Paridad de objetivos y primer botín local de .378. Los IDs no dependen del rótulo del Atlas.
+ const MINI_IGUAL=[true,false,false,true,true,false]
+ const TITULOS=[
+@@ -136,8 +137,12 @@
+  if armored and catalog.has(kit.arma) and weapon_allowed and cerbero.whip==0:
+   var metal:=Color(COLORES[catalog[kit.arma].floor]).lightened(.48)
+   hero.gear.mats.iron.albedo_color=metal
+- if catalog.has(kit.espalda) and cerbero.back==0:
++ if catalog.has(kit.espalda):
+   var floor_n:int=catalog[kit.espalda].floor
+   var mat=hero.gear.col(COLORES[floor_n],.52,.35)
++  var cape:Node3D=hero.gear.shell("spine_03",Vector3(0,0,-.09),[[.80,.285,.267,-.104],[1.03,.256,.245,-.066],[1.33,.224,.194],[1.46,.199,.162]],24,mat,1.93,4.35)
++  Espaldar.put(hero,Espaldar.DEPTH_CAPE,cape)
++  var ore:StandardMaterial3D=hero.gear.col(Color(COLORES[floor_n]).lightened(.33).to_html(false),.47,.38)
+   for j in [-1.,0.,1.]:
+-   hero.gear.orb("spine_03",Vector3(j*.10,1.30+absf(j)*.07,-.31),Vector3(.054,.13,.052),mat,Vector3(0,0,j*-.38))
++   var gem:Node3D=hero.gear.orb("spine_03",Vector3(j*.11,1.25+absf(j)*.07,-.346),Vector3(.041,.078,.020),ore,Vector3(0,0,j*-.38))
++   gem.reparent(cape,true)
+--- a/Progress.gd
++++ b/Progress.gd
+@@ -164,6 +164,9 @@
+    if not valid_int(a[key]):return null
+    a[key]=int(a[key])
+   if a.rank>6 or a.hair>5 or a.paint>5 or a.ring>3:return null
++  if a.has("back_visual"):
++   if not valid_int(a.back_visual) or a.back_visual>7:return null
++   a.back_visual=int(a.back_visual)
+   if a.has("ring_water") and (not (a.ring_water is bool) or (a.ring_water and a.ring!=2)):return null
+   if not (a.look is int or a.look is float) or a.look< -1 or a.look>a.rank or floor(a.look)!=a.look:return null
+   a.look=int(a.look)
+--- a/Espaldar.gd
++++ b/Espaldar.gd
+@@ -0,0 +1,32 @@
++extends RefCounted
++## Per-hero cosmetic slot, independent of skin, weapons and progression.
++enum { NONE, CAPE, SKIN_WINGS, PERSONAL_RING, LAVA_WINGS, CERBERUS_RING, SKIN_RING, DEPTH_CAPE }
++const LABELS:=["Sin accesorio","Capa del equipo","Alas de la skin","Aro elemental","Alas de Lava","Aro de Cérbero","Aro de la skin","Capa del Subsuelo"]
++const PRIORITY:=[CERBERUS_RING,LAVA_WINGS,DEPTH_CAPE,PERSONAL_RING,SKIN_WINGS,SKIN_RING,CAPE]
++
++static func put(a,slot:int,n:Node3D)->Node3D:
++ if not a.back_parts.has(slot):a.back_parts[slot]=[]
++ a.back_parts[slot].append(n)
++ return n
++
++static func apply(a,profile:Dictionary)->void:
++ if is_instance_valid(a.halo):put(a,PERSONAL_RING,a.halo)
++ if is_instance_valid(a.cerbero_halo):put(a,CERBERUS_RING,a.cerbero_halo)
++ for n in a.wings:
++  if is_instance_valid(n) and n.visible:put(a,SKIN_WINGS,n)
++ if a.cacu_semireal:
++  if is_instance_valid(a.cacu_semireal.cape):put(a,CAPE,a.cacu_semireal.cape)
++  for n in a.cacu_semireal.wing_panels:
++   if is_instance_valid(n):put(a,SKIN_WINGS,n)
++ var preferred:=int(profile.get("back_visual",-1))
++ var slot:=NONE
++ if preferred==NONE or a.back_parts.has(preferred):slot=preferred
++ else:
++  for option in PRIORITY:
++   if a.back_parts.has(option):
++    slot=option
++    break
++ a.back_visual=slot
++ for option in a.back_parts:
++  for part in a.back_parts[option]:
++   if is_instance_valid(part):part.visible=option==slot
