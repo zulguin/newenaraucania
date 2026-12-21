@@ -15,6 +15,6 @@ if ! test -f build-pinto/test.jks; then
  openssl rand -hex 24 > build-pinto/pw
  keytool -genkeypair -keystore build-pinto/test.jks -alias piloto -storepass:file build-pinto/pw -keypass:file build-pinto/pw -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=Pinto y Cuento Piloto'
 fi
-apksigner sign --ks build-pinto/test.jks --ks-pass file:build-pinto/pw --out docs/pinto-y-cuento/Pinto-y-Cuento.apk build-pinto/aligned.apk
-apksigner verify --verbose docs/pinto-y-cuento/Pinto-y-Cuento.apk
-aapt dump badging docs/pinto-y-cuento/Pinto-y-Cuento.apk | head
+apksigner sign --ks build-pinto/test.jks --ks-pass file:build-pinto/pw --out pinto-android/Pinto-y-Cuento.apk build-pinto/aligned.apk
+apksigner verify --verbose pinto-android/Pinto-y-Cuento.apk
+aapt dump badging pinto-android/Pinto-y-Cuento.apk | head
