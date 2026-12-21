@@ -1,0 +1,1279 @@
+--- a/Main.gd
++++ b/Main.gd
+@@ -7,6 +7,8 @@
+ const Checkpoint=preload("res://Checkpoint.gd")
+ const SafeTown=preload("res://SafeTown.gd")
+ const Castilla=preload("res://Castilla.gd")
++const CastillaAbierta=preload("res://CastillaAbierta.gd")
++const PueblosOrigen=preload("res://PueblosOrigen.gd")
+ const Cerbero=preload("res://Cerbero.gd")
+ const Infra=preload("res://InframundoClasico.gd")
+ const MisionesRuta=preload("res://MisionesRuta.gd")
+@@ -23,6 +25,7 @@
+ var regional_routes:Dictionary={}
+ var seal_points:Array[int]=[]
+ var castilla=Castilla.new()
++var pending_cross:Dictionary={}
+ var travel_busy=false
+ var autosave=0.
+ var previous_checkpoint:Dictionary={}
+@@ -126,6 +129,14 @@
+ var last_song=""
+ var attack_time=0.
+ const POWER_BUFFER_SECONDS:=.15
++var combat_gain:=Vector3i.ZERO
++var combat_gain_expires:=0.
++func note_combat_gain(delta:Vector3i)->void:
++ if delta==Vector3i.ZERO:return
++ if elapsed>=combat_gain_expires:combat_gain=Vector3i.ZERO
++ combat_gain+=delta
++ combat_gain_expires=elapsed+2.65
++
+ var queued_power:=-1
+ var power_buffer_left:=0.
+ var motion=Vector3.ZERO
+@@ -157,7 +168,6 @@
+  if OS.has_feature("web") or OS.has_feature("mobile"):get_viewport().scaling_3d_scale=.8
+  qa="qa" in OS.get_cmdline_user_args() or "film" in OS.get_cmdline_user_args()
+  maps=read("Newen_Mapas_378").mapas
+- castilla.setup(maps)
+  classes=read("Inventario_22_Godot").files
+  arms=read("armas")
+  spells=read("poderes")
+@@ -165,6 +175,9 @@
+   e.boss_atlas=e.clasificacion in ["jefe_o_duelo","minijefe_topografico"]
+   entries[e.mapa+"/"+e.nodo]=e
+  Leyenda.supplement(maps,entries)
++ CastillaAbierta.install(maps,entries)
++ PueblosOrigen.install(maps,entries)
++ castilla.setup(maps)
+  regional_routes=PortalesRegionales.indexed(maps)
+  routes.init(maps,regional_routes,read("caminos"))
+  for m in maps:seal_points.append(SelloRegion.target_index(m,entries))
+@@ -470,6 +483,13 @@
+  return [arms[current().id].name,"Guadaña Luna","Hacha Solar","Cetro Astral"][s.weapon]
+ func cerbero_whip_active()->bool:
+  return s.weapon<4 and s.cerbero.whip>0 and Cerbero.whip_allowed(current().id)
++func market_mount(style:int)->int:
++ for i in mounts.roster.size():
++  var id:String=mounts.roster[i].id
++  if id==("corcel" if style==1 else "lobo-montura"):return i
++ for i in mounts.roster.size():
++  if style==1 and mounts.roster[i].name.begins_with("Corcel"):return i
++ return -1
+ func cerbero_mount_allowed(index:int)->bool:
+  return index!=Cerbero.MOUNT or s.cerbero.rank>=2 or (s.mount==Cerbero.MOUNT and s.ride)
+ func cycle_mount(step:int)->void:
+@@ -590,7 +610,11 @@
+  return restriction(loc.x,loc.y)=="" or infra_waves.bridge(loc.x,loc.y)
+ func restriction(w,i):
+  var m=maps[w]
+- var native_gate=Cerbero.floor_level(m.id,m.nodos[i].id)
++ var n:Dictionary=m.nodos[i]
++ if m.id=="europe" and n.id in ["best-draug","best-caribdis"]:
++  var level:int=n.regla.min
++  if dev.level()<level:return "Nivel %d requerido"%level
++ var native_gate=Cerbero.floor_level(m.id,n.id)
+  if native_gate>dev.level():return "Cámara del Inframundo · Nivel %d requerido"%native_gate
+  if not m.id in ["templo-rosa-alba","castillo-corona"]:return ""
+  if i==challenge(w) or m.nodos[i].id.ends_with("-salida"):return ""
+@@ -629,6 +653,9 @@
+  dev.combo_time=0.
+  fishing=-1.
+  travel_busy=true
++ pending_cross.clear()
++ combat_gain=Vector3i.ZERO
++ combat_gain_expires=0.
+  hud.open("play")
+  notice=""
+  ttl=0.
+@@ -761,9 +788,9 @@
+  if infra_waves.active():
+   infra_waves.decorate_portal()
+  elif not arena and not inside:
+-  zone.exits(world,here)
++  zone.exits(world,here,w,entries)
+   var regional:Dictionary=regional_routes.get(world.id+"/"+here.id,{})
+-  if not regional.is_empty() and not zone.add_region_exit(regional):
++  if not regional.is_empty() and not zone.add_region_exit(regional,portal_danger(regional),maps[regional.world],maps[regional.world].nodos[regional.point]):
+    push_warning("No se encontró lugar libre para la salida de "+here.nombre)
+   if infra_floor()>=0 and here.id=="mina":
+    Infra.build_vein(zone,infra_floor())
+@@ -782,6 +809,18 @@
+     var look:Vector3=caleta_sendero.lookout
+     zone.add_child(caleta_lobo)
+     caleta_lobo.configurar(PackedVector3Array([look,look+Vector3(-.1,0,1.45),look+Vector3(-1.15,0,1.22)]),Callable(zone,"constrain"),Callable(self,"caleta_ve_jugador"))
++  for service in zone.services:
++   signpost(service.name,service.pos+Vector3.UP*2.65)
++   if service.key=="stable" and not s.light:
++    var display_mount:int=market_mount(1 if world.id=="europe" or world.id=="marcha" else 0)
++    if display_mount>=0:
++     var exhibit:Node3D=mounts.make(display_mount)
++     exhibit.reparent(zone,false)
++     var stand:Vector3=service.pos+Vector3(-.47,0,-1.65)
++     exhibit.position=Vector3(stand.x,zone.height(stand.x,stand.z),stand.z)
++     exhibit.scale=Vector3.ONE*.67
++     exhibit.rotation.y=PI*.36
++  if zone.has_meta("landmark_at"):signpost(zone.get_meta("landmark_title"),zone.get_meta("landmark_at"))
+   zone.prepare_nav_pilot(pilot_key)
+   if pilot_key==PilotData.TOWN and village:make_pilot_patrol()
+  camera(0.)
+@@ -1058,6 +1097,56 @@
+   fx.ring(pos,1.9,Color("a2edcb"),.84)
+   save()
+   hud.error="Vida restaurada"
++func portal_danger(exit:Dictionary)->bool:
++ if infra_waves.active():return false # This arc is the designated expedition exit.
++ var target:Dictionary=maps[exit.world]
++ var dest:Dictionary=target.nodos[exit.point]
++ return bool(entries[target.id+"/"+dest.id].boss_atlas) or (target.modo in ["dungeon","subsoil"] and target.id!=world.id)
++
++func portal_restriction(exit:Dictionary)->String:
++ if OleadasInfra.supports(maps[exit.world].id):return infra_waves.available()
++ var reason:String=restriction(exit.world,exit.point)
++ return "" if infra_waves.bridge(exit.world,exit.point) else reason
++
++func step_portal(from:Vector3,to:Vector3)->bool:
++ if mode!="play" or hp<=0 or arena or inside or travel_busy:return false
++ var exit:Dictionary=zone.crossing(from,to)
++ if exit.is_empty():return false
++ var reason:=portal_restriction(exit)
++ if not reason.is_empty():
++  pull_from_portal(exit)
++  say(reason)
++  return false
++ if portal_danger(exit):
++  pending_cross=exit.duplicate()
++  motion=Vector3.ZERO
++  evade=Vector3.ZERO
++  locate(0.,false)
++  hud.open("portal")
++  return true
++ travel(exit.world,exit.point)
++ return true
++
++func pull_from_portal(exit:Dictionary)->void:
++ var center:Vector3=exit.pos
++ pos=zone.constrain(center-center.normalized()*1.0)
++ motion=Vector3.ZERO
++ evade=Vector3.ZERO
++
++func answer_portal(enter:bool)->void:
++ if mode!="portal" or pending_cross.is_empty():return
++ var exit:=pending_cross.duplicate()
++ pending_cross.clear()
++ var reason:=portal_restriction(exit)
++ if not enter or not reason.is_empty():
++  pull_from_portal(exit)
++  locate(0.,false)
++  hud.open("play")
++  if enter:say(reason)
++  return
++ travel(exit.world,exit.point)
++ if mode=="portal":hud.open("play")
++
+ func interact():
+  if arena_round:arena_round.interact(self);return
+  if altar and pos.distance_to(STONE)<1.75:invoke();return
+@@ -1085,15 +1174,9 @@
+  if zone.seal and s.point==challenge(s.world) and not s.seals.has(world.id) and pos.distance_to(zone.seal_pos)<1.60:
+   if not enemies.is_empty():say("Derrota a todos los guardianes para revelar el sello");return
+   if world.id!=SelloRegion.EXPLORATION:say("Reintenta el encuentro desde Objetivo");return
+- var region_gate:Dictionary=zone.region_exit_at(pos)
+- if not region_gate.is_empty():
+-  var destination:String=region_gate.name
+-  travel(region_gate.world,region_gate.point)
+-  if s.world==region_gate.world and s.point==region_gate.point:say("Llegaste a "+destination)
+-  return
+- var to=zone.gate_at(pos)
+- if to>=0:
+-  travel(s.world,to)
++ var service:Dictionary=zone.service_at(pos)
++ if not service.is_empty():
++  hud.open("bag" if service.key=="market" else "stable")
+   return
+  if arena:
+   travel(s.world,s.point)
+@@ -1250,6 +1333,7 @@
+   say("Demostración completada · "+skill.label)
+   save()
+  var earned=false
++ var before:=Vector3i(s.xp,s.coins,s.relics)
+  for e in enemies.duplicate():
+   if e.get("surge",1.)<1. or not cerbero_visible(e):continue
+   var d=e.node.position-origin
+@@ -1332,6 +1416,8 @@
+        s.castilla=2
+        say("Tarea resuelta · "+castilla.region.labels[2])
+  if earned:
++  var gain:=(Vector3i(s.xp,s.coins,s.relics)-before).max(Vector3i.ZERO)
++  note_combat_gain(gain)
+   _sync_seal_visual()
+   save()
+ func direction():
+@@ -1549,7 +1635,9 @@
+  motion=motion.move_toward(d,dt*(11. if pet else 15.))
+  d=motion
+  if d.length()>.12 and attack_time<.13:facing=lerp_angle(facing,atan2(d.x,d.z),minf(1,dt*21))
++ var previous_pos:Vector3=pos
+  pos=zone.walk(pos,pos+d*dt*(4.7 if not pet else 5.5+mounts.roster[s.mount].velocidad*.4)+evade*dt*13.)
++ if step_portal(previous_pos,pos):return
+  evade=evade.move_toward(Vector3.ZERO,dt*3.1)
+  locate(dt,d.length()>.08)
+  hero.rotation.z=(-pet.surf_bank*.49 if is_instance_valid(pet) and s.mount==23 else sin(elapsed*11.)*.015*d.length())+evade.dot(Vector3.RIGHT.rotated(Vector3.UP,facing))*.21
+--- a/Zone.gd
++++ b/Zone.gd
+@@ -7,7 +7,31 @@
+ const NavPilot=preload("res://NavPiloto.gd")
+ var navpilot:NavPilot
+ var navpilot_low_props:=false
++const Paso=preload("res://Paso3D.gd")
++const Horizonte=preload("res://HorizonteRuta.gd")
++const CastillaAbierta=preload("res://CastillaAbierta.gd")
++const PueblosOrigen=preload("res://PueblosOrigen.gd")
++const Barrio=preload("res://Barrio3D.gd")
+ var blocks=[]
++var services:Array[Dictionary]=[]
++var walk_radii:=Vector2.ONE*7.58
++var spread:=false
++var crossings:Array[Dictionary]=[]
++var portal_design:="rupestre"
++var open_coast:=false
++func exit_point(a:float,f:float=.933):return Vector3(sin(a)*walk_radii.x,0,-cos(a)*walk_radii.y)*f
++func crossing(a:Vector3,b:Vector3)->Dictionary:
++ var first:float=2.
++ var found:Dictionary={}
++ for e in crossings:
++  var t:float=Paso.between(a,b,e.pos,float(e.get("width",Paso.WIDTH)))
++  if t>=0. and t<first:first=t;found=e
++ return found
++func service_at(p:Vector3)->Dictionary:
++ for e in services:
++  if p.distance_to(e.pos)<1.55:return e
++ return {}
++
+ var arena_radii:=Vector2.ZERO
+ var guardacostas:=false
+ var ship_tour:=false
+@@ -75,10 +99,14 @@
+   add_child(hot)
+ 
+ func height(x:float,z:float)->float:
+- var d=Vector2(x,z).length()
++ var d:float=Vector2(x,z).length()
+  var wetbed:=0.
+  if not cuero_habitat.is_empty():wetbed=.35*(1.-smoothstep(1.22,2.75,wet_distance(x,z)))
+- return -wetbed+smoothstep(7.95,10.4,d)*(-1.3+maxf(0.,-z-9.)*.64+sin(x*.58+z*.35)*.91+cos(z*.94)*.51)
++ var edge:=Vector2(x/walk_radii.x,z/walk_radii.y).length()*7.58 if spread else d
++ if open_coast:
++  var shore_line:float=-4.9+1.25*cos(x*.22)+.70*sin(x*.58)
++  wetbed+=.90*(1.-smoothstep(shore_line-2.0,shore_line+.6,z))
++ return -wetbed+smoothstep(7.95,10.4,edge)*(-1.3+maxf(0.,-z-9.)*.64+sin(x*.58+z*.35)*.91+cos(z*.94)*.51)
+ func house(p,colonial,kind:String=""):
+  blocks.append([p,1.86])
+  var h=Vector3.UP
+@@ -149,6 +177,7 @@
+  piece(st.commit(),m,p)
+ func generate(m,n,village,arena,inside,open_arena:bool=false,theme:Array=[]):
+  indoor=inside
++ portal_design=Paso.style(m,n)
+  random.seed=abs(hash(m.id+n.id))
+  var biome=m.bioma
+  lava=cuero_habitat=="lava" or (cuero_habitat.is_empty() and (biome in ["ceniza","volta"] or (arena and theme.is_empty())))
+@@ -195,12 +224,20 @@
+    ship_sails.append(get_node(label))
+   return
+  var place_key:String=m.id+"/"+n.id
++ open_coast=place_key in ["europe/costa-castilla","america/ribera-caleta"]
++ spread=m.get("modo","")=="surface" and not arena and not inside and cuero_habitat.is_empty()
++ if spread:
++  walk_radii=Vector2(21.6,16.7) if place_key==CastillaAbierta.TOWN else Vector2(15.1,12.0) if village else Vector2(14.5,11.65)
++  if PueblosOrigen.SITES.has(place_key):walk_radii=PueblosOrigen.SITES[place_key].radii
++  if n.id in ["costa-castilla","ribera-caleta","cruce-salinas"]:walk_radii=Vector2(19.,14.0)
+  var desert:bool=village and (kind=="oasis" or place_key=="america/salar")
+- var shore:bool=place_key in ["america/chono","europe/molino","marcha/envoy","selva/rio","subsoil-3/poblado"]
++ var shore:bool=place_key in ["america/chono","europe/molino","marcha/envoy","selva/rio","subsoil-3/poblado","europe/costa-castilla","america/ribera-caleta"]
++ if open_coast:base_colors=[Color("887d66"),Color("9c9678"),Color("93775c")]
+  if desert:
+   c=Color("bd9d70")
+   base_colors=[Color("a48665"),Color("d2b180"),Color("ba9868")]
+- terrain()
++ terrain(walk_radii if spread else Vector2.ZERO)
++ if spread:Horizonte.backdrop(self,m,n)
+  if cuero_habitat=="pantano":base_colors=[Color("354436"),Color("53604b"),Color("6f704b")]
+  if not (arena or cave or cold or lava or desert) or cuero_habitat in ["rio","pantano"]:grass(c)
+  if not cuero_habitat.is_empty():decorate_cuero()
+@@ -221,8 +258,16 @@
+   var a=random.randf_range(-2.03,2.03)
+   var d=random.randf_range(10.2,16.4)
+   var p=Vector3(sin(a)*d,0,-cos(a)*d)
++  if spread:
++   # Rim scenery must stand on the actual mesh, not on a sampled height
++   # outside the new terrain's bounds (which would leave trees floating).
++   var rim:float=lerpf(1.045,1.145,(d-10.2)/6.2)
++   p=Vector3(sin(a)*walk_radii.x*rim,0,-cos(a)*walk_radii.y*rim)
+   p.y=height(p.x,p.z)-.2
+   var high=random.randf_range(1.3,6.7)
++  if place_key==CastillaAbierta.TOWN or PueblosOrigen.SITES.has(place_key):
++   var near_rays:float=minf(absf(angle_difference(a,1.88)),absf(angle_difference(a,4.06)))
++   if near_rays<.33:continue # Keep the vista visible through both exits.
+   if kind=="costa" and p.x< -7.4 and p.z> -8.2:high*=.32
+   if j%3==0 or lava or cave or desert:
+    rock(p,random.randf_range(1.2,3.),high*(1.55 if cave else 1.),j+7,base_colors[j%3])
+@@ -256,6 +301,9 @@
+  for j in 100:
+   var a=random.randf_range(0.,TAU)
+   var p=Vector3(sin(a),0,cos(a))*random.randf_range(7.52,9.1)
++  if spread:
++   p.x*=walk_radii.x/7.58
++   p.z*=walk_radii.y/7.58
+   p.y=height(p.x,p.z)-.06
+   if j%4==0:rock(p,.48,.48,j+91,base_colors[1])
+   elif not arena:piece(cylinder(0,.09,.65,4),gold if lava else material(c.lightened(.24)),p+Vector3.UP*.22).rotation.z=sin(a*16.)*.52
+@@ -272,6 +320,9 @@
+   if not kind.is_empty():IdentidadOrigen.decorate(self,m,n)
+   elif not IdentidadEuropa.palette(m,n).is_empty():IdentidadEuropa.decorate(self,m,n)
+   else:IdentidadEntorno.decorate(self,m,n)
++  if spread:Barrio.build(self,m.bioma=="europa",desert)
++  if place_key==CastillaAbierta.TOWN:CastillaAbierta.dress(self)
++  PueblosOrigen.dress(self,place_key)
+ func prepare_nav_pilot(key:String)->void:
+  if key not in [PilotData.TOWN,PilotData.DUNGEON]:return
+  if key==PilotData.DUNGEON:
+@@ -300,13 +351,17 @@
+  if indoor:return Vector3(clampf(p.x,-5.,5.),0,clampf(p.z,-3.7,4.))
+  for b in blocks:
+   if p.distance_to(b[0])<b[1]:p=b[0]+(p-b[0]).normalized()*b[1]
+- return p.limit_length(7.58)
++ var q:=Vector2(p.x/walk_radii.x,p.z/walk_radii.y).limit_length()
++ return Vector3(q.x*walk_radii.x,0.,q.y*walk_radii.y)
+ func grass(c):
+  var st=SurfaceTool.new()
+  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+  for j in 1650:
+   var a=random.randf()*TAU
+   var p=Vector3(sin(a),0,cos(a))*sqrt(random.randf())*9.45
++  if spread:
++   p.x*=walk_radii.x/7.58
++   p.z*=walk_radii.y/7.58
+   if absf(p.x+sin(p.z*.89)*.84)<1.26:continue
+   if not cuero_habitat.is_empty() and wet_distance(p.x,p.z)<1.97:continue
+   p.y=height(p.x,p.z)-.014
+@@ -329,13 +384,13 @@
+ var gates=[]
+ var region_gates:Array=[]
+ 
+-func add_region_exit(route:Dictionary)->bool:
++func add_region_exit(route:Dictionary,risky:bool=false,target:Dictionary={},site:Dictionary={})->bool:
+  # Separate from existing intra-region indexes: no renumbering or geometry changes.
+  var best=Vector3.ZERO
+  var ranking:float=-INF
+  for i in 360:
+   var a=TAU*i/360.
+-  var p=Vector3(sin(a),0,-cos(a))*7.08
++  var p=exit_point(a)
+   if not constrain(p).is_equal_approx(p):continue
+   var room:float=15.
+   for b in blocks:room=minf(room,p.distance_to(b[0])-3.15)
+@@ -351,22 +406,10 @@
+  var entry=route.duplicate()
+  entry.pos=best
+  region_gates.append(entry)
+- var mat=material(Color("f9bc66"),.56,.64)
+- var frame=material(Color("695341"),.84)
+- var angle=atan2(best.x,-best.z)
+- var mesh=TorusMesh.new()
+- mesh.inner_radius=.87
+- mesh.outer_radius=1.035
+- mesh.rings=30
+- mesh.ring_segments=7
+- var ring=piece(mesh,mat,best+Vector3.UP*1.12)
+- ring.rotation=Vector3(PI/2,-angle,0)
+- var base=piece(cylinder(1.07,1.16,.13,16),frame,best+Vector3.UP*.045)
+- base.name="Portal_entre_regiones"
+- for side in [-1,1]:
+-  var q=best+Vector3(cos(angle),0,sin(angle))*1.05*side
+-  piece(cylinder(.104,.196,1.73,7),frame,q+Vector3.UP*.86)
+-  piece(cylinder(.07,.13,.35,7),mat,q+Vector3.UP*1.82)
++ crossings.append({"pos":best,"world":entry.world,"point":entry.point,"name":entry.name,"regional":true,
++  "width":Paso.COLONIAL_WIDTH if portal_design=="colonial" else Paso.WIDTH,"frame":true})
++ if spread and not target.is_empty():Horizonte.glimpse(self,best,Horizonte.kind(target,site),abs(hash(entry.name)))
++ Paso.build(self,best,entry.name,risky,true,portal_design)
+  return true
+ 
+ func region_exit_at(point:Vector3)->Dictionary:
+@@ -379,20 +422,22 @@
+    picked=exit
+  return picked
+ 
+-func exits(world,node):
++func exits(world,node,index:int,entries:Dictionary):
+  var dest=[]
+  for link in world.conexiones:
+   if node.id in [link.desde,link.hasta]:
+    var key=link.desde if node.id==link.hasta else link.hasta
+    for j in world.nodos.size():
+     if world.nodos[j].id==key and not j in dest:dest.append(j)
+- var border=material(Color("6de9d1"),.65,.43)
+  # Dense hubs use two staggered rings: twenty exits cannot fit on the
+  # old circumference without overlapping interaction regions.
+  var points=dense_gate_points(dest.size()) if dest.size()>14 else []
+  for i in dest.size():
+-  var a=i*TAU/dest.size()+.46
+-  var p=Vector3(sin(a),0,-cos(a))*7.08
++  var n:Dictionary=world.nodos[dest[i]]
++  var castilla:bool=world.id=="europe" and node.id=="castilla"
++  var origin_home:bool=PueblosOrigen.SITES.has(world.id+"/"+node.id)
++  var a:float=(1.88 if n.id=="rosa" else 4.06) if castilla else PueblosOrigen.angle_for(i,dest.size()) if origin_home else i*TAU/dest.size()+.46
++  var p=exit_point(a)
+   if not points.is_empty():
+    p=points[i]
+    a=atan2(p.x,-p.z)
+@@ -400,20 +445,18 @@
+    for k in 40:
+     if not blocked(p):break
+     a+=.11
+-    p=Vector3(sin(a),0,-cos(a))*7.08
++    p=exit_point(a)
+   gates.append([p,dest[i]])
+-  var gate=TorusMesh.new()
+-  gate.inner_radius=.84
+-  gate.outer_radius=.945
+-  gate.rings=30
+-  gate.ring_segments=6
+-  var ring=piece(gate,border,p+Vector3.UP*1.05)
+-  ring.rotation=Vector3(PI/2,-a,0)
+-  for side in [-1,1]:
+-   var q=p+Vector3(cos(a),0,sin(a))*.97*side
+-   piece(cylinder(.105,.215,1.66,6),beam,q+Vector3.UP*.83)
+-   piece(cylinder(0,.175,.47,6),gold,q+Vector3.UP*1.86)
+-  piece(cylinder(1.,1.12,.12,18),beam,p)
++  var data:Dictionary=entries[world.id+"/"+n.id]
++  var risky:bool=data.boss_atlas
++  var framed:bool=not spread or risky or (n.id=="rosa" if castilla else i==0 if origin_home else posmod(hash(world.id+"/"+node.id+"/"+n.id),4)==0)
++  crossings.append({"pos":p,"world":index,"point":dest[i],"name":n.nombre,"regional":false,
++   "width":(Paso.COLONIAL_WIDTH if portal_design=="colonial" else Paso.WIDTH) if framed else Paso.OPEN_WIDTH,
++   "frame":framed,"vista":Horizonte.kind(world,n)})
++  if spread:Horizonte.glimpse(self,p,Horizonte.kind(world,n),absi(hash(n.id)))
++  if framed:Paso.build(self,p,n.nombre,risky,false,portal_design)
++  else:Paso.open_trail(self,p,n.nombre,portal_design)
++  if castilla or origin_home:Paso.extend_trail(self,p,framed,portal_design)
+ func dense_gate_points(count:int)->Array:
+  var best:Array=[]
+  var best_score:float=-INF
+@@ -432,7 +475,7 @@
+    var a:float=offset+(ring_index+(0. if outside else .5))*TAU/(outer if outside else inner)
+    if seal and not outside:
+     a=seal_angle+lerpf(.61,TAU-.61,float(ring_index)/maxi(1,inner-1))
+-   var p:Vector3=Vector3(sin(a),0,-cos(a))*(7.08 if outside else 4.75)
++   var p:Vector3=exit_point(a,.933 if outside else .626)
+    if seal:score=minf(score,p.distance_to(seal_pos)-2.25)
+    for b in blocks:score=minf(score,p.distance_to(b[0])-3.05)
+    for other in candidate:score=minf(score,p.distance_to(other)-2.23)
+--- a/Hud.gd
++++ b/Hud.gd
+@@ -115,7 +115,7 @@
+  spots=[]
+  var s=g.s
+  if g.mode=="start":welcome();return
+- if g.mode in ["pause","down","help","clock","updates"]:overlay();return
++ if g.mode in ["pause","down","help","clock","updates","portal"]:overlay();return
+  waypoint()
+  if g.mode!="play":
+   draw_rect(Rect2(0,0,1152,648),Color("061018d8"))
+@@ -128,6 +128,7 @@
+   match g.mode:
+    "office":office()
+    "bag":bag()
++   "stable":stable()
+    "atlas":atlas()
+    "misiones":mission_board()
+    "arenas":classical_arena_menu()
+@@ -198,6 +199,14 @@
+  button(1036,18,97,"Poderes","skill")
+  button(1036,73,97,"Cámara","zoom")
+  if g.ttl>0:txt(201,153,g.notice,21,teal,750)
++ if g.elapsed<g.combat_gain_expires:
++  var gain:Vector3i=g.combat_gain
++  var gains:=PackedStringArray()
++  for item in [[gain.x,"EXP"],[gain.y,"Monedas"],[gain.z,"Obsidiana"]]:
++   if item[0]>0:gains.append("+%d %s"%[item[0],translator.render(item[1],g.language)])
++  if not gains.is_empty():
++   box(370,162,412,30,Color("10241ddd"),Color("768d60"))
++   txt(372,183,"  ·  ".join(gains),17,Color("e7f8b7"),408)
+  var d=g.dev
+  draw_rect(Rect2(35,102,259,8),dark)
+  draw_rect(Rect2(35,102,259.*d.energy/d.capacity(),8),Color("54aaff") if d.magic() else teal)
+@@ -233,15 +242,15 @@
+  if g.village and not g.inside:
+   for b in g.zone.blocks:
+    if g.pos.distance_to(b[0])<3.2:action="Entrar"
+- var dest=g.zone.gate_at(g.pos)
+- if dest>=0:
+-  action="Viajar"
+-  txt(250,542,"Destino   ·   "+g.world.nodos[dest].nombre,20,teal,652)
+- if g.friendly and g.pos.distance_to(g.friendly.position)<3.1 and dest<0:action="Hablar"
++ var service:Dictionary=g.zone.service_at(g.pos)
++ if not service.is_empty():action=service.name
++ var dest:int=g.zone.gate_at(g.pos)
+  var exit:Dictionary=g.zone.region_exit_at(g.pos)
+- if not exit.is_empty():
+-  action="Cruzar"
+-  txt(250,542,"Salida regional   ·   "+str(exit.name),20,gold,652)
++ if dest>=0 or not exit.is_empty():
++  var nearby:Dictionary=exit if not exit.is_empty() else {"world":s.world,"point":dest}
++  var name_:String=exit.name if not exit.is_empty() else g.world.nodos[dest].nombre
++  var reason:String=g.portal_restriction(nearby)
++  txt(247,541,reason if not reason.is_empty() else name_,19,red if not reason.is_empty() else teal,482)
+  if g.altar and g.pos.distance_to(g.STONE)<1.75:action="Invocar"
+  if g.seal_near():action="Activar"
+  if g.infra_mine_near():action="Extraer"
+@@ -261,7 +270,7 @@
+  if g.arena_round and g.arena_round.tour:
+   txt(258,606,"Pasarela de estribor · Escaleras a popa",16,ink,638)
+   return
+- var hint="Toca Objetivo para viajar o girar la cámara"
++ var hint="Toca Objetivo para ver la ruta"
+  if not g.zone.cuero_habitat.is_empty() and not g.enemies.is_empty() and g.nearest()==null:hint="Acércate a la orilla e investiga la perturbación"
+  elif g.nearest()!=null:hint="Ataca y sal de la zona roja"
+  elif g.seal_wrong_room():hint="Pulsa Objetivo para buscar el sello de la región"
+@@ -270,10 +279,10 @@
+  elif g.has_castilla():hint=g.castilla.instruction(int(s.castilla))
+  elif s.quest==0:hint="Acércate a la marca y pulsa Hablar"
+  elif s.quest<3 and not s.herbs:hint="Busca el fruto morado y pulsa Recoger"
+- elif s.quest==1:hint="Toca Objetivo para ir al primer combate"
++ elif s.quest==1:hint="Sigue la flecha al primer combate"
+  elif s.quest==2:hint="Entrega el maqui para ganar la skin Solar"
+  if not g.zone.region_gates.is_empty() and exit.is_empty() and dest<0 and g.enemies.is_empty() and not g.seal_near():
+-  hint="Portal dorado hacia "+str(g.zone.region_gates[0].name)
++  hint="Cruza el arco dorado hacia "+str(g.zone.region_gates[0].name)
+  if g.enemies.size() and not g.data.boss_atlas and not g.arena and not d.profile().practice:hint="Pulsa 1 · "+g.book()["0"].label+" para evolucionar"
+  if g.village and g.friendly and not d.profile().practice and g.pos.distance_to(g.friendly.position)<3.1:hint="Muestra "+g.book()["0"].label+" al mentor · Pulsa 1"
+  if g.altar:hint=g.guide
+@@ -524,6 +533,13 @@
+  button(581,468,308,"Talentos","skill",false,55)
+  txt(100,570,error,17,red,952)
+ func press(id):
++ if g.mode=="portal":
++  if id in ["portal_yes","portal_no"]:g.answer_portal(id=="portal_yes")
++  return
++ if g.mode=="stable" and id in ["stable_prev","stable_next"]:
++  g.cycle_mount(-1 if id=="stable_prev" else 1)
++  g.save()
++  return
+  if id=="clock_open" and g.mode in ["play","pause"]:
+   clock_back=g.mode
+   clock_page=floori(float(g.reloj_servidor.index_of(g.zona_horaria))/8.)
+@@ -754,6 +770,10 @@
+   if g.mode=="updates":
+    if ev.keycode==KEY_ESCAPE:press("update_back")
+    return
++  if g.mode=="portal":
++   if ev.keycode==KEY_ESCAPE:press("portal_no")
++   elif ev.keycode==KEY_ENTER:press("portal_yes")
++   return
+   if g.mode=="clock":
+    if ev.keycode==KEY_ESCAPE:press("clock_back")
+    return
+@@ -988,6 +1008,13 @@
+  box(222,56,708,536,Color("0b1822f8"))
+  if g.mode=="updates":updates_overlay();return
+  if g.mode=="clock":clock_overlay();return
++ if g.mode=="portal":
++  txt(222,151,"Entrada peligrosa",34,gold,708)
++  txt(250,230,g.pending_cross.get("name",""),28,ink,652)
++  txt(238,301,"Al cruzar puedes encontrarte con enemigos fuertes.",20,ink,676)
++  button(568,400,262,"Entrar","portal_yes",true,61)
++  button(322,400,216,"Volver","portal_no",false,61)
++  return
+  if g.mode=="down":
+   txt(222,157,"Caíste en combate",34,gold,708)
+   txt(222,219,"Conservas tus objetos, equipo y experiencia.",21,ink,708)
+@@ -1087,6 +1114,13 @@
+   var stage=int(g.s.jobs.get(g.job_key(g.s.point),0))
+   button(306,349,540,["Aceptar aviso","Entregar aviso","Solicitar el sello real","", "Cobrar y aceptar ronda","","Entregar ronda","Entregar sello y aceptar caza","Certificar sello",""][stage],"office_ok",true,65)
+  button(376,465,400,"Volver","play")
++func stable():
++ txt(96,198,"Establo",29,gold,960)
++ txt(96,261,g.mounts.roster[g.s.mount].name,26,ink,960)
++ button(326,322,210,"Anterior","stable_prev",false,58)
++ button(610,322,210,"Siguiente","stable_next",true,58)
++ button(376,461,400,"Volver","play")
++
+ func bag():
+  var s=g.s
+  txt(96,183,"BOLSA   ·   "+str(s.coins)+" monedas",26,gold,960)
+--- a/PrimerosPasos.gd
++++ b/PrimerosPasos.gd
+@@ -13,7 +13,7 @@
+    return [2,"Sigue la flecha al fruto morado y pulsa Recoger."]
+   if g.nearest()!=null:
+    return [2,"Usa Golpe, luego el poder 1. Sal del área roja."]
+-  return [2,"Sigue la flecha hasta el portal y pulsa Viajar."]
++  return [2,"Sigue la flecha y cruza el paso."]
+  if stage==2:
+   if not colonial and g.s.herbs==0:return [2,"Sigue la flecha al fruto morado y pulsa Recoger."]
+   return [3,"Pulsa Hablar para entregar el encargo." if nearby else "Vuelve al pueblo por la flecha dorada y entrega el encargo."]
+--- a/Idioma.gd
++++ b/Idioma.gd
+@@ -49,7 +49,15 @@
+ Hablar|Talk|Parler|交谈|話す|Reden|Falar
+ Recoger|Gather|Prendre|采集|採集|Sammeln|Coletar
+ Viajar|Travel|Voyager|旅行|移動|Reisen|Viajar
++Sigue la flecha y cruza el paso.|Follow the arrow and cross into the next area.|Suivez la flèche et passez dans la zone suivante.|跟随箭头穿过拱门。|矢印に従って門をくぐろう。|Folge dem Pfeil zum nächsten Gebiet.|Siga a seta e avance para a próxima área.
++Entrada peligrosa|Dangerous entrance|Entrée dangereuse|危险入口|危険な入口|Gefährlicher Eingang|Entrada perigosa
++Al cruzar puedes encontrarte con enemigos fuertes.|You may face powerful enemies beyond this point.|De puissants ennemis peuvent vous attendre au-delà.|门后可能有强敌。|この先には強敵がいるかもしれません。|Dahinter können mächtige Gegner warten.|Você pode encontrar inimigos poderosos do outro lado.
++Tienda|Shop|Boutique|商店|店|Laden|Loja
++Establo|Stable|Écurie|马厩|厩舎|Stall|Estábulo
+ Rutas|Routes|Routes|路线|ルート|Wege|Rotas
++EXP|XP|EXP|经验|経験値|EP|EXP
++Monedas|Coins|Pièces|金币|コイン|Münzen|Moedas
++Obsidiana|Obsidian|Obsidienne|黑曜石|黒曜石|Obsidian|Obsidiana
+ Misiones|Quests|Quêtes|任务|クエスト|Aufträge|Missões
+ Misiones de exploración|Exploration quests|Quêtes d’exploration|探索任务|探索クエスト|Erkundungsaufträge|Missões de exploração
+ Sigue los hitos por orden; puedes pausar y retomar. No cambia tu misión principal.|Visit each landmark in order. Pause or resume without changing your main quest.|Visitez les étapes dans l’ordre. Pausez ou reprenez sans changer la quête principale.|按顺序到访地标。可暂停或继续，不影响主线。|順番に地点を訪れます。主クエストに影響せず中断・再開できます。|Besuche die Orte der Reihe nach. Pausiere oder setze fort, ohne die Hauptquest zu ändern.|Visite os marcos em ordem. Pause ou retome sem alterar sua missão principal.
+--- a/Paisaje.gd
++++ b/Paisaje.gd
+@@ -50,12 +50,15 @@
+  var base:float=-.32+edges*(.66+.63*pow(maxf(0.,v-w),.58)+.30*sin(z*.62+x*.41))
+  if lava:base=maxf(base,island*.93-.28)
+  return base
+-func terrain()->void:
++func terrain(extra_ground:Vector2=Vector2.ZERO)->void:
+  var st:=SurfaceTool.new()
+  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+  var total:=0
+- for zj in range(-26,20):
+-  for xi in range(-23,23):
++ var east:=maxi(23,ceili((extra_ground.x+3.2)/.69))
++ var north:=maxi(26,ceili((extra_ground.y+3.4)/.69))
++ var south:=maxi(20,ceili((extra_ground.y+3.4)/.69))
++ for zj in range(-north,south):
++  for xi in range(-east,east):
+    var fx:=float(xi)*.69
+    var fz:=float(zj)*.69
+    var p:=Vector3(fx,height(fx,fz),fz)
+--- /dev/null
++++ b/Paso3D.gd
+@@ -0,0 +1,208 @@
++extends RefCounted
++const WIDTH:=.90
++const COLONIAL_SCALE:=Vector3(1.23,1.20,1.0)
++const COLONIAL_WIDTH:=1.15
++
++# The threshold is a finite plane, not a proximity trigger. Sweep the actual
++# walked segment so a mount or a dodge cannot skip over the opening.
++static func between(a:Vector3,b:Vector3,center:Vector3,width:float=WIDTH)->float:
++ var normal:=center.normalized()
++ var da:=(a-center).dot(normal)
++ var db:=(b-center).dot(normal)
++ if da>=0. or db<0. or db-da<.00001:return -1.
++ var t:=-da/(db-da)
++ var hit:=a.lerp(b,t)-center
++ if absf(hit.dot(normal.cross(Vector3.UP)))>width:return -1.
++ return t
++
++# Architectural style belongs to the location, not to the visiting hero.
++const FRONTIER_COLONIAL:=["fuerte","puerto","vigilia-colonos","umbral-entrada-colonos"]
++const EUROPEAN_ENCLAVES:=["castillo-corona","templo-rosa-alba","pirate-cove"]
++static func style(map:Dictionary,site:Dictionary)->String:
++ var region:String=map.id
++ var local:String=site.id
++ if region=="frontier":return "colonial" if local in FRONTIER_COLONIAL else "rupestre"
++ if region.begins_with("europe") or region.begins_with("marcha") or region in EUROPEAN_ENCLAVES:return "colonial"
++ return "rupestre"
++
++static func slab(z,parent:Node3D,size:Vector3,mat:Material,pos:Vector3)->MeshInstance3D:
++ var part:MeshInstance3D=z.plate(size,mat,Vector3.ZERO)
++ part.reparent(parent,false)
++ part.position=pos
++ return part
++
++static func standing_stone(z,parent:Node3D,p:Vector3,h:float,w:float,mat:Material,side:float):
++ # Three skewed, non-uniform cross sections. The inside edge remains
++ # outside the walking lane; the glyphs sit on its flat front facets.
++ var st:=SurfaceTool.new()
++ st.begin(Mesh.PRIMITIVE_TRIANGLES)
++ var rings:=[Vector3(0,.02,0),Vector3(.055*side,h*.52,-.03),Vector3(.13*side,h*.84,-.055),Vector3(.17*side,h,-.075)]
++ var widths:=[1.,.87,.66,.34]
++ var profile:=[Vector2(-1,-.52),Vector2(.5,-.70),Vector2(1,-.15),Vector2(.72,.94),Vector2(-.75,.94),Vector2(-1,.38)]
++ for k in range(rings.size()-1):
++  for j in profile.size():
++   var b:int=(j+1)%profile.size()
++   var verts:Array[Vector3]=[]
++   for v in [Vector2i(k,j),Vector2i(k+1,j),Vector2i(k+1,b),Vector2i(k,b)]:
++    var pt:Vector2=profile[v.y]
++    verts.append(rings[v.x]+Vector3(pt.x*w*widths[v.x],0,pt.y*.30*widths[v.x]))
++   for i in [0,1,2,0,2,3]:st.add_vertex(verts[i])
++ for j in range(1,profile.size()-1):
++  for i in [0,j,j+1]:
++   var pt:Vector2=profile[i]
++   st.add_vertex(rings.back()+Vector3(pt.x*w*.34,0,pt.y*.102))
++ st.generate_normals()
++ var mesh:MeshInstance3D=z.piece(st.commit(),mat,Vector3.ZERO)
++ mesh.reparent(parent,false)
++ mesh.position=p
++
++static func glyph(z,arch:Node3D,at:Vector3,shape:Array,mat:Material):
++ for i in range(shape.size()-1):
++  var a:Vector2=shape[i]
++  var b:Vector2=shape[i+1]
++  var center:Vector2=(a+b)*.5
++  var line:=slab(z,arch,Vector3(a.distance_to(b)+.012,.031,.014),mat,at+Vector3(center.x,center.y,0))
++  line.rotation.z=(b-a).angle()
++
++static func plate_text(arch:Node3D,caption:String,pos:Vector3,color:Color,projected:bool):
++ var title:=Label3D.new()
++ title.position=pos
++ title.text=caption
++ title.modulate=color
++ title.font_size=40
++ title.outline_size=4 if projected else 0
++ title.pixel_size=.0040
++ title.width=650 if projected else 540
++ title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
++ title.no_depth_test=false
++ title.visibility_range_end=16.0
++ title.visibility_range_end_margin=2.0
++ if projected:title.billboard=BaseMaterial3D.BILLBOARD_ENABLED
++ else:title.scale=Vector3(1.0,.94,1.)
++ arch.add_child(title)
++
++static func build(z,p:Vector3,label:String,risk:bool,regional:bool,design:String):
++ var colonial:=design=="colonial"
++ var arch:=Node3D.new()
++ arch.name="Portico_colonial" if colonial else "Paso_rupestre"
++ arch.set_meta("style",design)
++ z.add_child(arch)
++ arch.position=Vector3(p.x,z.height(p.x,p.z),p.z)
++ arch.rotation.y=atan2(-p.x,-p.z)
++ var ink:=Color("ffd099") if risk else Color("cfdfa9") if regional else Color("a8e5ce")
++ var accent:Material=z.material(ink,.64,.34)
++ if colonial:
++  arch.scale=COLONIAL_SCALE
++  # Separate ashlar blocks with a rounded span and a weathered wayfinding board.
++  var masonry:Array[StandardMaterial3D]=[]
++  for hue in ["878279","9b9586","a9a092","716d65"]:
++   var mat:StandardMaterial3D=z.material(Color(hue),.97)
++   preload("res://Tejido.gd").apply(mat,2)
++   masonry.append(mat)
++  var wood:StandardMaterial3D=z.material(Color("6e4128") if not risk else Color("67352a"),.91)
++  preload("res://Tejido.gd").apply(wood,2)
++  var dark_wood:Material=z.material(Color("3b2419"),.95)
++  var iron:Material=z.material(Color("392c25"),.77)
++  var paint:Material=z.material(Color("fff0c7"),.85)
++  for side in [-1.,1.]:
++   for row in 4:
++    var cap:float=.47 if row==0 else .39
++    var pillar:=slab(z,arch,Vector3(cap,.326,.62 if row==0 else .53),masonry[(row+int(side)+4)%3],Vector3(side*(1.17+(.025 if row==0 else 0.)),.167+row*.344,0))
++    pillar.rotation.z=side*sin(row*5.2)*.025
++   slab(z,arch,Vector3(.48,.13,.63),masonry[3],Vector3(side*1.17,1.34,0))
++  for j in 11:
++   var theta:=PI*(float(j)+.5)/11.
++   var v:=Vector3(cos(theta)*1.17,1.38+sin(theta)*1.20,0)
++   var keystone:bool=j==5
++   var wedge:=slab(z,arch,Vector3(.305,.395 if keystone else .33,.67 if keystone else .54),masonry[2 if keystone else j%3],v)
++   wedge.rotation.z=theta-PI*.5
++  var sign_y:=2.79
++  var sign_w:=clampf(float(label.length())*.078+1.02,1.98,2.93)
++  var sign_w_edge:float=sign_w*.5
++  for side in [-1.,1.]:
++   slab(z,arch,Vector3(.052,.36,.10),iron,Vector3(side*.34,2.655,.246))
++  slab(z,arch,Vector3(sign_w+.07,.52,.091),dark_wood,Vector3(0,sign_y,.277))
++  for row in 3:
++   slab(z,arch,Vector3(sign_w-(.025 if row==1 else .008),.158,.064),wood,Vector3(0.,sign_y+(row-1)*.161,.325))
++  for side in [-1.,1.]:
++   for row in [-1.,1.]:
++    slab(z,arch,Vector3(.036,.038,.016),iron,Vector3(side*(sign_w_edge-.065),sign_y+row*.18,.365))
++  # Keep the text and the sign centered on the actual keystone.
++  # A small centered waymark lives above the text instead of pushing it sideways.
++  glyph(z,arch,Vector3(0.,sign_y+.158,.373),[Vector2(-.058,-.012),Vector2(0,.049),Vector2(.058,-.012)],paint)
++  plate_text(arch,label,Vector3(0.,sign_y-.046,.372),Color("fff1d1"),false)
++  if risk:
++   for side in [-1.,1.]:
++    slab(z,arch,Vector3(.115,.15,.15),accent,Vector3(side*1.17,1.13,.316))
++  for j in 14:
++   var step:=floori(j/2.)
++   var q:Vector3=p-p.normalized()*(.04+step*.42)
++   q+=p.normalized().cross(Vector3.UP)*(.55 if j%2==0 else -.54)
++   q.y=z.height(q.x,q.z)+.024
++   z.plate(Vector3(1.08,.052,.385),masonry[(j+floori(j/3.))%3],q).rotation.y=arch.rotation.y+sin(j*2.6)*.08
++ else:
++  var stone:StandardMaterial3D=z.material(Color("5f6964"),.98)
++  stone.cull_mode=BaseMaterial3D.CULL_DISABLED
++  var second:StandardMaterial3D=z.material(Color("777c67"),.98)
++  second.cull_mode=BaseMaterial3D.CULL_DISABLED
++  for side in [-1.,1.]:
++   # Invented marks for the game; not taken from a real sacred motif.
++   standing_stone(z,arch,Vector3(side*1.31,-.04,0),2.27+side*.17,.35,stone,side)
++   standing_stone(z,arch,Vector3(side*1.83,-.07,-.19),.93-side*.23,.27,second,side)
++   standing_stone(z,arch,Vector3(side*1.59,-.09,.45),.38+side*.05,.23,second,side)
++   var x:float=side*1.33
++   glyph(z,arch,Vector3(x,1.52,.249),
++    [Vector2(-.10,-.04),Vector2(.0,.10),Vector2(.105,-.04),Vector2(.0,-.10),Vector2(-.10,-.04)],accent)
++   glyph(z,arch,Vector3(x,.97,.272),
++    [Vector2(-.104,.11),Vector2(-.035,-.03),Vector2(.042,.08),Vector2(.105,-.075)],accent)
++   glyph(z,arch,Vector3(x,.57,.281),
++    [Vector2(-.09,-.07),Vector2(.01,.11),Vector2(.106,-.06)],accent)
++  for j in 8:
++   var center:Vector3=p-p.normalized()*(.12+(j/2)*.40)
++   center+=p.normalized().cross(Vector3.UP)*(.45 if j%2==0 else -.44)
++   center.y=z.height(center.x,center.z)+.021
++   z.plate(Vector3(.82+(j%3)*.04,.053,.37),second,center).rotation.y=arch.rotation.y+.09*sin(j*2.7)
++  plate_text(arch,label,Vector3(0,2.72,0),Color("ffebd3") if risk else Color("eeeabc"),true)
++
++const OPEN_WIDTH:=1.43
++static func open_trail(z,p:Vector3,label:String,design:String):
++ var normal:=p.normalized()
++ var angle:=atan2(-p.x,-p.z)
++ var gravel:Material=z.material(Color("9a8c71") if design=="colonial" else Color("8b866c"),.99)
++ var edge:Material=z.material(Color("6e6c56"),.96)
++ # Terrain follows straight through. Only the worn paving and low stones
++ # mark the handoff: no frame, no glow or separate gate.
++ for j in 19:
++  var line:=floori(j/3.)
++  var q:Vector3=p+normal*(.90-line*.63)+normal.cross(Vector3.UP)*((j%3-1)*.78+.13*sin(j*2.1))
++  q.y=z.height(q.x,q.z)+.033
++  z.plate(Vector3(.73+.16*absf(cos(j)),.052,.56),gravel,q).rotation.y=angle+.15*sin(j*2.8)
++ var guide:=Node3D.new()
++ guide.name="Camino_abierto"
++ guide.set_meta("style",design)
++ z.add_child(guide)
++ guide.position=Vector3(p.x,z.height(p.x,p.z),p.z)
++ guide.rotation.y=angle
++ for i in [-1.,1.]:
++  var base:MeshInstance3D=z.piece(z.cylinder(.19,.29,.23,7),edge,Vector3.ZERO)
++  base.reparent(guide,false)
++  base.position=Vector3(i*1.58,.105,-.20)
++ if design=="colonial":
++  var wood:Material=z.material(Color("6a422b"),.92)
++  var leg:=slab(z,guide,Vector3(.12,1.64,.12),wood,Vector3(1.68,.82,.66))
++  leg.rotation.z=-.045
++  slab(z,guide,Vector3(1.62,.35,.088),wood,Vector3(1.67,1.61,.70))
++  plate_text(guide,label,Vector3(1.67,1.61,.749),Color("ffeecf"),false)
++ else:
++  plate_text(guide,label,Vector3(0,1.40,0),Color("eeeabc"),true)
++
++static func extend_trail(z,p:Vector3,framed:bool,design:String="colonial"):
++ var n:=p.normalized()
++ var side:=n.cross(Vector3.UP)
++ var dirt:Material=z.material(Color("a0947a") if design=="colonial" else Color("9c896a"),.97)
++ var rock:Material=z.material(Color("7e755f"),.96)
++ for j in 14:
++  for k in [-1.,1.]:
++   var q:Vector3=p-n*(3.37+float(j)*.73)+side*(k*.52+.41*sin(j*.39))
++   q.y=z.height(q.x,q.z)+.015
++   z.plate(Vector3(1.02,.047,.66) if design=="colonial" else Vector3(.81,.047,.59),dirt if posmod(j+int(k),4)!=0 else rock,q).rotation.y=atan2(-p.x,-p.z)+sin(j*.44)*.18
+--- /dev/null
++++ b/Paso3D.gd.uid
+@@ -0,0 +1 @@
++uid://c2m1477pbw6hj
+--- /dev/null
++++ b/Barrio3D.gd
+@@ -0,0 +1,37 @@
++extends RefCounted
++
++static func build(z,colonial:bool,bare:bool):
++ # Keep canonical houses, interiors, mentors and quest anchors unchanged.
++ # Shops/stables use the existing economy and owned-mount roster.
++ var canvas=z.material(Color("a65742") if colonial else Color("bc9259"))
++ var lumber=z.beam
++ var paving=z.material(Color("b8a789") if colonial else Color("a98e62"),.95)
++ for i in 29:
++  var x:float=(i-14)*.72
++  for line in [0.,1.]:
++   var y:float=2.7+line*.83+.12*cos(x*.38)
++   z.plate(Vector3(.69,.065,.76),paving,Vector3(x,z.height(x,y)+.025,y)).rotation.y=.09*sin(i*2.0+line)
++ for side in [-1.,1.]:
++  var x:float=side*8.8
++  var p:=Vector3(x,0,1.0)
++  var a:Vector3=p+Vector3.UP*z.height(x,1.)
++  z.services.append({"key":"market" if side<0 else "stable","pos":Vector3(x,0,2.72),"name":"Tienda" if side<0 else "Establo"})
++  z.blocks.append([p,1.53])
++  for dx in [-1.28,1.28]:
++   for dz in [-1.01,1.01]:
++    z.plate(Vector3(.15,1.98,.15),lumber,a+Vector3(dx,.99,dz))
++  for j in 8:
++   var strip:=Vector3((j-3.5)*.36,2.05+sin((j+.5)*PI/8.)*.33,0)
++   z.plate(Vector3(.38,.16,2.46),canvas if side>0 or j%2==0 else paving,a+strip)
++  if side<0:
++   z.plate(Vector3(2.43,.69,.58),lumber,a+Vector3(0,.38,.76))
++   for v in 5:
++    z.piece(z.cylinder(.19,.24,.29,8),paving,a+Vector3((v-2)*.41,.86,.73))
++  else:
++   for j in 3:
++    var b:Vector3=a+Vector3(-.80+j*.8,.45,.49)
++    z.plate(Vector3(.11,1.0,1.45),lumber,b)
++    z.plate(Vector3(.63,.13,.45),paving,b+Vector3(.34,-.26,.17))
++  if not bare:
++   # Warm lantern at each shop instead of additional shadow-casting lights.
++   z.piece(z.cylinder(.12,.14,.34,7),z.glass,a+Vector3(1.27,1.52,1.07))
+--- /dev/null
++++ b/Barrio3D.gd.uid
+@@ -0,0 +1 @@
++uid://b1083v4laavrt
+--- /dev/null
++++ b/CastillaAbierta.gd
+@@ -0,0 +1,82 @@
++extends RefCounted
++const TOWN:="europe/castilla"
++const COAST:="costa-castilla"
++
++static func connect_edge(map:Dictionary,nodes:Dictionary,a:String,b:String):
++ for e in map.conexiones:
++  if (e.desde==a and e.hasta==b) or (e.desde==b and e.hasta==a):return
++ map.conexiones.append({"desde":a,"hasta":b,"atlas_xy":[nodes[a].atlas_xy,nodes[b].atlas_xy],
++  "godot_xz":[nodes[a].godot_xz,nodes[b].godot_xz]})
++
++static func install(maps:Array,entries:Dictionary):
++ for map in maps:
++  if map.id!="europe":continue
++  var nodes:Dictionary={}
++  for n in map.nodos:nodes[n.id]=n
++  if nodes.has(COAST) or not nodes.has_all(["castilla","rosa","best-draug","best-caribdis","establo-spanish"]):return
++  var xy:=[713,2505]
++  var origin:Array=map.origen_atlas_xy
++  var unit:float=map.unidades_atlas_por_unidad_3d
++  var xz:=[(xy[0]-origin[0])/unit,(xy[1]-origin[1])/unit]
++  var coast:Dictionary=nodes.rosa.duplicate(true)
++  coast.merge({"id":COAST,"nombre":"Costa de Castilla","atlas_xy":xy,"atlas_xy_grafo":xy,"godot_xz":xz,"godot_xz_desde_atlas":xz},true)
++  map.nodos.append(coast) # Existing numeric positions are referenced by saves.
++  nodes[COAST]=coast
++  var data:Dictionary=entries["europe/rosa"].duplicate(true)
++  data.merge({"nodo":COAST,"nombre":coast.nombre},true)
++  entries["europe/"+COAST]=data
++  var shifted:=["best-draug","best-caribdis","establo-spanish"]
++  map.conexiones=map.conexiones.filter(func(e):
++   return not ((e.desde=="castilla" and e.hasta in shifted) or (e.hasta=="castilla" and e.desde in shifted)))
++  connect_edge(map,nodes,"castilla",COAST)
++  connect_edge(map,nodes,COAST,"best-draug")
++  connect_edge(map,nodes,COAST,"best-caribdis")
++  # Keep the old NPC sector, ID, inventory and links to existing saves.
++  connect_edge(map,nodes,"rosa","establo-spanish")
++  return
++
++static func dress(z):
++ var stone=z.material(Color("a49780"),.95)
++ var joint=z.material(Color("7e6b53"),.92)
++ var iron=z.material(Color("382f27"),.88)
++ var grass=z.material(Color("597454"),.91)
++ var earth=z.material(Color("795944"),.94)
++ for p in [Vector3(-10.1,0,-5.45),Vector3(10.1,0,-5.45),Vector3(-14.,0,-5.8),Vector3(14.,0,-5.8),Vector3(-5.3,0,-10.3),Vector3(5.3,0,-10.3)]:
++  z.house(p,true)
++ # A paved plaza and a visible well, away from both starting guards.
++ var center:=Vector3(0,0,7.5)
++ z.piece(z.cylinder(3.55,3.62,.055,24),stone,center+Vector3.DOWN*.02)
++ var water=z.material(Color("335e5a"),.41)
++ for j in 13:
++  var a:=j*TAU/13.
++  var q:=center+Vector3(cos(a)*.76,.31,sin(a)*.76)
++  z.plate(Vector3(.45,.59,.25),stone if j%4!=0 else joint,q).rotation.y=-a+PI*.5
++ z.piece(z.cylinder(.62,.62,.05,16),water,center+Vector3.UP*.08)
++ z.blocks.append([center,1.02])
++ for side in [-1.,1.]:
++  z.plate(Vector3(.12,1.91,.14),iron,center+Vector3(side*.72,.95,0))
++ z.plate(Vector3(1.65,.14,.16),iron,center+Vector3.UP*1.85)
++ z.plate(Vector3(.031,.67,.03),iron,center+Vector3.UP*1.45)
++ # Kitchen gardens and small rooms of the town, not portals.
++ for side in [-1.,1.]:
++  var p:=Vector3(side*9.3,0,8.5)
++  for j in 4:
++   z.plate(Vector3(.51,.065,2.42),earth,p+Vector3((j-1.5)*.62,.03,0))
++   for k in 5:
++    z.piece(z.cylinder(.06,.17,.22,5),grass,p+Vector3((j-1.5)*.62,.13,(k-2)*.47))
++  for j in 4:
++   z.plate(Vector3(.12,.88,.12),joint,p+Vector3((j-1.5)*.88,.44,-1.42))
++  z.plate(Vector3(2.88,.13,.10),joint,p+Vector3(0,.60,-1.42))
++ # Replace the empty far side with the visible lower walls of a stone keep.
++ var keep:=Vector3(0,0,-12.6)
++ z.plate(Vector3(7.3,3.9,2.1),stone,keep+Vector3.UP*1.95)
++ z.blocks.append([keep,3.8])
++ for side in [-1.,1.]:
++  var tower:=keep+Vector3(side*3.75,0,.44)
++  z.piece(z.cylinder(.94,1.13,4.7,12),stone,tower+Vector3.UP*2.36)
++  for j in 7:
++   var a:=j*TAU/7.
++   z.plate(Vector3(.32,.62,.42),joint,tower+Vector3(cos(a)*.79,4.91,sin(a)*.79)).rotation.y=-a
++ for j in 10:
++  z.plate(Vector3(.42,.61,.48),stone,keep+Vector3((j-4.5)*.77,4.08,1.02))
++ z.plate(Vector3(1.34,2.35,.09),iron,keep+Vector3(0,1.17,1.10))
+--- /dev/null
++++ b/HorizonteRuta.gd
+@@ -0,0 +1,130 @@
++extends RefCounted
++static func kind(map:Dictionary,site:Dictionary)->String:
++ var id:String=site.id
++ var key:String=map.id
++ if id in ["costa-castilla","ribera-caleta","canal","best-draug","best-caribdis","embarque","puerto","molino","chono"]:return "costa"
++ if id in ["rosa","barranco","dehesa"]:return "sierra"
++ if map.bioma in ["volta","ceniza"] or id.contains("volcan"):return "volcan"
++ if map.bioma=="nieve":return "nieve"
++ if map.bioma in ["cueva","cuevaAgua","catacumba"]:return "roca"
++ if map.bioma=="costa":return "costa"
++ if map.bioma in ["selva","dosel"]:return "verde"
++ if id.contains("salar") or id.contains("salinas") or id.contains("atacameno"):return "seco"
++ return "sierra"
++
++static func ridge(z,p:Vector3,angle:float,width:float,high:float,color:Color,seed:int,mode:String):
++ var rng:=RandomNumberGenerator.new()
++ rng.seed=seed
++ var st:=SurfaceTool.new()
++ st.begin(Mesh.PRIMITIVE_TRIANGLES)
++ var n:=Vector3(sin(angle),0,-cos(angle))
++ var side:=n.cross(Vector3.UP)
++ var peaks:Array[Vector3]=[]
++ for i in 15:
++  var x:=float(i)/14.
++  var h:=pow(sin(x*PI),.42)*high*(.63+.24*sin(i*.89)+rng.randf_range(.03,.21))
++  peaks.append(p+side*(x-.5)*width+Vector3.UP*h+n*(.77*sin(i*1.41)))
++ for i in 14:
++  var a:Vector3=peaks[i]
++  var b:Vector3=peaks[i+1]
++  var shoulder:=(a+b)*.5-n*(1.9+.68*sin(i))*minf(1.,a.y*.32)
++  shoulder.y=lerpf(p.y,shoulder.y,.66)
++  for v in [a,b,shoulder,a,shoulder,Vector3(a.x,p.y,a.z)-n*2.,shoulder,b,Vector3(b.x,p.y,b.z)-n*2.,Vector3(a.x,p.y,a.z)-n*2.,shoulder,Vector3(b.x,p.y,b.z)-n*2.]:
++   var tint:=color.lightened(.088*(i%3)).darkened(.10 if v.y<high*.31 else 0.)
++   if mode=="nieve" and v.y>p.y+high*.55:tint=tint.lerp(Color("dce9ef"),.63)
++   st.set_color(tint)
++   st.add_vertex(v)
++ st.generate_normals()
++ var mat:StandardMaterial3D=z.material(Color.WHITE,.99)
++ mat.vertex_color_use_as_albedo=true
++ mat.cull_mode=BaseMaterial3D.CULL_DISABLED
++ var mesh:MeshInstance3D=z.piece(st.commit(),mat,Vector3.ZERO)
++ mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++
++static func backdrop(z,map:Dictionary,site:Dictionary):
++ var mode:=kind(map,site)
++ if mode=="roca":return
++ var rx:float=maxf(12.,z.walk_radii.x)
++ for i in 9:
++  var a:=TAU*(i+.38)/9.
++  var n:=Vector3(sin(a),0,-cos(a))
++  var r:=rx+27.+5.*sin(i)
++  var height:=7.7+3.*absf(sin(i*2.1))
++  if mode=="costa" and i in [1,2,3,4]:height*=.40
++  var color:=Color("627982") if mode=="nieve" else Color("665861") if mode=="volcan" else Color("59716b")
++  ridge(z,n*r+Vector3.DOWN*1.8,a,23.,height,color,621+i*563,mode)
++
++static func coast_bay(z,p:Vector3,n:Vector3,side:Vector3):
++ # A low, irregular cove. It sits near sea level with tapered banks
++ # rather than projecting a rectangular water card into the landscape.
++ var st:=SurfaceTool.new()
++ st.begin(Mesh.PRIMITIVE_TRIANGLES)
++ var c:=p+n*18.3+Vector3.DOWN*.25
++ for i in 56:
++  var a:=TAU*i/56.
++  var b:=TAU*(i+1)/56.
++  for t in [a,b]:
++   var shore:=1.+.085*cos(t*5.)+.069*sin(t*3.)
++   var q:=c+n*cos(t)*13.8*shore+side*sin(t)*12.4*shore
++   st.add_vertex(q)
++  st.add_vertex(c)
++ st.generate_normals()
++ var mat:StandardMaterial3D=z.material(Color("4c8393"),.68)
++ mat.cull_mode=BaseMaterial3D.CULL_DISABLED
++ var water:MeshInstance3D=z.piece(st.commit(),mat,Vector3.ZERO)
++ water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++
++static func foothills(z,p:Vector3,n:Vector3,side:Vector3,mode:String,color:Color):
++ var st:=SurfaceTool.new()
++ st.begin(Mesh.PRIMITIVE_TRIANGLES)
++ var grid:Array[Vector3]=[]
++ var bands:=18
++ var across:=14
++ var coast:=mode=="costa"
++ for i in bands+1:
++  var d:=.45+i*1.64
++  for j in across+1:
++   var lateral:float=(j-across*.5)/(.5*across)
++   var q:=p+n*d+side*lateral*(2.06+d*.56)
++   var blend:=smoothstep(.55,5.8,d)
++   var edge:=smoothstep(.65,1.,absf(lateral))*smoothstep(3.,14.,d)
++   var bank:=absf(lateral+.06*sin(d*.25))
++   var far:=.23+sin(d*.26+lateral*7.2)*.35+sin(lateral*10.9)*.32
++   if coast:far=lerpf(-.66,.80,smoothstep(.38,.82,bank)) if d>4.0 else far
++   q.y=lerpf(z.height(q.x,q.z)-.075,far-.65*edge,blend)
++   grid.append(q)
++ var mat:StandardMaterial3D=z.material(Color.WHITE,.98)
++ mat.vertex_color_use_as_albedo=true
++ mat.cull_mode=BaseMaterial3D.CULL_DISABLED
++ for i in bands:
++  for j in across:
++   var a:=i*(across+1)+j
++   for k in [a,a+1,a+across+1,a+1,a+across+2,a+across+1]:
++    var vertex:=grid[k]
++    var lateral:float=absf((vertex-p).dot(side))
++    var along:float=(vertex-p).dot(n)
++    var tint:=color.lightened(.05*absf(sin(k*2.21))).lerp(z.base_colors[0],1.-smoothstep(.5,8.,along))
++    if not coast and lateral<.8+.24*sin(along*.45):tint=tint.lerp(Color("9a896e"),.54)
++    if coast and vertex.y>-.26 and vertex.y<.19:tint=tint.lerp(Color("b39d73"),.44)
++    st.set_color(tint)
++    st.add_vertex(vertex)
++ st.generate_normals()
++ var terrain:MeshInstance3D=z.piece(st.commit(),mat,Vector3.ZERO)
++ terrain.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++
++static func glimpse(z,p:Vector3,mode:String,seed:int):
++ # A baked-in glimpse of the destination biome, not a second live map.
++ var normal:=p.normalized()
++ var angle:=atan2(normal.x,-normal.z)
++ var side:=normal.cross(Vector3.UP)
++ var root:=p+normal*12.3+Vector3.DOWN*1.72
++ var coast:=mode=="costa"
++ var color:=Color("718a91") if mode=="nieve" else Color("593c45") if mode=="volcan" else Color("a58661") if mode=="seco" else Color("49664a") if mode=="verde" else Color("75806f") if coast else Color("60724e")
++ foothills(z,p,normal,side,mode,color)
++ if coast:
++  coast_bay(z,p,normal,side)
++  ridge(z,root+side*6.+normal*1.8,angle,12.5,4.8,color,seed,mode)
++  ridge(z,root-side*6.-normal*1.1,angle,11.,4.6,color.darkened(.08),seed+519,mode)
++ else:
++  ridge(z,root+side*4.5+normal*3.0,angle,12.,8.9 if mode in ["nieve","sierra","volcan"] else 6.0,color.lightened(.10),seed,mode)
++  ridge(z,root-side*4.0,angle,11.,6.,color.darkened(.09),seed+97,mode)
+--- /dev/null
++++ b/PueblosOrigen.gd
+@@ -0,0 +1,134 @@
++extends RefCounted
++const SITES:={
++ "america/chono":{"radii":Vector2(20.9,16.3),"style":"costa","landmark":"Embarcadero"},
++ "america/mapuche":{"radii":Vector2(20.2,16.2),"style":"bosque","landmark":"Fogón comunal"},
++ "america/salar":{"radii":Vector2(20.0,15.7),"style":"oasis","landmark":"Acequia del salar"},
++ "america/hain":{"radii":Vector2(19.7,15.8),"style":"viento","landmark":"Refugio del viento"},
++ "frontier/elal":{"radii":Vector2(20.5,16.1),"style":"bastion","landmark":"Mirador de Elal"},
++ "frontier/cacu":{"radii":Vector2(20.1,16.4),"style":"bastion","landmark":"Patio de aprendices"},
++}
++const RAMALES:={
++ "chono":{"id":"ribera-caleta","name":"Ribera de las Mareas","offset":Vector2(-410.,255.),"keep":"canal","via":["cosecha-guia","triton-mareas"]},
++ "salar":{"id":"cruce-salinas","name":"Cruce de las Salinas","offset":Vector2(-400.,280.),"keep":"camino-salar","via":["ruinas","stairs","altar-relatos"]},
++}
++const Edges=preload("res://CastillaAbierta.gd")
++
++static func install(maps:Array,entries:Dictionary):
++ for map in maps:
++  if map.id!="america":continue
++  var nodes:Dictionary={}
++  for n in map.nodos:nodes[n.id]=n
++  for home in RAMALES:
++   var route:Dictionary=RAMALES[home]
++   if nodes.has(route.id) or not nodes.has(home) or not nodes.has(route.keep) or not nodes.has_all(route.via):continue
++   var source:Dictionary=nodes[home]
++   var base:Array=source.atlas_xy
++   var xy:=[base[0]+route.offset.x,base[1]+route.offset.y]
++   var coord:Array=source.godot_xz
++   var unit:float=map.unidades_atlas_por_unidad_3d
++   var xz:=[coord[0]+route.offset.x/unit,coord[1]+route.offset.y/unit]
++   var branch:Dictionary=nodes[route.keep].duplicate(true)
++   branch.merge({"id":route.id,"nombre":route.name,"atlas_xy":xy,"atlas_xy_grafo":xy,
++    "godot_xz":xz,"godot_xz_desde_atlas":xz,"jefe":null,"regla":null,"destino":null},true)
++   map.nodos.append(branch) # Existing positions and identifiers do not move.
++   nodes[route.id]=branch
++   var data:Dictionary=entries["america/"+route.keep].duplicate(true)
++   data.merge({"nodo":route.id,"nombre":route.name,"tipo_nodo":"junction","boss_atlas":false,
++    "especie_id":null,"evento_condicionado":null,"mision":null,"hojas":[],"clasificacion":"sin_actor_de_combate_fijo"},true)
++   entries["america/"+route.id]=data
++   var moved:Array=route.via
++   map.conexiones=map.conexiones.filter(func(e):
++    return not ((e.desde==home and e.hasta in moved) or (e.hasta==home and e.desde in moved)))
++   Edges.connect_edge(map,nodes,home,route.id)
++   for destination in moved:Edges.connect_edge(map,nodes,route.id,destination)
++  return
++
++static func angle_for(index:int,count:int)->float:
++ # Put the two trails to the east and southwest. Keep the first encounter
++ # arrow already used by the guide; do not move the mentor or the fruit.
++ return 1.76 if count==1 or index==0 else 4.06 if index==1 else TAU*index/count+.46
++
++static func dress(z,key:String):
++ if not SITES.has(key):return
++ var style:String=SITES[key].style
++ var flax:Material=z.material(Color("c4a775"),.95)
++ var log:Material=z.material(Color("684930"),.96)
++ var clay:Material=z.material(Color("8b6b52"),.98)
++ var pebble:Material=z.material(Color("a08d73"),.97)
++ var dark:Material=z.material(Color("5e5142"),.95)
++ var hot:Material=z.material(Color("ff963c"),.48,.83)
++ var moss:Material=z.material(Color("667a50"),.96)
++ var water:Material=z.material(Color("4b7c88"),.59)
++ var houses:Array=[Vector3(-10.7,0,-5.0),Vector3(10.3,0,-5.7),Vector3(-14.,0,-5.6),Vector3(14.1,0,-5.4),Vector3(-5.1,0,-9.8),Vector3(5.1,0,-10.1)]
++ for p in houses:z.house(p,false,style)
++ var center:=Vector3(0,0,7.50)
++ var plaza:MeshInstance3D=z.piece(z.cylinder(3.18,3.34,.055,30),clay,center+Vector3.DOWN*.010)
++ plaza.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++ for j in 16:
++  var a:=float(j)*TAU/16.
++  var edge:=center+Vector3(cos(a)*3.12,.023,sin(a)*3.12)
++  z.piece(z.cylinder(.16,.23,.09,6),pebble if j%3 else dark,edge)
++ for side in [-1.,1.]:
++  var bench:=center+Vector3(side*2.04,.16,.44)
++  z.plate(Vector3(1.05,.32,.31),log,bench).rotation.y=side*.45
++  var garden:=Vector3(side*9.15,0,7.9)
++  for row in 3:
++   z.plate(Vector3(.45,.085,2.84),clay,garden+Vector3((row-1)*.64,.045,0))
++   for j in 5:
++    z.piece(z.cylinder(.041,.18,.22,6),moss,garden+Vector3((row-1)*.64,.12,(j-2)*.47))
++  for j in 5:
++   z.plate(Vector3(.11,.77+(j%2)*.11,.11),log,garden+Vector3((j-2)*.55,.40,-1.62)).rotation.z=side*.05
++  z.plate(Vector3(2.36,.071,.095),log,garden+Vector3(0,.51,-1.62))
++ var anchor:=Vector3(0,0,-11.8)
++ match style:
++  "costa":
++   # Boat racks and a timber landing, not a European castle or plaza.
++   for i in 15:
++    z.plate(Vector3(3.24,.15,.29),log if i%4==0 else flax,anchor+Vector3(0,.14,(i-7)*.31))
++   for side in [-1.,1.]:
++    for j in 4:
++     z.piece(z.cylinder(.087,.12,1.14,7),log,anchor+Vector3(side*1.48,.55,(j-1.5)*1.25))
++    z.plate(Vector3(.08,.13,4.36),log,anchor+Vector3(side*1.48,.92,0))
++    var hull=z.piece(z.cylinder(.31,.47,2.86,9),dark,anchor+Vector3(side*2.1,.23,.31))
++    hull.rotation.x=PI*.5
++    hull.scale.x=.71
++  "oasis":
++   for j in 12:
++    var p:=anchor+Vector3((j-5.5)*.63,.019,.34*sin(j*.48))
++    z.plate(Vector3(.65,.065,.70),water,p)
++    for side in [-1.,1.]:
++     z.plate(Vector3(.57,.19,.25),pebble,p+Vector3(0,.072,side*.48))
++   for side in [-1.,1.]:
++    var p:=anchor+Vector3(side*2.58,0,1.37)
++    z.piece(z.cylinder(.32,.27,.62,10),clay,p+Vector3.UP*.28)
++    z.piece(z.cylinder(.15,.21,.21,10),dark,p+Vector3.UP*.65)
++  "viento":
++   for side in [-1.,1.]:
++    for j in 7:
++     var angle:float=side*j*.22
++     var p:=anchor+Vector3(sin(angle)*3.0,.55,1.5-cos(angle)*1.9)
++     z.plate(Vector3(.63,1.18,.09),flax if j%3 else clay,p).rotation.y=angle
++   for j in 4:
++    z.plate(Vector3(.12,1.83,.10),log,anchor+Vector3((j-1.5)*1.28,.88,-.12)).rotation.z=sin(2.*j)*.14
++  "bastion":
++   for side in [-1.,1.]:
++    for j in 9:
++     var h:=1.3+.105*(j%4)
++     z.piece(z.cylinder(.075,.122,h,7),log,anchor+Vector3(side*(1.42+j*.25),h*.48,-.10*j))
++    z.plate(Vector3(.95,.18,2.37),flax,anchor+Vector3(side*1.05,1.84,0)).rotation.z=side*.075
++    for j in 4:z.plate(Vector3(.22,.19,.43),log,anchor+Vector3(side*.82,j*.21+.09,1.45-j*.28))
++  _:
++   for j in 9:
++    var a:=float(j)*TAU/9.
++    z.piece(z.cylinder(.19,.29,.36,7),pebble,anchor+Vector3(cos(a)*.83,.16,sin(a)*.83))
++   z.piece(z.cylinder(.19,.43,.44,7),dark,anchor+Vector3.UP*.19)
++   z.piece(z.cylinder(0.,.24,.35,7),hot,anchor+Vector3.UP*.45)
++ for j in 8:
++  var a:=float(j)*TAU/8.
++  var q:=center+Vector3(cos(a)*.71,.115,sin(a)*.71)
++  z.piece(z.cylinder(.16,.23,.27,7),pebble,q)
++ z.piece(z.cylinder(.20,.53,.29,9),dark,center+Vector3.UP*.17)
++ z.piece(z.cylinder(.05,.31,.32,7),hot,center+Vector3.UP*.38)
++ z.blocks.append([center,.79])
++ z.set_meta("landmark_title",SITES[key].landmark)
++ z.set_meta("landmark_at",anchor+Vector3.UP*1.85)
+--- a/IdentidadOrigen.gd
++++ b/IdentidadOrigen.gd
+@@ -1,6 +1,6 @@
+ extends RefCounted
+ # Fictional adaptations: only architecture, material and ordinary craft.
+-const STYLES={"america/chono":"costa","america/mapuche":"bosque","frontier/mapuche":"bastion","frontier/atacameno":"oasis","frontier/selknam":"viento"}
++const STYLES={"america/chono":"costa","america/mapuche":"bosque","america/hain":"viento","america/salar":"oasis","frontier/elal":"bastion","frontier/cacu":"bastion","frontier/mapuche":"bastion","frontier/atacameno":"oasis","frontier/selknam":"viento"}
+ const PALETTES={
+  "costa":["a29170","785c42","44382e","c9aa78"],
+  "bosque":["8e7452","8f7539","5a4530","a08b69"],
