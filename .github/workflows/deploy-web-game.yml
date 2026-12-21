@@ -10,6 +10,8 @@ on:
       - 'tools/newen_3d_preview.py'
       - 'tools/newen_web_brand.py'
       - 'tools/newen_current_web.py'
+      - 'tools/newen_web_391.py'
+      - 'paquetes/web-391/**'
       - 'tools/newen_web_386.py'
       - 'paquetes/web-386/**'
       - 'tools/resolve_web_release.py'
@@ -702,6 +704,8 @@ jobs:
         run: python tools/newen_web_389.py _site
       - name: Instalar Newen Web .390 con ranura única de espalda
         run: python tools/newen_web_390.py _site
+      - name: Instalar Newen Web .391 con el Lobo del Eclipse renovado
+        run: python tools/newen_web_391.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
