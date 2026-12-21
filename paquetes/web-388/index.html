@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es" data-newen-web-build="388">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Newen Survival 3D</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #242424;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<script>window.NewenSaveMirror={read(key){try{return window.localStorage.getItem(key)||"";}catch(_){return "";}},write(key,value){try{window.localStorage.setItem(key,value);return window.localStorage.getItem(key)===value;}catch(_){return false;}}};</script>
+	<link rel="stylesheet" href="newen-web-update-r1.css">
+</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<aside id="newen-release" aria-label="Versión del juego">
+  <span id="newen-build"></span>
+  <button id="newen-release-check" type="button" onclick="document.getElementById('newen-release-details').open=true">Revisar</button>
+  <details id="newen-release-details"><summary>Versión web</summary>
+    <div id="newen-release-popup">
+      <p id="newen-release-status" role="status" aria-live="polite">Aún sin comprobar.</p>
+      <p><a href="../cine/index.html" target="_blank" rel="noopener">Ver cinemáticas de Newen (nueva pestaña)</a></p>
+      <a id="newen-release-open" target="_blank" rel="noopener" hidden>Ver actualización</a>
+    </div>
+  </details>
+  <a href="https://zulguin.github.io/newenaraucania/" target="_blank" rel="noopener">Sitio oficial</a>
+</aside>
+<div id="newen-release-gate" hidden>
+  <section aria-labelledby="newen-release-title">
+    <h1 id="newen-release-title">Actualizar Newen</h1>
+    <p id="newen-release-gate-text"></p>
+    <button id="newen-release-start" type="button" hidden>Abrir juego</button>
+    <a id="newen-release-retry" hidden>Reintentar</a>
+    <a href="https://zulguin.github.io/newenaraucania/">Sitio oficial</a>
+  </section>
+</div>
+<script src="newen-web-update-r1.js"></script>
+<script src="builds/web-000386/index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"builds/web-000386/index","experimentalVK":true,"fileSizes":{"builds/web-000386/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+window.NewenWebLaunch(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		const pack = 'builds/web-000388/index.pck';
+		const boot388 = async () => {
+			if (typeof DecompressionStream !== 'function' || !crypto.subtle)
+				throw new Error('Esta versión de Newen necesita un navegador actualizado.');
+			async function openBundle(url) {
+				const r = await fetch(url);
+				if (!r.ok || !r.body) throw new Error('No se pudo cargar una parte del juego.');
+				return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+			}
+			const [, prior, patch] = await Promise.all([
+				engine.init(GODOT_CONFIG.executable),
+				openBundle('builds/web-000387/index.pck.gz'),
+				openBundle('builds/web-000388/web388.blocks.gz')
+			]);
+			const inBytes = new Uint8Array(prior);
+			const data = new Uint8Array(patch);
+			const header = new DataView(patch);
+			if (inBytes.byteLength !== 66176652 || data.length < 12 ||
+				String.fromCharCode(...data.subarray(0,4)) !== 'N388' ||
+				header.getUint32(4,true) !== 66197004)
+				throw new Error('No se reconoció el paquete de esta versión.');
+			const count = header.getUint32(8,true);
+			if (count < 1 || count > 10000) throw new Error('El paquete está incompleto.');
+			const result = new Uint8Array(66197004);
+			let read = 12, offset = 0;
+			for (let i=0; i<count; i++) {
+				if (read+8 > data.byteLength) throw new Error('El paquete está incompleto.');
+				const src = header.getUint32(read,true), n = header.getUint32(read+4,true);
+				read += 8;
+				if (n < 1 || offset+n > result.byteLength) throw new Error('Tamaño de paquete inválido.');
+				if (src === 0xffffffff) {
+					if (read+n > data.byteLength) throw new Error('El paquete está incompleto.');
+					result.set(data.subarray(read,read+n),offset);
+					read += n;
+				} else {
+					if (src+n > inBytes.byteLength) throw new Error('La base del juego no coincide.');
+					result.set(inBytes.subarray(src,src+n),offset);
+				}
+				offset += n;
+			}
+			if (read !== data.byteLength || offset !== result.byteLength)
+				throw new Error('El paquete está incompleto.');
+			const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', result)), b=>b.toString(16).padStart(2,'0')).join('');
+			if (hash !== '6ce0bb504d108ac0d9cf4b114ca7bbe8088f823668a095a2922721a5e52764d7')
+				throw new Error('No se pudo verificar la descarga. Recarga e inténtalo de nuevo.');
+			await engine.preloadFile(result.buffer, pack);
+			await engine.start({ args: ['--main-pack', pack] });
+		};
+		boot388().then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+});
+		</script>
+	</body>
+</html>
+

@@ -696,6 +696,8 @@ jobs:
         run: python tools/newen_web_386.py _site
       - name: Instalar Newen Web .387 con jefes y sonido
         run: python tools/newen_web_387.py _site
+      - name: Instalar los guardados y perfiles de Newen Web .388
+        run: python tools/newen_web_388.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -1,0 +1,12 @@
+{
+  "base_gzip_sha": "f25e0232d9a87c2a3856c9ae5dce7e2004cb2c8485402b725c72f7e84e4ca6f9",
+  "base_sha": "e58e0f3f04d33725ea4276a4910bcce927a212e9e4a594ed616e3a41d52acdb9",
+  "delta_sha": "4589bd724a84ba0ed79b75d84fc63bdfc209309b293207f3fb5700bec60798ad",
+  "new_sha": "6ce0bb504d108ac0d9cf4b114ca7bbe8088f823668a095a2922721a5e52764d7",
+  "prior_html_sha": "da872efb3c667fdc14ff7570afdce7c16231f464af915b413a63c3724a882d8d",
+  "new_html_sha": "4c48b7159d74304e5d5996dbdfd119262bba834593a6b5dcc8908b8397e499d5",
+  "parts": [
+    "web388.blocks.gz.000.b64",
+    "web388.blocks.gz.001.b64"
+  ]
+}
