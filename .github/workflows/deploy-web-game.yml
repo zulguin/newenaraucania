@@ -690,6 +690,8 @@ jobs:
               html = html.replace(old, old + '?v=render2')
           page.write_text(html)
           PY
+      - name: Instalar la beta 3D Web .386 sin tocar las descargas nativas
+        run: python tools/newen_web_386.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
