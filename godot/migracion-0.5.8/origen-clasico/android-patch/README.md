@@ -1,3 +1,0 @@
-# Puente Android optativo
-
-Con `exporter.js` en la carpeta superior, ejecutar `python android-patch/apply.py <proyecto Capacitor clásico> --check` y después sin `--check` en una copia de build. El parche no modifica certificado, identificador, manifest ni licencias; integra el selector de documentos al toque del jugador. Permite cancelar sin escribir y no solicita acceso general a archivos. Se verificó que aplicarlo dos veces no duplica el código; no se ha compilado, instalado ni probado este puente en un teléfono. No distribuir como actualización sin probar sobreinstalación sobre la .378 con su firma original, exportación e importación en la APK 3D.
