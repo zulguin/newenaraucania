@@ -1,20 +1,20 @@
-name: Newen 3D · candidato Android .388 · prueba privada
+name: Newen 3D · candidato Android .389 · prueba privada
 on:
   push:
-    branches: [qa/newen-android-inplace-388]
+    branches: [qa/newen-android-inplace-389]
     paths:
-      - '.github/workflows/newen-388-inplace-owner.yml'
+      - '.github/workflows/newen-389-inplace-owner.yml'
       - 'qa-inplace/**'
       - 'qa-078-383/**'
-      - 'qa-inplace-388/**'
+      - 'qa-inplace-389/**'
 permissions:
   contents: read
 concurrency:
-  group: newen-388-integridad-privada
+  group: newen-389-integridad-privada
   cancel-in-progress: false
 jobs:
   isolated-compile:
-    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen-android-inplace-388'
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa/newen-android-inplace-389'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -25,6 +25,11 @@ jobs:
         with:
           ref: bc5ed274950f836a4ab412f2c09479e4a52d44fd
           path: prior-386
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 29913743c65a6ba0cb710ccb9b3afc0875bfbc6e
+          path: prior-388
           persist-credentials: false
       - run: cp -a prior-386/qa-inplace prior-386/qa-078-383 prior-386/qa-inplace-385 prior-386/qa-inplace-386 .
       - uses: actions/checkout@v4
@@ -59,20 +64,20 @@ jobs:
           tags={a['tag_name'] for page in rs for a in page if re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+',a.get('tag_name',''))}
           assert 'v317.18.378' in tags
           newest=max((tuple(map(int,t[1:].split('.'))) for t in tags))
-          assert newest<(317,18,388),newest
+          assert newest<(317,18,389),newest
           print('Highest numeric release visible with repository access:', '.'.join(map(str,newest)))
-          print('Requested stage epoch: versionName 317.18.388 / Android versionCode 317018388.')
+          print('Requested stage epoch: versionName 317.18.389 / Android versionCode 317018389.')
           PY
-          if gh api 'repos/zulguin/newenaraucania/git/ref/tags/v317.18.388' > "$RUNNER_TEMP/newen-ref-check" 2>"$RUNNER_TEMP/newen-ref-error"; then
+          if gh api 'repos/zulguin/newenaraucania/git/ref/tags/v317.18.389' > "$RUNNER_TEMP/newen-ref-check" 2>"$RUNNER_TEMP/newen-ref-error"; then
             echo 'A tag conflict exists. Stop.'; exit 1
           fi
           grep -q 'HTTP 404' "$RUNNER_TEMP/newen-ref-error"
           printf '%s\n' 'No matching GitHub release or tag; no write performed.' | tee -a report/COLLISION-CHECK.txt
           cat > report/CANONICAL-PLAN.txt <<'PLAN'
           NOT PUBLISHED. This file documents a planned canonical mapping only.
-          Checked tag: v317.18.388
-          Canonical eventual asset: Newen-Araucania-317.18.388-beta-debug.apk
-          Canonical eventual URL: https://github.com/zulguin/newenaraucania/releases/download/v317.18.388/Newen-Araucania-317.18.388-beta-debug.apk
+          Checked tag: v317.18.389
+          Canonical eventual asset: Newen-Araucania-317.18.389-beta-debug.apk
+          Canonical eventual URL: https://github.com/zulguin/newenaraucania/releases/download/v317.18.389/Newen-Araucania-317.18.389-beta-debug.apk
           Separate required gates: physical Android result, final verified consent, same signer/preservation, update notice proof, higher-epoch recovery.
           PLAN
       - name: Reconstruct immutable native shell plus exact Godot source
@@ -134,30 +139,34 @@ jobs:
           curl -fsSL --retry 3 https://zulguin.github.io/newenaraucania/prueba-3d/jugar/builds/web-000387/index.pck.gz -o downloads/web-base.pck.gz
           gzip -dc downloads/web-base.pck.gz > downloads/web-base.pck
           printf '%s  %s\n' e58e0f3f04d33725ea4276a4910bcce927a212e9e4a594ed616e3a41d52acdb9 downloads/web-base.pck ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0 project/web/index.wasm | sha256sum -c
-          cp qa-inplace-388/web388.zst downloads/web388.zst
+          cp prior-388/qa-inplace-388/web388.zst downloads/web388.zst
           printf '%s  %s\n' b21be8460c2e0a94200f9dbc0583550d97d1fe31b09ae2a88901fad96abbb50c downloads/web388.zst | sha256sum -c
           zstd -q -d --memory=256MB --patch-from=downloads/web-base.pck downloads/web388.zst -o downloads/web388.pck
           printf '%s  %s\n' 6ce0bb504d108ac0d9cf4b114ca7bbe8088f823668a095a2922721a5e52764d7 downloads/web388.pck | sha256sum -c
+          cat qa-inplace-389/web389.zst.000 qa-inplace-389/web389.zst.001 > downloads/web389.zst
+          printf '%s  %s\n' 5f3599bc4e0d12ba6ff67c215a9cef0d70958322ffbcc60ec87379fdd6975b69 downloads/web389.zst | sha256sum -c
+          zstd -q -d --memory=256MB --patch-from=downloads/web388.pck downloads/web389.zst -o downloads/web389.pck
+          printf '%s  %s\n' fa8bba10d25090cea4a3db56f2da233da85a6554c19ff949fa62320714b6297a downloads/web389.pck | sha256sum -c
           python3 - <<'PY'
           from pathlib import Path
           import re
           page=Path('project/web/index.html')
           pck=Path('project/web/index.pck')
-          new=Path('downloads/web388.pck')
-          assert new.stat().st_size==66197004
+          new=Path('downloads/web389.pck')
+          assert new.stat().st_size==66227332
           old=pck.stat().st_size
           text,n=re.subn(r'("index\.pck"\s*:\s*)'+str(old)+r'\b',lambda m:m[1]+str(new.stat().st_size),page.read_text())
           assert n==1, n
           page.write_text(text)
           new.replace(pck)
           PY
-          python3 notice-feature/qa-notice-production/stage_notice.py stage project --production-opt-in --version-name 317.18.388 --version-code 317018388
+          python3 notice-feature/qa-notice-production/stage_notice.py stage project --production-opt-in --version-name 317.18.389 --version-code 317018389
           python3 qa-inplace/brand_066.py game project
           ( cd project
             npm install --no-audit --no-fund
             test -d android || npx cap add android
             npx cap sync android
-            python3 ../verified-canvas-native/tools/prepare_v317.py --android v317.18.388
+            python3 ../verified-canvas-native/tools/prepare_v317.py --android v317.18.389
           )
       - name: Restore existing verified Android signer without exposing it
         env:
@@ -189,14 +198,14 @@ jobs:
           p=source.read_text()
           old="    assert 'assets/public/nuevo-aviso-android.js' not in w.namelist()"
           assert p.count(old)==1 and p.count("317018380")==2 and p.count("317.18.380")==1
-          p=p.replace(old,old.replace("not in","in")).replace("317018380","317018388").replace("317.18.380","317.18.388").replace("no updater.", "pinned opt-in official updater.")
+          p=p.replace(old,old.replace("not in","in")).replace("317018380","317018389").replace("317.18.380","317.18.389").replace("no updater.", "pinned opt-in official updater.")
           Path('verify-production.py').write_text(p)
           PY
           python3 verify-production.py downloads/Newen-Araucania-317.18.378-beta-debug.apk candidate-DO-NOT-DISTRIBUTE.apk project/web | tee report/VERIFICACION.txt
-          unzip -p candidate-DO-NOT-DISTRIBUTE.apk assets/public/index.pck | sha256sum | grep -Fx '6ce0bb504d108ac0d9cf4b114ca7bbe8088f823668a095a2922721a5e52764d7  -' | tee -a report/VERIFICACION.txt
+          unzip -p candidate-DO-NOT-DISTRIBUTE.apk assets/public/index.pck | sha256sum | grep -Fx 'fa8bba10d25090cea4a3db56f2da233da85a6554c19ff949fa62320714b6297a  -' | tee -a report/VERIFICACION.txt
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
           test -x "$aapt"
-          python3 notice-feature/qa-notice-production/stage_notice.py verify candidate-DO-NOT-DISTRIBUTE.apk --aapt "$aapt" --version-name 317.18.388 --version-code 317018388 | tee -a report/VERIFICACION.txt
+          python3 notice-feature/qa-notice-production/stage_notice.py verify candidate-DO-NOT-DISTRIBUTE.apk --aapt "$aapt" --version-name 317.18.389 --version-code 317018389 | tee -a report/VERIFICACION.txt
       - name: Clean signer file immediately after compile
         if: always()
         run: rm -f "$HOME/.android/debug.keystore"
@@ -208,7 +217,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Newen-388-Evidence-Only-No-APK
+          name: Newen-389-Evidence-Only-No-APK
           path: |
             report/VERIFICACION.txt
             report/CANONICAL-PLAN.txt
@@ -226,9 +235,9 @@ jobs:
             report/DIAG.jsonl
           if-no-files-found: ignore
           retention-days: 3
-      - name: Encrypt verified .388 for the owner only and discard plaintext
+      - name: Encrypt verified .389 for the owner only and discard plaintext
         env:
-          AGE_RECIPIENT: age1qnqrkt84xsgtv4ah4h4x7fp3d6x02rgjkqvr7y5zhf3furuyr97sxzjcl0
+          AGE_RECIPIENT: age1pwj9sapg8gt66vvlk02x5fkt3rrdc8j0x03quzm0w7g8h3gd0d6sx2q0le
         run: |
           set -euo pipefail
           umask 077
@@ -244,18 +253,18 @@ jobs:
           printf '%s  %s\n' a87ab5ba69a99bc6d8c95935ae467fa877daef50d11d9dabe0520ae01411f85c "$work/age.deb" | sha256sum -c
           dpkg-deb -x "$work/age.deb" "$work/pinned"
           install -d -m 700 encrypted
-          "$work/pinned/usr/bin/age" -r "$AGE_RECIPIENT" -o encrypted/newen-388-owner-test.age candidate-DO-NOT-DISTRIBUTE.apk
-          test "$(head -n1 encrypted/newen-388-owner-test.age)" = 'age-encryption.org/v1'
-          sha256sum encrypted/newen-388-owner-test.age
+          "$work/pinned/usr/bin/age" -r "$AGE_RECIPIENT" -o encrypted/newen-389-owner-test.age candidate-DO-NOT-DISTRIBUTE.apk
+          test "$(head -n1 encrypted/newen-389-owner-test.age)" = 'age-encryption.org/v1'
+          sha256sum encrypted/newen-389-owner-test.age
           grep -F 'Verified QA APK:' report/VERIFICACION.txt > encrypted/manifest.txt
           rm -f candidate-DO-NOT-DISTRIBUTE.apk project/android/app/build/outputs/apk/debug/app-debug.apk
           test ! -e candidate-DO-NOT-DISTRIBUTE.apk
           test ! -e project/android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Newen-388-Owner-Ciphertext-Only-24h
+          name: Newen-389-Owner-Ciphertext-Only-24h
           path: |
-            encrypted/newen-388-owner-test.age
+            encrypted/newen-389-owner-test.age
             encrypted/manifest.txt
           if-no-files-found: error
           compression-level: 0
