@@ -48,5 +48,19 @@ for p in (site/'index.html', preview/'index.html'):
     p.write_text(s)
 old['build']=386
 (preview/'web-version.json').write_text(json.dumps(old))
-assert sum(p.stat().st_size for p in site.rglob('*') if p.is_file()) < 1_000_000_000
+# Retire only the unused, unversioned 0.6.6 runtime from the staging tree.
+# Current and .078 players both load immutable versioned URLs, never these.
+obsolete = game / 'index.pck'
+if obsolete.is_file():
+    assert sha(obsolete) == '5b69d6d43ab0284dd9578c33063b36e7e7f5a8aedbe4be42ba13d5885ef4c936'
+    obsolete.unlink()
+    for name in ('index.wasm', 'index.js', 'index.audio.position.worklet.js', 'index.audio.worklet.js'):
+        copy = game / name
+        if copy.is_file():
+            assert sha(copy) == sha(prev / name)
+            copy.unlink()
+assert (prev/'index.pck').is_file() and (prev/'index.wasm').is_file()
+total = sum(p.stat().st_size for p in site.rglob('*') if p.is_file())
+print('Newen web payload after removing unused runtime:', total, 'bytes')
+assert total < 1_000_000_000, total
 print('NEWEN_WEB_386_VERIFIED: tested shell, exact pack, safe same-origin updates; Android and Windows untouched.')
