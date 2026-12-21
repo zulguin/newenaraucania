@@ -1,0 +1,12 @@
+{
+  "base_sha": "92f724e09c73fdb01700cff2fe4c06976098bb12b835dbd2a5fe4dc1a3c7e2a0",
+  "engine_sha": "ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0",
+  "new_sha": "e58e0f3f04d33725ea4276a4910bcce927a212e9e4a594ed616e3a41d52acdb9",
+  "new_size": 66176652,
+  "delta_sha": "38d2119e7b5b46bbc67d0c428064587a5c06679850dd4dff4b467cbb8c4a8e10",
+  "new_html": "da872efb3c667fdc14ff7570afdce7c16231f464af915b413a63c3724a882d8d",
+  "pieces": [
+    "web387.zst.000",
+    "web387.zst.001"
+  ]
+}
