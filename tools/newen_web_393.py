@@ -69,6 +69,26 @@ for p in [site/'index.html',site/'prueba-3d/index.html']:
     p.write_text(text)
 channel.write_text(json.dumps({'schema':1,'channel':'newen-3d-web','state':'ready','build':393}))
 assert (play/'builds/web-000386/index.wasm').stat().st_size==32012415
+# Retire only unreferenced, verified full packs from the generated Pages artifact.
+# Current .393 and open .389--.391 tabs use the shared .387 compressed base
+# and their own small build delta; keep every shared engine and delta intact.
+# The historical build inputs remain in Git and the release archive.
+references = list(site.rglob('*.html')) + list(site.rglob('*.js')) + list(site.rglob('*.json'))
+for build, expected, expected_size in (
+    ('web-000078','4e5c8c90674d5d6ca411be135bf64e8a3d52aacdb3d845ab50300f217f549b6b',49433160),
+    ('web-000386','92f724e09c73fdb01700cff2fe4c06976098bb12b835dbd2a5fe4dc1a3c7e2a0',65945548),
+):
+    obsolete = play/'builds'/build/'index.pck'
+    needle = (build+'/index.pck').encode()
+    referenced = [p for p in references if needle in p.read_bytes()]
+    if referenced:
+        print('Keep historically referenced pack',obsolete,referenced)
+        continue
+    if obsolete.is_file():
+        assert obsolete.stat().st_size==expected_size and sha(obsolete.read_bytes())==expected
+        obsolete.unlink()
+        print('RETIRED_DUPLICATE_FULL_PACK', build, expected_size)
+assert base_file.is_file() and (play/'builds/web-000391/web391.blocks.gz').is_file()
 total=sum(p.stat().st_size for p in site.rglob('*') if p.is_file())
 assert total<1_000_000_000,total
 print('NEWEN_WEB_393_VERIFIED; source SHA:',sha(target),'published bytes:',total)
