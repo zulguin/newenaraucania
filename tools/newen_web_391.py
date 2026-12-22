@@ -67,3 +67,21 @@ total = sum(p.stat().st_size for p in site.rglob('*') if p.is_file())
 assert total < 1_000_000_000, total
 print('NEWEN_WEB_391_VERIFIED: exact pack, prior .390 assets intact, unchanged URLs:', total, 'bytes')
 
+
+# Android 3D .391: publicly released with bit-identical APK to the
+# owner-tested upgrade (SHA256 ac525db94d30446bf78102f5065f1c52d0d44d75c854d43fb209e7fa680a86ad).
+# Preserve the browser save origin and the Windows destination.
+old_apk = 'https://github.com/zulguin/newenaraucania/releases/download/newen-3d-0.6.3-android-qa/Newen_3D_0.6.3_QA_ARM64_NO_ACTUALIZABLE.apk'
+new_apk = 'https://github.com/zulguin/newenaraucania/releases/download/v317.18.391/Newen-Araucania-317.18.391-beta-debug.apk'
+for p in (site/'index.html', site/'prueba-3d/index.html'):
+    before = p.read_text()
+    if old_apk not in before:
+        continue
+    after = before.replace(old_apk, new_apk).replace('Descargar APK Android · 76 MB', 'Descargar APK Android .391 · 67 MB')
+    after = after.replace('La versión ofrecida es Newen 3D 0.6.3, todavía en beta. La APK Android de prueba se instala aparte y no borra tus partidas clásicas.', 'Newen Survival 3D .391 está en beta pública. La APK actualiza la versión anterior con la firma original; guarda una copia de tu partida y no desinstales.')
+    after = after.replace('Android: la APK de prueba es para equipos ARM64 y no se actualizará sola.', 'Android: comprueba nuevas versiones en Pausa → Buscar actualizaciones. Instala encima de la versión anterior.')
+    after = after.replace('La APK es de prueba, para Android ARM64. Se instala aparte; no borres la app anterior si conservas una partida.', 'APK .391: instala encima de la versión anterior sin desinstalar. El propietario confirmó que conservó su personaje al actualizar.')
+    after = after.replace('o instalar la APK de prueba en Android','o instalar la APK pública .391 en Android')
+    assert old_apk not in after and new_apk in after
+    p.write_text(after)
+    print('NEWEN_ANDROID_391_DOWNLOAD_LINK', p)
