@@ -221,6 +221,15 @@ jobs:
           PY
           python3 verify-production.py downloads/Newen-Araucania-317.18.378-beta-debug.apk candidate-DO-NOT-DISTRIBUTE.apk project/web | tee report/VERIFICACION.txt
           sed "s/317018378','317.18.378/317018391','317.18.391/g" verify-production.py > verify-over391.py
+          python3 - <<'CAP'
+          from pathlib import Path
+          p=Path('verify-over391.py')
+          t=p.read_text()
+          # .393 adds 9,737,887 bytes of actual unique resources and 177,252 bytes of changed files.
+          # Raising this measured delta allowance to 10 MiB preserves the 2 GB absolute ceiling.
+          assert t.count('old.stat().st_size+5*1024*1024')==1
+          p.write_text(t.replace('old.stat().st_size+5*1024*1024','old.stat().st_size+10*1024*1024'))
+          CAP
           python3 verify-over391.py downloads/Newen-Araucania-317.18.391-beta-debug.apk candidate-DO-NOT-DISTRIBUTE.apk project/web | tee report/VERIFICACION-391.txt
           unzip -p candidate-DO-NOT-DISTRIBUTE.apk assets/public/index.pck | sha256sum | grep -Fx '8aded01c4a2e8f09b6e6d661ffa938a3ad4a30777c9ac1689f1e6c8109fac2da  -' | tee -a report/VERIFICACION.txt
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
@@ -320,17 +329,48 @@ jobs:
           install -d -m 700 encrypted
           "$work/pinned/usr/bin/age" -r "$AGE_RECIPIENT" -o encrypted/newen-393-owner-test.age candidate-DO-NOT-DISTRIBUTE.apk
           test "$(head -n1 encrypted/newen-393-owner-test.age)" = 'age-encryption.org/v1'
-          sha256sum encrypted/newen-393-owner-test.age
+          sha256sum encrypted/newen-393-owner-test.age > encrypted/CIPHERTEXT-SHA256.txt
           grep -F 'Verified QA APK:' report/VERIFICACION.txt > encrypted/manifest.txt
+          split -b 20M -d -a 2 encrypted/newen-393-owner-test.age encrypted/newen-393-owner-test.age.part-
+          test "$(find encrypted -maxdepth 1 -name 'newen-393-owner-test.age.part-*' | wc -l)" -eq 4
+          cat encrypted/newen-393-owner-test.age.part-* | sha256sum | cut -d' ' -f1 | grep -Fx "$(cut -d' ' -f1 encrypted/CIPHERTEXT-SHA256.txt)"
+          sha256sum encrypted/newen-393-owner-test.age.part-* > encrypted/PARTS-SHA256.txt
+          rm -f encrypted/newen-393-owner-test.age
           rm -f candidate-DO-NOT-DISTRIBUTE.apk project/android/app/build/outputs/apk/debug/app-debug.apk
           test ! -e candidate-DO-NOT-DISTRIBUTE.apk
           test ! -e project/android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Newen-393-Owner-Ciphertext-Only-24h
+          name: Newen-393-Owner-Ciphertext-Part-00-24h
           path: |
-            encrypted/newen-393-owner-test.age
+            encrypted/newen-393-owner-test.age.part-00
             encrypted/manifest.txt
+            encrypted/CIPHERTEXT-SHA256.txt
+            encrypted/PARTS-SHA256.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Newen-393-Owner-Ciphertext-Part-01-24h
+          path: |
+            encrypted/newen-393-owner-test.age.part-01
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Newen-393-Owner-Ciphertext-Part-02-24h
+          path: |
+            encrypted/newen-393-owner-test.age.part-02
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Newen-393-Owner-Ciphertext-Part-03-24h
+          path: |
+            encrypted/newen-393-owner-test.age.part-03
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
