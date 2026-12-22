@@ -1,0 +1,16 @@
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+def routeCentral = { repos ->
+    repos.withType(MavenArtifactRepository).all { repo ->
+        if (repo.url?.host in ['repo.maven.apache.org','repo1.maven.org']) {
+            repo.setUrl('https://maven-central.storage-download.googleapis.com/maven2/')
+        }
+    }
+}
+gradle.beforeSettings { settings ->
+    routeCentral(settings.pluginManagement.repositories)
+    routeCentral(settings.dependencyResolutionManagement.repositories)
+}
+gradle.beforeProject { p ->
+    routeCentral(p.buildscript.repositories)
+    routeCentral(p.repositories)
+}

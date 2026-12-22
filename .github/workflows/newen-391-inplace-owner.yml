@@ -174,10 +174,10 @@ jobs:
           (
             cd project/android
             chmod +x gradlew
-            if ! ./gradlew assembleDebug --no-daemon > ../../report/gradle.log 2>&1; then
+            if ! ./gradlew --init-script ../../qa-inplace-391/central-mirror.gradle assembleDebug --no-daemon > ../../report/gradle.log 2>&1; then
               grep -q '429.*Too Many Requests' ../../report/gradle.log || exit 1
               sleep 15
-              ./gradlew assembleDebug --no-daemon > ../../report/gradle.log 2>&1
+              ./gradlew --init-script ../../qa-inplace-391/central-mirror.gradle assembleDebug --no-daemon > ../../report/gradle.log 2>&1
             fi
           ) || { tail -n 65 report/gradle.log; exit 1; }
           cp project/android/app/build/outputs/apk/debug/app-debug.apk candidate-DO-NOT-DISTRIBUTE.apk
