@@ -1,7 +1,7 @@
 """Promote the owner-approved game pack on the existing Web channel.
 Usage: python tools/newen_web_393.py _site /tmp/verified-newen393.pck
 The PCK is reconstructed upstream from the same immutable data used for Android.
-No Android or Windows URLs change. Previous compressed blocks remain reachable
+Android now links to the physically verified .393; Windows URL unchanged. Previous compressed blocks remain reachable
 for tabs still loading an older Web shell; the new shell downloads one base/patch
 and starts exactly one new PCK.
 """
@@ -64,8 +64,18 @@ for p in [site/'index.html',site/'prueba-3d/index.html']:
     before=p.read_text()
     text=before.replace('Beta 3D .391:</strong> Nuevo modelo del Lobo del Eclipse con gruñido en Glaciares Antiguos. Conserva tus partidas.','Beta web 3D .393:</strong> Caminos conectados, nuevos paisajes, poderes, cinemáticas de los guardianes y guardado compatible. Conserva tus partidas.')
     text=text.replace('Beta 3D Web .391','Beta 3D Web .393').replace('Beta de navegador Web .391.','Beta de navegador Web .393.')
-    # Android and Windows links are deliberately left bit-for-bit unchanged.
-    assert 'https://github.com/zulguin/newenaraucania/releases/download/v317.18.391/Newen-Araucania-317.18.391-beta-debug.apk' in text
+    # Android .393 is the exact signed APK already tested by the owner on his Android.
+    # Keep the Windows link and Web pack/channel unchanged.
+    old_apk='https://github.com/zulguin/newenaraucania/releases/download/v317.18.391/Newen-Araucania-317.18.391-beta-debug.apk'
+    new_apk='https://github.com/zulguin/newenaraucania/releases/download/v317.18.393/Newen-Araucania-317.18.393-beta-debug.apk'
+    assert old_apk in text
+    text=text.replace(old_apk,new_apk).replace('Descargar APK Android .391 · 67 MB','Descargar APK Android .393 · 75,5 MB')
+    text=text.replace('Newen Survival 3D .391 está en beta pública.','Newen Survival 3D .393 está en beta pública.')
+    text=text.replace('o instalar la APK pública .391 en Android','o instalar la APK pública .393 en Android')
+    text=text.replace('APK .391: instala encima','APK .393: instala encima')
+    text=text.replace('Android: comprueba nuevas versiones en Pausa → Buscar actualizaciones.','Android: comprueba nuevas versiones en el menú de inicio o en Pausa → Buscar actualizaciones.')
+    text=text.replace('En celular, gira a horizontal.','En celular, puedes jugar en vertical u horizontal.')
+    assert old_apk not in text and new_apk in text and 'Descargar APK Android .393 · 75,5 MB' in text
     p.write_text(text)
 channel.write_text(json.dumps({'schema':1,'channel':'newen-3d-web','state':'ready','build':393}))
 assert (play/'builds/web-000386/index.wasm').stat().st_size==32012415
