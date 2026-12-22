@@ -11,6 +11,9 @@ on:
       - 'tools/newen_web_brand.py'
       - 'tools/newen_current_web.py'
       - 'tools/newen_web_391.py'
+      - 'tools/newen_web_393.py'
+      - 'tools/newen_web_393_source.py'
+      - 'paquetes/web-393/**'
       - 'paquetes/web-391/**'
       - 'tools/newen_web_386.py'
       - 'paquetes/web-386/**'
@@ -706,6 +709,11 @@ jobs:
         run: python tools/newen_web_390.py _site
       - name: Instalar Newen Web .391 con el Lobo del Eclipse renovado
         run: python tools/newen_web_391.py _site
+      - name: Instalar Newen Web .393 con partida compatible
+        run: |
+          set -euo pipefail
+          python tools/newen_web_393_source.py _site "$RUNNER_TEMP/newen-393-source/web393.pck"
+          python tools/newen_web_393.py _site "$RUNNER_TEMP/newen-393-source/web393.pck"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
