@@ -13,6 +13,7 @@ on:
       - 'tools/newen_web_391.py'
       - 'tools/newen_web_393.py'
       - 'tools/newen_web_394.py'
+      - 'tools/newen_web_395.py'
       - 'tools/newen_web_393_source.py'
       - 'paquetes/web-393/**'
       - 'paquetes/web-391/**'
@@ -717,6 +718,8 @@ jobs:
           python tools/newen_web_393.py _site "$RUNNER_TEMP/newen-393-source/web393.pck"
       - name: Instalar Newen Web .394 con partidas verificadas
         run: python tools/newen_web_394.py _site "$RUNNER_TEMP/newen-393-source/web393.pck"
+      - name: Instalar Newen Web .395 con partidas verificadas en ambos bandos
+        run: python tools/newen_web_395.py _site "$RUNNER_TEMP/newen-393-source/web394.pck"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
