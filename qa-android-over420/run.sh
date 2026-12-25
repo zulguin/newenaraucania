@@ -3,8 +3,9 @@ set -euo pipefail
 test -e /dev/kvm
 sudo chmod a+rw /dev/kvm
 sdk="$ANDROID_HOME"; em="$sdk/emulator/emulator"
+sdkmanager "emulator" "system-images;android-34;google_apis;x86_64"
+test -x "$em"
 "$em" -accel-check
-sdkmanager 'system-images;android-34;google_apis;x86_64'
 echo no | avdmanager create avd -n newen420QA -k 'system-images;android-34;google_apis;x86_64' --force
 "$em" -avd newen420QA -accel on -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 3072 -cores 2 -feature -Vulkan > report/emulator.log 2>&1 &
 pid=$!
