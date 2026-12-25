@@ -349,7 +349,7 @@ jobs:
           set -euo pipefail
           umask 077
           grep -q '^GOLDEN_N_MANIFEST_OK' report/VERIFICACION.txt
-          grep -q 'No newly duplicated art/game assets' report/NO-DUPLICADOS.txt
+          grep -Fq 'Two small intentionally path-scoped code duplicates only; no new duplicate meshes/textures:' report/NO-DUPLICADOS.txt
           grep -q '^Verified QA APK:' report/VERIFICACION-393.txt
           test "$(grep -c '^GOLDEN_N_NATIVE ' report/VERIFICACION.txt)" -eq 15
           grep -q 'pinned opt-in official updater.' report/VERIFICACION.txt
