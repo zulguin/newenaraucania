@@ -39,3 +39,6 @@ El propietario debe poder ver qué cambió realmente en el juego o en los modelo
 - Godot 4 es el motor gráfico de Newen Survival. Mantener el estilo 3D semirrealista aprobado en la revisión privada .463 como estándar para trasladar progresivamente todo el catálogo de monturas, personajes adultos, objetos y entornos: anatomía detallada, PBR, armaduras integradas y efectos elementales, con identidad propia.
 - Conservar y adaptar las animaciones, personalización, equipamiento modular y colocación del jinete. Verificar cada resultado dentro de Godot; no confundir un modelo estático de selección con un modelo jugable. Conservar los modelos previamente aprobados (incluida Victoria).
 - Priorizar fluidez en Android y web, optimizar LOD, texturas, materiales y draw calls, y medir en dispositivos reales. No cambiar de motor ni degradar la dirección visual sin aprobación del propietario. No publicar sin verificar actualización compatible, guardado y canal oficial.
+
+## 8. Bitácora de continuidad (26 de diciembre de 2026)
+- Leer y mantener [docs/BITACORA_3D.md](docs/BITACORA_3D.md) al comenzar una iteración y después de cada cambio aprobado o prueba relevante. Registrar versión, estado real, decisiones del propietario y pendientes; evitar duplicado de paquetes pesados y conservar la candidata anterior, los activos aprobados y los guardados.
