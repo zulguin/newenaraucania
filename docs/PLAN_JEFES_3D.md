@@ -64,7 +64,7 @@ Corte: 27/12/2026, candidata privada .587; catálogo runtime inspeccionado en Go
 
 ## Pendientes (83)
 
-Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Tanda 3 integrada .585 (Cuero del Pantano, Pihuychén, Anchimayén, Centinela de Astros y Cira); aprobada por Erik el 27/12 a las 18:54 Chile. Kraken .586 no aprobado: reemplazado por malla nueva Grab3D CC0 en .587, con rig y pruebas; pendiente aprobación de Erik. Conservar mecánicas y todos los demás modelos aprobados. Continuar con tanda 4 y siguientes por región. No cuenta como calendario ni como aprobación.
+Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Tanda 3 integrada .585 (Cuero del Pantano, Pihuychén, Anchimayén, Centinela de Astros y Cira); aprobada por Erik el 27/12 a las 18:54 Chile. Kraken .586 no aprobado: reemplazado por malla nueva Grab3D CC0 en .587, con rig y pruebas; aprobado por Erik el 27/12 a las 19:00 Chile. Mantener este modelo. Conservar mecánicas y todos los demás modelos aprobados. Continuar con tanda 4 y siguientes por región. No cuenta como calendario ni como aprobación.
 
 ### Tanda 4
 
