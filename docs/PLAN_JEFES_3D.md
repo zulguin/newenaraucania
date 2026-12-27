@@ -64,7 +64,7 @@ Corte: 27/12/2026, candidata privada .586; catálogo runtime inspeccionado en Go
 
 ## Pendientes (83)
 
-Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Tanda 3 y Kraken integrados en .585 con cinco ataques propios por cada nuevo jefe, relato localizado y pruebas de combate. Kraken revisado en .586 según tres referencias de Erik, sin modificar mecánicas. Pendientes de aprobación visual. Continuar con tanda 4 y siguientes por región. No cuenta como calendario ni como aprobación.
+Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Tanda 3 integrada .585 (Cuero del Pantano, Pihuychén, Anchimayén, Centinela de Astros y Cira); aprobada por Erik el 27/12 a las 18:54 Chile. Kraken .586 no aprobado: Erik pidió reemplazar el modelo completo. Conservar mecánicas y todos los demás modelos aprobados. Continuar con tanda 4 y siguientes por región. No cuenta como calendario ni como aprobación.
 
 ### Tanda 4
 
