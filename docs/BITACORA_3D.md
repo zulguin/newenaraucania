@@ -313,3 +313,5 @@ Erik pidió adaptar el acabado facial de Pincoya y las guardianas al personaliza
 
 ### Paso 92 — .575: ajuste de volumen en petos de Caicai y Tentén (27 dic. 2026)
 Esculpido suave de volumen de torso en geometría original en reposo, máximo desplazamiento de 0.022 m; normales y tangentes ajustadas y armadura regenerada de la misma malla para mantener calce, sin cambiar rig, pesos, rostro, pies descalzos, collider ni habilidades. `GUARDIAN575_FACE_GL_PASS` capturas reales y verificación de ausencia de botas; `GUARDIAN575_FIGHT_PASS` también en manifiesto combinado .574+.575, coincidencia exacta .572 (407/352/395 ticks, daño/recompensas). SHA parche `ef80837434addc356f5e022e238d94acfaa8c15d940cc88004a5080f90cc900b`; manifest integrado `2c053a54f52417606bdec576e1905513a45f7bae776d4c97c10ec6d859a00a83`. Candidato privado; falta prueba Android real, no publicación.
+
+**Aprobación de Erik (27 dic., 17:05 Chile):** aprobados los rostros de las heroínas y el ajuste visual de guardianas presentado en .573–.575. Conservarlos como base de arte; aprobación visual no equivale a autorización de publicación.
