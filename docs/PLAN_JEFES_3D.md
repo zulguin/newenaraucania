@@ -1,0 +1,247 @@
+# Newen — inventario de jefes para la renovación 3D
+
+Corte: 27/12/2026, candidata privada .579; catálogo runtime inspeccionado en Godot 4.8.
+
+- **131 especies/identidades** en 169 ubicaciones del atlas. **32 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **99 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
+- Cada tanda propone hasta 5 tipos. Revisar malla/anatomía, materiales PBR, silueta, animaciones, ataques inspirados en identidad, aviso/esquiva, fase II, recompensas, guardado y variante de ruta. Entregar vídeo real y registrar aprobación o corrección. Mantener .463 y evitar sustitución de modelos ya aprobados.
+- Para nuevos jefes, preparar un relato obligatorio en pantalla antes del combate, registrar origen de la leyenda (o historia original de Newen) y verificar que el combate comience después del texto. Mantener la bitácora como fuente de aprobaciones y pruebas.
+
+## Trabajados (32)
+
+| ID de especie | Nombre representativo | Encuentros en atlas | Primera ruta |
+|---|---|---:|---|
+| `cerdo` | Cerdo Gigante | 1 | `america/best-cerdo` |
+| `mercia` | Elda, Capitana del Estuario | 1 | `europe/best-mercia` |
+| `machi_oscura` | Machí Oscura | 1 | `selva/best-machi_oscura` |
+| `titan` | Titán de Roca | 1 | `subsoil-0/jefe` |
+| `lord` | Señor de la Lava | 2 | `subsoil-1/jefe` |
+| `n319_pig_boss` | Cuchivilu ancestral | 3 | `america/best-n319_pig_boss` |
+| `pirata_capitan` | Capitán Odrán, el Esqueleto de la Bodega | 1 | `pirate-cove/pirate-captain` |
+| `hidra-coronada` | Hidra Coronada | 1 | `europe-fosas/encuentro-hidra-coronada` |
+| `cuero` | El Cuero de Ribera | 1 | `america/best-cuero` |
+| `leshy` | Leshy, Guardián de las Lindes | 1 | `europe/best-leshy` |
+| `cecaelia` | Cecaelia · Señora de los Tentáculos | 3 | `america/best-cecaelia` |
+| `nguru` | Nguruvilu | 1 | `america/best-nguru` |
+| `king` | Rey de Cristal Abisal | 1 | `subsoil-3/jefe` |
+| `vitral` | Demonio del Vitral Roto | 1 | `subsoil-4/jefe` |
+| `forjador` | Forjador Infernal | 1 | `subsoil-5/jefe` |
+| `sombra` | Sombra del Umbral | 2 | `subsoil-5/best-sombra` |
+| `asmodeo` | Asmodeo del Sello | 2 | `subsoil-4/best-asmodeo` |
+| `abismo` | Centinela del Abismo | 2 | `subsoil-4/best-abismo` |
+| `chalo` | Chalo | 1 | `subsoil-0/best-chalo` |
+| `cerb_rider` | Rincón de ceniza | 4 | `subsoil-0/jinete-cerbero-1` |
+| `cadejo` | Cadejo | 1 | `america/best-cadejo` |
+| `chupa` | Chupacabras | 1 | `america/best-chupa` |
+| `trauco` | El Trauco | 1 | `america/best-trauco` |
+| `pincoya` | La Pincoya | 7 | `america/best-pincoya` |
+| `caleu` | Caleuche | 1 | `america/best-caleu` |
+| `elemental` | Elemental del Mar | 3 | `america/best-elemental` |
+| `caicai` | Caicai Vilú | 1 | `maule/boss` |
+| `tenten` | Ten‑Ten Vilú | 1 | `pukara/boss` |
+| `quetz` | Altar de Quetzalcóatl | 1 | `cordillera/quetz` |
+| `mapin` | Mapinguarí | 1 | `selva/best-mapin` |
+| `patasola` | La Patasola | 1 | `selva/best-patasola` |
+| `silbon` | El Silbón | 1 | `selva/best-silbon` |
+
+## Pendientes (99)
+
+Secuencia inicial sugerida: continuar Selva; después seguir por región y reevaluar el orden según el feedback. No cuenta como calendario ni como aprobación.
+
+### Tanda 1
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `llorona` | La Llorona | 1 | `selva/best-llorona` |
+| `carm` | Carmázoz, Heraldo del Ocaso | 1 | `selva/best-carm` |
+| `kong` | Kongamato, Sombra de la Selva | 1 | `selva/best-kong` |
+| `kuyen` | Küyen · Guardiana lunar | 1 | `selva/best-kuyen` |
+| `maite` | Hechicera Maite | 1 | `selva/best-maite` |
+
+### Tanda 2
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `millalobo` | Santuario de la Marea · Millalobo | 1 | `selva/marea` |
+| `jefa_feria` | Guardiana de la Feria | 1 | `selva/feria-original` |
+| `jefa_mercado` | Hechicera del Mercado | 1 | `selva/mercado-original` |
+| `cipactli` | Cipactli, Fauces de la Laguna | 6 | `selva/laguna-1-cipactli` |
+| `brujo-hiedra` | Brujo de la Hiedra · Nv. 22 | 1 | `selva/encuentro-mundo-brujo-hiedra` |
+
+### Tanda 3
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `cuero_pantano` | El Cuero del Pantano | 1 | `selva/cuero-pantano` |
+| `pihuy` | Pihuychén | 1 | `cordillera/best-pihuy` |
+| `anchi` | Anchimayén | 1 | `cordillera/best-anchi` |
+| `centinela-astros` | Centinela de los Astros · Nv. 41 | 1 | `cordillera/encuentro-mundo-centinela-astros` |
+| `circe` | Cira, Herbolaria de la Marea | 1 | `europe/best-circe` |
+
+### Tanda 4
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `principe` | Aldren, Heredero sin Trono | 1 | `europe/best-principe` |
+| `alfredo` | Alfred de las Hogueras | 1 | `europe/best-alfredo` |
+| `eduardo` | Edric, Vigía de los Juramentos | 1 | `europe/best-eduardo` |
+| `scylla` | Escila, Centinela de los Farallones | 1 | `europe/best-scylla` |
+| `nuckelavee` | Nuckelavee, Jinete de la Sal | 1 | `europe/best-nuckelavee` |
+
+### Tanda 5
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `draug` | Draug del Barco Sepultado | 1 | `europe/best-draug` |
+| `caribdis` | Caribdis, Boca de la Marea | 1 | `europe/best-caribdis` |
+| `cuelebre` | Cuélebre, Custodio del Acebo | 1 | `europe/best-cuelebre` |
+| `baba` | Baba Yagá, Guardiana del Claro | 1 | `europe/best-baba` |
+| `tarasca` | Tarasca del Ródano | 1 | `europe/best-tarasca` |
+
+### Tanda 6
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `kelpie` | Kelpie del Molino | 1 | `europe/best-kelpie` |
+| `pastora-niebla` | Pastora de la Niebla · Nv. 16 | 1 | `europe/encuentro-mundo-pastora-niebla` |
+| `jinete-marea` | Jinete de la Marea · Nv. 34 | 1 | `frontier/encuentro-mundo-jinete-marea` |
+| `stone` | Gólem de Piedra · Oeste | 3 | `subsoil-0/mini-oeste` |
+| `lava` | Gólem de Lava · Oeste | 2 | `subsoil-1/mini-oeste` |
+
+### Tanda 7
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `crystal` | Vigía de Cristal · Oeste | 3 | `subsoil-2/mini-oeste` |
+| `devoto-brasa` | Devoto de la Brasa · Nv. 28 | 1 | `subsoil-2/encuentro-mundo-devoto-brasa` |
+| `sello` | Sabueso Rompesellos · Oeste | 3 | `subsoil-4/mini-oeste` |
+| `dama-marfil` | Dama del Marfil · Nv. 26 | 1 | `subsoil-4/encuentro-mundo-dama-marfil` |
+| `ceniza` | Custodio de Ceniza · Oeste | 1 | `subsoil-5/mini-oeste` |
+
+### Tanda 8
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `infernal_warrior` | Guerrero infernal | 2 | `dungeon-submundo/n332-0-0` |
+| `infernal_maiden` | Guerrera infernal | 1 | `dungeon-submundo/n332-1-0` |
+| `abyss_knight` | Caballero esquelético abisal | 1 | `dungeon-submundo/n332-1-1` |
+| `infernal_lord` | Señor infernal | 1 | `dungeon-submundo/n332-2-1` |
+| `purple_elite` | Héroe élite púrpura | 1 | `dungeon-elite/n332-0-0` |
+
+### Tanda 9
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `dark_warrior` | Guerrero oscuro | 1 | `dungeon-elite/n332-1-0` |
+| `abyss_king` | Rey abisal nigromante | 1 | `dungeon-elite/n332-2-0` |
+| `purple_dragon` | Guerrero dragón púrpura | 1 | `dungeon-elite/n332-2-1` |
+| `elite_maiden` | Valquiria Élite | 1 | `dungeon-elite/n332-2-2` |
+| `abu` | Abu, Tejedor de Espejismos | 1 | `marcha/best-abu` |
+
+### Tanda 10
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `dario` | Darío, Guardián Dorado | 1 | `marcha/best-dario` |
+| `saladin` | Saladino, Custodio del Pacto | 1 | `marcha/best-saladin` |
+| `harald` | Harald, Guardabosque del Norte | 1 | `marcha/best-harald` |
+| `balduino` | Baldren, Custodio del Aljibe | 1 | `marcha/best-balduino` |
+| `paladin` | Paladín del Puente Claro | 1 | `marcha/best-paladin` |
+
+### Tanda 11
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `tigernas` | Tigernas, Eco del Túmulo | 1 | `marcha/best-tigernas` |
+| `vengador` | Vigía de la Última Brasa | 1 | `marcha/best-vengador` |
+| `kraken` | Kraken del Canal Hundido | 1 | `marcha/best-kraken` |
+| `wawel` | Dragón de Wawel, Brasa de la Cumbre | 1 | `marcha/best-wawel` |
+| `lindwurm` | Lindwurm, Sierpe de la Cantera | 1 | `marcha/best-lindwurm` |
+
+### Tanda 12
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `zlatorog` | Zlatorog, Cuernos del Alba | 1 | `marcha/best-zlatorog` |
+| `tatzelwurm` | Tatzelwurm de las Peñas Bajas | 1 | `marcha/best-tatzelwurm` |
+| `caceria` | Cabalgata de la Cacería Salvaje | 1 | `marcha/best-caceria` |
+| `erlkonig` | Erlkönig, Rey de los Alisos | 1 | `marcha/best-erlkonig` |
+| `blackshuck` | Black Shuck, Perro del Linde | 1 | `marcha/best-blackshuck` |
+
+### Tanda 13
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `melusina` | Melusina de la Fuente | 1 | `marcha/best-melusina` |
+| `regente-grifo` | Regente del Grifo · Nv. 48 | 1 | `marcha/encuentro-mundo-regente-grifo` |
+| `duquesa-escarlata` | Duquesa Escarlata · Nv. 36 | 1 | `marcha/encuentro-mundo-duquesa-escarlata` |
+| `samira` | Samira al-Qamar, Custodia del Agua | 1 | `marcha-aljibe/best-samira` |
+| `idris` | Idris ibn Rih, Señor del Cierzo | 1 | `marcha-ciudadela/best-idris` |
+
+### Tanda 14
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `carcelero-sol` | Carcelero del Sol · Nv. 39 | 1 | `marcha-ciudadela/encuentro-mundo-carcelero-sol` |
+| `tirana-caldera` | Tirana de la Caldera · Nv. 44 | 1 | `pukara/encuentro-mundo-tirana-caldera` |
+| `cuero_ceniza` | El Cuero de Ceniza | 1 | `pukara/cuero-ceniza` |
+| `rabbit_temple` | Altar del Conejo Lunar | 3 | `templo-conejo-america/conejo` |
+| `dragonA` | Bravakar, Dragón de Magma | 1 | `draconario/best-dragonA` |
+
+### Tanda 15
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `dragonB` | Averna, Dragona de la Escarcha | 1 | `draconario/best-dragonB` |
+| `pirata_sable` | Capitana Vela Ferrada | 1 | `pirate-cove/pirate-sable` |
+| `pirata_artillera` | Artillera Brasa Salobre | 1 | `pirate-cove/pirate-artillery` |
+| `pirata_bruja` | Bruja de la Aguja de Sal | 1 | `pirate-cove/pirate-witch` |
+| `best_pacha_kuyen` | Küyen, la Luna Cómplice | 1 | `pachamama/pacha-kuyen` |
+
+### Tanda 16
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `best_pacha_epunamun` | Epunamun, Ser de la Guerra | 1 | `pachamama/pacha-epunamun` |
+| `best_pacha_inti` | Inti, Señor del Sol | 1 | `pachamama/pacha-inti` |
+| `rose_demons` | Demonio del Atrio | 5 | `templo-rosa-alba/rosa-atrio` |
+| `castle_alarico` | Alarico del Bastión | 1 | `castillo-corona/castillo-alarico` |
+| `castle_azrak` | Azrak del Velo | 1 | `castillo-corona/castillo-azrak` |
+
+### Tanda 17
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `castle_wulfar` | Wulfar Tormenta Roja | 1 | `castillo-corona/castillo-wulfar` |
+| `castle_gwydion` | Galdren del Bosque | 1 | `castillo-corona/castillo-gwydion` |
+| `castle_urien` | Urdan del Trueno | 1 | `castillo-corona/castillo-urien` |
+| `castle_jacques` | Jarek del Sello Carmesí | 1 | `castillo-corona/castillo-jacques` |
+| `castle_heinrich` | Hendrik Rompedragones | 1 | `castillo-corona/castillo-heinrich` |
+
+### Tanda 18
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `castle_naotora` | Nayara del Hierro Negro | 1 | `castillo-corona/castillo-naotora` |
+| `castle_solcorona` | Aldar de la Corona Rota | 1 | `castillo-corona/castillo-solcorona` |
+| `guardiana-eclipse` | Guardiana del Eclipse | 1 | `europe-velos/encuentro-guardiana-eclipse` |
+| `sierpe-velo` | Sierpe del Velo | 1 | `europe-velos/encuentro-sierpe-velo` |
+| `hechicera-espino` | Hechicera del Espino | 1 | `europe-velos/encuentro-hechicera-espino` |
+
+### Tanda 19
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `sierpe-kala` | Sierpe de Obsidiana | 1 | `europe-fosas/encuentro-sierpe-kala` |
+| `leviatan-fosas` | Leviatán de las Fosas | 1 | `europe-fosas/encuentro-leviatan-fosas` |
+| `espectro-asta` | Espectro de la Asta Rota | 1 | `europe-caceria/encuentro-espectro-asta` |
+| `krampus` | Krampus del Paso Helado | 1 | `europe-caceria/encuentro-krampus` |
+| `bestia-gevaudan` | Bestia de Gévaudan | 1 | `marcha-bosque-ecos/encuentro-bestia-gevaudan` |
+
+### Tanda 20
+
+| ID | Nombre representativo | Encuentros | Primera ruta |
+|---|---|---:|---|
+| `mohan` | Mohán de Aguas Quietas | 1 | `marcha-bosque-ecos/encuentro-mohan` |
+| `yowie` | Yowie de la Cañada | 1 | `marcha-vigilia-bruma/encuentro-yowie` |
+| `dullahan` | Dullahan del Camino Gris | 1 | `marcha-vigilia-bruma/encuentro-dullahan` |
+| `astro-nexo` | El Nexo de las Estrellas | 1 | `anomalia-costera/nexo` |
