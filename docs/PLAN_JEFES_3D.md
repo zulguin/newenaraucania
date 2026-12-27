@@ -3,8 +3,8 @@
 Corte: 27/12/2026, candidata privada .581; catálogo runtime inspeccionado en Godot 4.8.
 
 - **131 especies/identidades** en 169 ubicaciones del atlas. **37 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **94 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
-- Cada tanda propone hasta 5 tipos. Revisar malla/anatomía, materiales PBR, silueta, animaciones, ataques inspirados en identidad, aviso/esquiva, fase II, recompensas, guardado y variante de ruta. Entregar vídeo real y registrar aprobación o corrección. Mantener .463 y evitar sustitución de modelos ya aprobados.
-- Para nuevos jefes, preparar un relato obligatorio en pantalla antes del combate, registrar origen de la leyenda (o historia original de Newen) y verificar que el combate comience después del texto. Mantener la bitácora como fuente de aprobaciones y pruebas.
+- Cada tanda propone hasta 5 tipos. Revisar malla/anatomía, materiales PBR, silueta, animaciones, ataques y movimientos inspirados en su propia leyenda (o historia y personalidad de Newen si es original), aviso/esquiva, fase II, recompensas, guardado y variante de ruta. Entregar vídeo real y registrar aprobación o corrección. Mantener .463 y evitar sustitución de modelos ya aprobados.
+- Para nuevos jefes, preparar un relato obligatorio en pantalla antes del combate, registrar origen de la leyenda (o historia original de Newen) en los siete idiomas y verificar que el combate comience después del texto. Mantener la bitácora como fuente de aprobaciones y pruebas.
 
 ## Trabajados (37)
 
@@ -51,7 +51,7 @@ Corte: 27/12/2026, candidata privada .581; catálogo runtime inspeccionado en Go
 
 ## Pendientes (94)
 
-Tanda 1 realizada en candidata privada .581, pendiente de valoración visual de Erik. Continuar con la tanda 2 y siguientes por región. No cuenta como calendario ni como aprobación.
+Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Continuar con la tanda 2 y siguientes por región. No cuenta como calendario ni como aprobación.
 
 ### Tanda 2
 
