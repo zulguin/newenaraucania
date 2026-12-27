@@ -57,7 +57,7 @@ Corte: 27/12/2026, candidata privada .582; catálogo runtime inspeccionado en Go
 
 ## Pendientes (89)
 
-Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582, pendiente de aprobación visual. Continuar con la tanda 3 y siguientes por región. No cuenta como calendario ni como aprobación.
+Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Continuar con la tanda 3 y siguientes por región. No cuenta como calendario ni como aprobación.
 
 ### Tanda 3
 
