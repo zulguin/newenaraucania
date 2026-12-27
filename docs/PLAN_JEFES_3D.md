@@ -1,12 +1,12 @@
 # Newen — inventario de jefes para la renovación 3D
 
-Corte: 27/12/2026, candidata privada .587; catálogo runtime inspeccionado en Godot 4.8.
+Corte: 27/12/2026, candidata privada .588; catálogo runtime inspeccionado en Godot 4.8.
 
-- **131 especies/identidades** en 169 ubicaciones del atlas. **48 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **83 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
+- **131 especies/identidades** en 169 ubicaciones del atlas. **53 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **78 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
 - Cada tanda propone hasta 5 tipos. Revisar malla/anatomía, materiales PBR, silueta, animaciones, ataques y movimientos inspirados en su propia leyenda (o historia y personalidad de Newen si es original), aviso/esquiva, fase II, recompensas, guardado y variante de ruta. Entregar vídeo real y registrar aprobación o corrección. Mantener .463 y evitar sustitución de modelos ya aprobados. Referencia adicional aprobada: Kraken .587, mallas 3D anatómicas de verdad, materiales PBR detallados, no formas primitivas ni rostros caricaturescos; cuando convenga integrar modelos con licencia gratuita verificable, optimizados y riggeados sin degradar el estilo, con origen/IA indicados. Priorizar movimientos diferenciados por ataque, no solo FX.
 - Para nuevos jefes, preparar un relato obligatorio en pantalla antes del combate, registrar origen de la leyenda (o historia original de Newen) en los siete idiomas y verificar que el combate comience después del texto. Mantener la bitácora como fuente de aprobaciones y pruebas.
 
-## Trabajados (48)
+## Trabajados (53)
 
 | ID de especie | Nombre representativo | Encuentros en atlas | Primera ruta |
 |---|---|---:|---|
@@ -62,19 +62,15 @@ Corte: 27/12/2026, candidata privada .587; catálogo runtime inspeccionado en Go
 | `circe` | Cira, Herbolaria de la Marea | 1 | `europe/best-circe` |
 | `kraken` | Kraken del Canal Hundido | 1 | `marcha/best-kraken` |
 
-## Pendientes (83)
-
-Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Tanda 3 integrada .585 (Cuero del Pantano, Pihuychén, Anchimayén, Centinela de Astros y Cira); aprobada por Erik el 27/12 a las 18:54 Chile. Kraken .586 no aprobado: reemplazado por malla nueva Grab3D CC0 en .587, con rig y pruebas; aprobado por Erik el 27/12 a las 19:00 Chile. Mantener este modelo. Conservar mecánicas y todos los demás modelos aprobados. Continuar con tanda 4 y siguientes por región. No cuenta como calendario ni como aprobación.
-
-### Tanda 4
-
-| ID | Nombre representativo | Encuentros | Primera ruta |
-|---|---|---:|---|
 | `principe` | Aldren, Heredero sin Trono | 1 | `europe/best-principe` |
 | `alfredo` | Alfred de las Hogueras | 1 | `europe/best-alfredo` |
 | `eduardo` | Edric, Vigía de los Juramentos | 1 | `europe/best-eduardo` |
 | `scylla` | Escila, Centinela de los Farallones | 1 | `europe/best-scylla` |
 | `nuckelavee` | Nuckelavee, Jinete de la Sal | 1 | `europe/best-nuckelavee` |
+
+## Pendientes (78)
+
+Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Tanda 3 integrada .585 (Cuero del Pantano, Pihuychén, Anchimayén, Centinela de Astros y Cira); aprobada por Erik el 27/12 a las 18:54 Chile. Kraken .586 no aprobado: reemplazado por malla nueva Grab3D CC0 en .587, con rig y pruebas; aprobado por Erik el 27/12 a las 19:00 Chile. Mantener este modelo. Conservar mecánicas y todos los demás modelos aprobados. Tanda 4 terminada en .588, pendiente revisión de Erik. Cuero del Pantano: reemplazo visual con malla PBR CC0 de Mint, ataques .585 intactos, pendiente revisión. Kraken .587 aprobado conserva modelo y añade cinco ataques .588. Continuar por tanda 5 y siguientes. No cuenta como calendario ni como aprobación.
 
 ### Tanda 5
 
