@@ -1,12 +1,12 @@
 # Newen — inventario de jefes para la renovación 3D
 
-Corte: 27/12/2026, candidata privada .579; catálogo runtime inspeccionado en Godot 4.8.
+Corte: 27/12/2026, candidata privada .581; catálogo runtime inspeccionado en Godot 4.8.
 
-- **131 especies/identidades** en 169 ubicaciones del atlas. **32 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **99 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
+- **131 especies/identidades** en 169 ubicaciones del atlas. **37 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **94 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
 - Cada tanda propone hasta 5 tipos. Revisar malla/anatomía, materiales PBR, silueta, animaciones, ataques inspirados en identidad, aviso/esquiva, fase II, recompensas, guardado y variante de ruta. Entregar vídeo real y registrar aprobación o corrección. Mantener .463 y evitar sustitución de modelos ya aprobados.
 - Para nuevos jefes, preparar un relato obligatorio en pantalla antes del combate, registrar origen de la leyenda (o historia original de Newen) y verificar que el combate comience después del texto. Mantener la bitácora como fuente de aprobaciones y pruebas.
 
-## Trabajados (32)
+## Trabajados (37)
 
 | ID de especie | Nombre representativo | Encuentros en atlas | Primera ruta |
 |---|---|---:|---|
@@ -43,19 +43,15 @@ Corte: 27/12/2026, candidata privada .579; catálogo runtime inspeccionado en Go
 | `patasola` | La Patasola | 1 | `selva/best-patasola` |
 | `silbon` | El Silbón | 1 | `selva/best-silbon` |
 
-## Pendientes (99)
-
-Secuencia inicial sugerida: continuar Selva; después seguir por región y reevaluar el orden según el feedback. No cuenta como calendario ni como aprobación.
-
-### Tanda 1
-
-| ID | Nombre representativo | Encuentros | Primera ruta |
-|---|---|---:|---|
 | `llorona` | La Llorona | 1 | `selva/best-llorona` |
 | `carm` | Carmázoz, Heraldo del Ocaso | 1 | `selva/best-carm` |
 | `kong` | Kongamato, Sombra de la Selva | 1 | `selva/best-kong` |
 | `kuyen` | Küyen · Guardiana lunar | 1 | `selva/best-kuyen` |
 | `maite` | Hechicera Maite | 1 | `selva/best-maite` |
+
+## Pendientes (94)
+
+Tanda 1 realizada en candidata privada .581, pendiente de valoración visual de Erik. Continuar con la tanda 2 y siguientes por región. No cuenta como calendario ni como aprobación.
 
 ### Tanda 2
 
