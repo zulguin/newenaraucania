@@ -1,6 +1,6 @@
 # Newen — inventario de jefes para la renovación 3D
 
-Corte: 27/12/2026, candidata privada .585; catálogo runtime inspeccionado en Godot 4.8.
+Corte: 27/12/2026, candidata privada .586; catálogo runtime inspeccionado en Godot 4.8.
 
 - **131 especies/identidades** en 169 ubicaciones del atlas. **48 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **83 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
 - Cada tanda propone hasta 5 tipos. Revisar malla/anatomía, materiales PBR, silueta, animaciones, ataques y movimientos inspirados en su propia leyenda (o historia y personalidad de Newen si es original), aviso/esquiva, fase II, recompensas, guardado y variante de ruta. Entregar vídeo real y registrar aprobación o corrección. Mantener .463 y evitar sustitución de modelos ya aprobados.
@@ -64,7 +64,7 @@ Corte: 27/12/2026, candidata privada .585; catálogo runtime inspeccionado en Go
 
 ## Pendientes (83)
 
-Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Tanda 3 y Kraken integrados en .585 con cinco ataques propios por cada nuevo jefe, relato localizado y pruebas de combate; pendientes de aprobación visual. Continuar con tanda 4 y siguientes por región. No cuenta como calendario ni como aprobación.
+Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Tanda 3 y Kraken integrados en .585 con cinco ataques propios por cada nuevo jefe, relato localizado y pruebas de combate. Kraken revisado en .586 según tres referencias de Erik, sin modificar mecánicas. Pendientes de aprobación visual. Continuar con tanda 4 y siguientes por región. No cuenta como calendario ni como aprobación.
 
 ### Tanda 4
 
