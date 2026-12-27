@@ -1,12 +1,12 @@
 # Newen — inventario de jefes para la renovación 3D
 
-Corte: 27/12/2026, candidata privada .582; catálogo runtime inspeccionado en Godot 4.8.
+Corte: 27/12/2026, candidata privada .585; catálogo runtime inspeccionado en Godot 4.8.
 
-- **131 especies/identidades** en 169 ubicaciones del atlas. **42 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **89 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
+- **131 especies/identidades** en 169 ubicaciones del atlas. **48 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **83 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
 - Cada tanda propone hasta 5 tipos. Revisar malla/anatomía, materiales PBR, silueta, animaciones, ataques y movimientos inspirados en su propia leyenda (o historia y personalidad de Newen si es original), aviso/esquiva, fase II, recompensas, guardado y variante de ruta. Entregar vídeo real y registrar aprobación o corrección. Mantener .463 y evitar sustitución de modelos ya aprobados.
 - Para nuevos jefes, preparar un relato obligatorio en pantalla antes del combate, registrar origen de la leyenda (o historia original de Newen) en los siete idiomas y verificar que el combate comience después del texto. Mantener la bitácora como fuente de aprobaciones y pruebas.
 
-## Trabajados (42)
+## Trabajados (48)
 
 | ID de especie | Nombre representativo | Encuentros en atlas | Primera ruta |
 |---|---|---:|---|
@@ -55,19 +55,16 @@ Corte: 27/12/2026, candidata privada .582; catálogo runtime inspeccionado en Go
 | `cipactli` | Cipactli, Fauces de la Laguna | 6 | `selva/laguna-1-cipactli` |
 | `brujo-hiedra` | Brujo de la Hiedra · Nv. 22 | 1 | `selva/encuentro-mundo-brujo-hiedra` |
 
-## Pendientes (89)
-
-Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Continuar con la tanda 3 y siguientes por región. No cuenta como calendario ni como aprobación.
-
-### Tanda 3
-
-| ID | Nombre representativo | Encuentros | Primera ruta |
-|---|---|---:|---|
 | `cuero_pantano` | El Cuero del Pantano | 1 | `selva/cuero-pantano` |
 | `pihuy` | Pihuychén | 1 | `cordillera/best-pihuy` |
 | `anchi` | Anchimayén | 1 | `cordillera/best-anchi` |
 | `centinela-astros` | Centinela de los Astros · Nv. 41 | 1 | `cordillera/encuentro-mundo-centinela-astros` |
 | `circe` | Cira, Herbolaria de la Marea | 1 | `europe/best-circe` |
+| `kraken` | Kraken del Canal Hundido | 1 | `marcha/best-kraken` |
+
+## Pendientes (83)
+
+Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Tanda 3 y Kraken integrados en .585 con cinco ataques propios por cada nuevo jefe, relato localizado y pruebas de combate; pendientes de aprobación visual. Continuar con tanda 4 y siguientes por región. No cuenta como calendario ni como aprobación.
 
 ### Tanda 4
 
@@ -145,7 +142,6 @@ Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18
 |---|---|---:|---|
 | `tigernas` | Tigernas, Eco del Túmulo | 1 | `marcha/best-tigernas` |
 | `vengador` | Vigía de la Última Brasa | 1 | `marcha/best-vengador` |
-| `kraken` | Kraken del Canal Hundido | 1 | `marcha/best-kraken` |
 | `wawel` | Dragón de Wawel, Brasa de la Cumbre | 1 | `marcha/best-wawel` |
 | `lindwurm` | Lindwurm, Sierpe de la Cantera | 1 | `marcha/best-lindwurm` |
 
