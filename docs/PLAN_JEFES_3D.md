@@ -74,6 +74,8 @@ Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18
 
 ### Tanda 5
 
+Erik (27/12, 19:52 Chile): aprobó Caribdis y el resto de diseños vistos salvo ajustes concretos. Cuélebre: más grande, cuatro patas apoyadas, ataques con alas. Tarasca: mitad anterior león, cabeza y patas de león integradas, mitad posterior tortuga y cola de escorpión; reducir caparazón para unir anatomía. Baba Yagá conserva mortero de la leyenda. Draug aún pendiente de mostrarse. 
+
 | ID | Nombre representativo | Encuentros | Primera ruta |
 |---|---|---:|---|
 | `draug` | Draug del Barco Sepultado | 1 | `europe/best-draug` |
