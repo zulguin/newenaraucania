@@ -1,12 +1,12 @@
 # Newen — inventario de jefes para la renovación 3D
 
-Corte: 27/12/2026, candidata privada .590; catálogo runtime inspeccionado en Godot 4.8.
+Corte: 27/12/2026, candidata privada .591; catálogo runtime inspeccionado en Godot 4.8.
 
-- **131 especies/identidades** en 169 ubicaciones del atlas. **53 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **78 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
+- **131 especies/identidades** en 169 ubicaciones del atlas. **58 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **73 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
 - Cada tanda propone hasta 5 tipos. Revisar malla/anatomía, materiales PBR, silueta, animaciones, ataques y movimientos inspirados en su propia leyenda (o historia y personalidad de Newen si es original), aviso/esquiva, fase II, recompensas, guardado y variante de ruta. Entregar vídeo real y registrar aprobación o corrección. Mantener .463 y evitar sustitución de modelos ya aprobados. Referencia adicional aprobada: Kraken .587, mallas 3D anatómicas de verdad, materiales PBR detallados, no formas primitivas ni rostros caricaturescos; cuando convenga integrar modelos con licencia gratuita verificable, optimizados y riggeados sin degradar el estilo, con origen/IA indicados. Priorizar movimientos diferenciados por ataque, no solo FX.
 - Para nuevos jefes, preparar un relato obligatorio en pantalla antes del combate, registrar origen de la leyenda (o historia original de Newen) en los siete idiomas y verificar que el combate comience después del texto. Mantener la bitácora como fuente de aprobaciones y pruebas.
 
-## Trabajados (53)
+## Trabajados (58)
 
 | ID de especie | Nombre representativo | Encuentros en atlas | Primera ruta |
 |---|---|---:|---|
@@ -68,21 +68,15 @@ Corte: 27/12/2026, candidata privada .590; catálogo runtime inspeccionado en Go
 | `scylla` | Escila, Centinela de los Farallones | 1 | `europe/best-scylla` |
 | `nuckelavee` | Nuckelavee, Jinete de la Sal | 1 | `europe/best-nuckelavee` |
 
-## Pendientes (78)
-
-Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Tanda 3 integrada .585 (Cuero del Pantano, Pihuychén, Anchimayén, Centinela de Astros y Cira); aprobada por Erik el 27/12 a las 18:54 Chile. Kraken .586 no aprobado: reemplazado por malla nueva Grab3D CC0 en .587, con rig y pruebas; aprobado por Erik el 27/12 a las 19:00 Chile. Mantener este modelo. Conservar mecánicas y todos los demás modelos aprobados. Tanda 4 terminada en .588, pendiente revisión de Erik. Cuero del Pantano: malla Mint .588 rechazada por Erik a las 19:10 Chile; reemplazado en .589 por forma de piel viva, y .590 según foto de Erik (boca grande, ojos rojos, manto negro y espinas). Ataques .585 intactos; siete victorias integradas. Erik aprobó explícitamente el diseño .590 a las 19:45 Chile y pidió mejorar animación; .591 mantiene la malla y añade ondulación, mandíbula expresiva y cinco poses con anticipación e impacto. Pendiente revisión de animación. Kraken .587 aprobado conserva modelo y añade cinco ataques .588. Continuar por tanda 5 y siguientes. No cuenta como calendario ni como aprobación.
-
-### Tanda 5
-
-Erik (27/12, 19:52 Chile): aprobó Caribdis y el resto de diseños vistos salvo ajustes concretos. Cuélebre: más grande, cuatro patas apoyadas, ataques con alas. Tarasca: mitad anterior león, cabeza y patas de león integradas, mitad posterior tortuga y cola de escorpión; reducir caparazón para unir anatomía. Baba Yagá conserva mortero de la leyenda. Draug aún pendiente de mostrarse. 
-
-| ID | Nombre representativo | Encuentros | Primera ruta |
-|---|---|---:|---|
 | `draug` | Draug del Barco Sepultado | 1 | `europe/best-draug` |
 | `caribdis` | Caribdis, Boca de la Marea | 1 | `europe/best-caribdis` |
 | `cuelebre` | Cuélebre, Custodio del Acebo | 1 | `europe/best-cuelebre` |
 | `baba` | Baba Yagá, Guardiana del Claro | 1 | `europe/best-baba` |
 | `tarasca` | Tarasca del Ródano | 1 | `europe/best-tarasca` |
+
+## Pendientes (73)
+
+Tanda 1 realizada en candidata privada .581, aprobada por Erik el 27/12 a las 18:11 Chile. Tanda 2 realizada en .582; Erik aprobó los demás diseños con reservas el 27/12, 18:27 Chile. Millalobo: pulir rostro y color amarillo, barba y detalles dorados antes de darlo por finalizado. Tanda 3 integrada .585 (Cuero del Pantano, Pihuychén, Anchimayén, Centinela de Astros y Cira); aprobada por Erik el 27/12 a las 18:54 Chile. Kraken .586 no aprobado: reemplazado por malla nueva Grab3D CC0 en .587, con rig y pruebas; aprobado por Erik el 27/12 a las 19:00 Chile. Mantener este modelo. Conservar mecánicas y todos los demás modelos aprobados. Tanda 4 terminada en .588, pendiente revisión de Erik. Cuero del Pantano: malla Mint .588 rechazada por Erik a las 19:10 Chile; reemplazado en .589 por forma de piel viva, y .590 según foto de Erik (boca grande, ojos rojos, manto negro y espinas). Ataques .585 intactos; siete victorias integradas. Erik aprobó explícitamente el diseño .590 a las 19:45 Chile y pidió mejorar animación; .591 mantiene la malla y añade ondulación, mandíbula expresiva y cinco poses con anticipación e impacto. Pendiente revisión de animación. Kraken .587 aprobado conserva modelo y añade cinco ataques .588. Tanda 5 integrada .591: Erik aprobó Caribdis y Baba Yagá a las 19:52 Chile. Cuélebre revisado: +35% tamaño, cuatro patas, 23 articulaciones y barridos de alas. Tarasca revisada: cuerpo delantero de león con dos patas reales y melena, caparazón trasero, cuatro patas de tortuga, cola de escorpión; ambos cambios pendientes de aprobación final. Draug mostrado, pendiente aprobación. Cinco jefes y dos regresiones de Kraken/Cuero vencidos en prueba integrada. Continuar por tanda 6 y siguientes. No cuenta como calendario ni como aprobación.
 
 ### Tanda 6
 
