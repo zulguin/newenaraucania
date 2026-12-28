@@ -1,0 +1,119 @@
+# Manual QA-only: this does not activate or publish any release.
+# This workflow never calls Release activation, GitHub Pages, Itch or upload-artifact.
+name: Newen .640 · QA Android firma oficial (solo borrador)
+on:
+  workflow_dispatch:
+    inputs:
+      web_sha256:
+        description: SHA256 exacto del ZIP completo Web .640 validado
+        required: true
+        default: e9f83a81c114f357187757f8af82fce129cac8596c10372dd23170e2be62d3af
+      pck_sha256:
+        description: SHA256 exacto del PCK .640 reconstruido y validado
+        required: true
+        default: c42afbccade7ece60328e6b0e5b5ed4cc89f9e3fd72c8f52e5dff7a5f31ea368
+permissions:
+  contents: write
+concurrency:
+  group: newen640-private-android
+  cancel-in-progress: false
+jobs:
+  signed-qa:
+    if: github.ref == 'refs/heads/qa-640-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate draft-only inputs and download official APK
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEB_SHA256: ${{ inputs.web_sha256 }}
+          PCK_SHA256: ${{ inputs.pck_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$WEB_SHA256" = e9f83a81c114f357187757f8af82fce129cac8596c10372dd23170e2be62d3af
+          test "$PCK_SHA256" = c42afbccade7ece60328e6b0e5b5ed4cc89f9e3fd72c8f52e5dff7a5f31ea368
+          DRAFT_ID="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[]|select(.draft==true and .tag_name=="v317.18.640-qa")|.id')"
+          [[ "$DRAFT_ID" =~ ^[0-9]+$ ]]
+          echo "id=$DRAFT_ID" >> "$GITHUB_OUTPUT"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID" > draft.json
+          python - <<'PY'
+          import json
+          r=json.load(open('draft.json'))
+          assert r['draft'] and r['tag_name']=='v317.18.640-qa'
+          a=[q for q in r['assets'] if q['name'] in ('Newen640_Web_Integral_QA.zip','Newen640_Web_Privado_OptLossless.zip') and q['state']=='uploaded']
+          assert len(a)==1
+          open('web_asset_id','w').write(str(a[0]['id']))
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$(cat web_asset_id)" -H 'Accept: application/octet-stream' > web.zip
+          echo "$WEB_SHA256  web.zip" | sha256sum -c -
+          gh release download v317.18.393 --repo "$GITHUB_REPOSITORY" --pattern Newen-Araucania-317.18.393-beta-debug.apk
+          mv Newen-Araucania-317.18.393-beta-debug.apk official393.apk
+          echo '3ea52bbe7542fa87031a0ac326f7d3696f8a4e9d00fbe503ee90ac4ba2f9260e  official393.apk' | sha256sum -c -
+      - name: Prepare unsigned archive without changing the Capacitor native bridge
+        env:
+          WEB_SHA256: ${{ inputs.web_sha256 }}
+          PCK_SHA256: ${{ inputs.pck_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/newen640/repack_android.py --official official393.apk --web web.zip --web-sha256 "$WEB_SHA256" --pck-sha256 "$PCK_SHA256" --output Newen640.unsigned.zip
+      - name: Actual original signer only (refuse all other keys)
+        env:
+          ANDROID_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEY"
+          umask 077
+          printf '%s' "$ANDROID_KEY" | base64 --decode > "$RUNNER_TEMP/newen-key"
+          cert="$(keytool -exportcert -keystore "$RUNNER_TEMP/newen-key" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)"
+          test "$cert" = b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
+      - name: Align and sign private candidate; certify package/version and both APK signatures
+        env:
+          PCK_SHA256: ${{ inputs.pck_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$sdk/build-tools"
+          bt="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$bt/apksigner" verify --verbose --print-certs official393.apk > official-sign.txt
+          "$bt/zipalign" -P 16 -f 4 Newen640.unsigned.zip Newen640.aligned.zip
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/newen-key" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out Newen640-QA.apk Newen640.aligned.zip
+          "$bt/apksigner" verify --verbose --print-certs Newen640-QA.apk > candidate-sign.txt
+          "$bt/zipalign" -c -P 16 4 Newen640-QA.apk
+          for f in official-sign.txt candidate-sign.txt; do grep -F 'b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c' "$f"; done
+          "$bt/aapt" dump badging Newen640-QA.apk | head -1 | tee candidate-package.txt
+          grep -F "name='cl.zulguin.newenaraucania'" candidate-package.txt
+          grep -F "versionCode='317018640'" candidate-package.txt
+          grep -F "versionName='317.18.640'" candidate-package.txt
+          # This only proves signing/manifest eligibility; not physical overinstall.
+          test "$(unzip -p Newen640-QA.apk assets/public/index.pck | sha256sum | cut -d' ' -f1)" = "$PCK_SHA256"
+          sha256sum Newen640-QA.apk > Newen640-QA.apk.sha256
+      - name: Remove temporary key (including on failure)
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/newen-key" Newen640.unsigned.zip Newen640.aligned.zip
+      - name: Attach ONLY to the verified still-private draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ID: ${{ steps.draft.outputs.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID" > draft.json
+          python - <<'PY'
+          import json
+          r=json.load(open('draft.json'))
+          assert r['draft'] and r['tag_name']=='v317.18.640-qa'
+          assert not any(a['name'] in ('Newen640-QA.apk','Newen640-QA.apk.sha256') for a in r['assets'])
+          PY
+          for f in Newen640-QA.apk Newen640-QA.apk.sha256; do
+            # Fixed known filename and draft id; no public release operation.
+            gh api --method POST "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID/assets?name=$f" -H 'Content-Type: application/octet-stream' --input "$f" --jq '{name,size,state}'
+          done
