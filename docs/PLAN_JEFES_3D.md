@@ -1,12 +1,12 @@
 # Newen — inventario de jefes para la renovación 3D
 
-Corte: 27/12/2026, candidata privada .611; catálogo runtime inspeccionado en Godot 4.8.
+Corte: 27/12/2026, candidata privada .612; catálogo runtime inspeccionado en Godot 4.8.
 
 - **131 especies/identidades** en 169 ubicaciones del atlas. **74 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **57 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
 - Cada tanda propone hasta 5 tipos. Revisar malla/anatomía, materiales PBR, silueta, animaciones, ataques y movimientos inspirados en su propia leyenda (o historia y personalidad de Newen si es original), aviso/esquiva, fase II, recompensas, guardado y variante de ruta. Entregar vídeo real y registrar aprobación o corrección. Mantener .463 y evitar sustitución de modelos ya aprobados. Referencia adicional aprobada: Kraken .587, mallas 3D anatómicas de verdad, materiales PBR detallados, no formas primitivas ni rostros caricaturescos; cuando convenga integrar modelos con licencia gratuita verificable, optimizados y riggeados sin degradar el estilo, con origen/IA indicados. Priorizar movimientos diferenciados por ataque, no solo FX.
 - Para nuevos jefes, preparar un relato obligatorio en pantalla antes del combate, registrar origen de la leyenda (o historia original de Newen) en los siete idiomas y verificar que el combate comience después del texto. Mantener la bitácora como fuente de aprobaciones y pruebas.
 
-Última revisión .611: terrenos .610 en 43 ubicaciones probadas y tres jefes adicionales integrados (Señor infernal, Héroe élite púrpura y Guerrero oscuro). Quince poderes, relatos obligatorios 7 idiomas, pausa y pruebas de oleadas. Pendiente aprobación visual .611. Guerrera infernal .609, Custodio .605, Pastora .606 y escenarios .607 aprobados por Erik.
+Última revisión .611: terrenos .610 en 43 ubicaciones probadas y tres jefes adicionales integrados (Señor infernal, Héroe élite púrpura y Guerrero oscuro). Quince poderes, relatos obligatorios 7 idiomas, pausa y pruebas de oleadas. Armaduras de los tres rediseñadas en .612 con mallas CC0 adaptadas a anatomía y rig nativo; pendiente aprobación visual .612. Guerrera infernal .609, Custodio .605, Pastora .606 y escenarios .607 aprobados por Erik.
 
 ## Trabajados (74)
 
