@@ -1,0 +1,36 @@
+/* VIGS presents Newen Survival: the original golden N and all portal links remain. */
+.vigs-ident{position:relative;isolation:isolate;overflow:hidden;min-height:99px;margin:0 0 clamp(25px,3.6vw,43px);padding:15px 113px 15px 22px;border:1px solid #a58be956;border-radius:12px;background:radial-gradient(ellipse at 12% 50%,#312249 0%,#1a1932 44%,#0a0d1c 100%);box-shadow:0 12px 40px #03091155;color:#e8ecf3}
+.vigs-ident:before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px #ffffff0c;pointer-events:none;z-index:-1}
+.vigs-content{display:flex;align-items:center;gap:24px;min-width:0;position:relative;z-index:1}
+.vigs-mark-wrap{display:grid;place-items:center;flex:0 0 178px;border-right:1px solid #e8ecf32e;padding-right:22px;min-height:60px}
+.vigs-mark{display:block;width:156px;height:auto;max-width:100%;filter:drop-shadow(0 2px 12px #0508127d)}
+.vigs-copy{min-width:0;line-height:1.2}
+.vigs-eyebrow{display:block;font-size:10px;font-weight:760;letter-spacing:.15em;text-transform:uppercase;color:#c1a7ff;margin-bottom:5px}
+.vigs-name{font-size:clamp(16px,2.1vw,23px);letter-spacing:-.028em;font-weight:720;color:#e8ecf3;margin:0 0 5px;line-height:1.12}
+.vigs-origin{font-size:12px;letter-spacing:.025em;color:#d1c4e7;margin:0}
+.vigs-skip{position:absolute;right:12px;bottom:12px;z-index:2;border:1px solid #d1c4e755;background:#14152a;color:#e8ecf3;border-radius:6px;padding:6px 9px;font-size:11px;font-weight:650;cursor:pointer;min-height:36px}
+.vigs-skip:hover{background:#302750}.vigs-footer p+p{margin-top:5px}.vigs-footer a{color:#c1a7ff;font-weight:700}
+.vigs-effects{position:absolute;z-index:0;inset:0;pointer-events:none;background:linear-gradient(108deg,transparent 30%,#b9a6f418 45%,#c1a7ff12 48%,transparent 61%);transform:translateX(-110%);opacity:0}
+.vigs-ident.is-playing .vigs-effects{animation:vigs-sweep 1.45s ease-out both}
+.vigs-ident.is-playing .vigs-mark{animation:vigs-enter .75s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vigs-sweep{0%{transform:translateX(-100%);opacity:0}25%{opacity:1}100%{transform:translateX(120%);opacity:0}}
+@keyframes vigs-enter{0%{transform:translateY(3px) scale(.96);opacity:.64}100%{transform:none;opacity:1}}
+@media(max-width:760px){.vigs-ident{min-height:107px;padding:11px 12px 12px;margin-bottom:25px}.vigs-content{display:grid;grid-template-columns:1fr;gap:6px}.vigs-mark-wrap{display:block;width:126px;min-height:36px;border:0;padding:0}.vigs-mark{width:126px}.vigs-copy .vigs-eyebrow{display:none}.vigs-name{font-size:16px;line-height:1.14;margin-bottom:4px}.vigs-origin{font-size:11px}.vigs-skip{top:10px;bottom:auto;right:10px;min-height:36px;font-size:10.5px}.hero{padding-top:22px}.top-in .nav a{min-height:30px}}
+@media(max-width:370px){.vigs-name{font-size:15px}.vigs-mark-wrap,.vigs-mark{width:114px}}
+@media(prefers-reduced-motion:reduce){.vigs-ident.is-playing .vigs-effects,.vigs-ident.is-playing .vigs-mark{animation:none!important}.vigs-skip{display:none!important}}
+/* Keep both independent brands and the existing play action readable at 320px. */
+.vigs-skip{min-height:44px}
+@media(max-width:760px){.vigs-skip{top:5px;min-height:44px}}
+@media(max-width:370px){.top-in{grid-template-columns:minmax(0,1fr) auto;gap:7px 8px}.top-in .brand{font-size:16px;gap:6px;min-width:0}.top-in .brand img{width:26px;height:26px}.top-in .brand small{font-size:8px;letter-spacing:.12em}.top-in>.btn{font-size:12px;padding-inline:9px}}
+
+/* Wider mark so the purple roots and flower terminals read at phone size. */
+.vigs-mark-wrap{flex-basis:240px;min-height:85px}.vigs-mark{width:218px}.vigs-ident{min-height:112px}
+@media(max-width:760px){.vigs-ident{min-height:123px}.vigs-mark-wrap,.vigs-mark{width:162px}.vigs-mark-wrap{min-height:64px}}
+@media(max-width:370px){.vigs-mark-wrap,.vigs-mark{width:144px}.vigs-mark-wrap{min-height:57px}}
+/* Brand V4: the luminous silver / navy palette and actual detailed mark. */
+.vigs-ident{border-color:#71a6bf59;background:radial-gradient(ellipse at 14% 50%,#183749 0%,#101d2b 44%,#09121e 100%);min-height:133px}
+.vigs-eyebrow{color:#c5e7f1}.vigs-origin{color:#bccdd9}.vigs-footer a{color:#bcddeb}.vigs-skip{background:#101e2c;border-color:#bcddeb66}.vigs-skip:hover{background:#20384b}
+.vigs-mark-wrap{flex-basis:288px;min-height:100px;padding-right:20px}.vigs-mark{width:266px;filter:none}
+.vigs-effects{background:linear-gradient(108deg,transparent 30%,#c5e7f118 45%,#f1b85f12 48%,transparent 61%)}
+@media(max-width:760px){.vigs-ident{min-height:139px}.vigs-mark-wrap,.vigs-mark{width:218px}.vigs-mark-wrap{min-height:84px}.vigs-skip{right:8px;top:5px}}
+@media(max-width:370px){.vigs-mark-wrap,.vigs-mark{width:162px}.vigs-mark-wrap{min-height:68px}.vigs-ident{min-height:124px}}
