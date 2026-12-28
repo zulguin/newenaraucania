@@ -1,0 +1,462 @@
+{
+  "raw_bytes": 465047668,
+  "raw_sha256": "c42afbccade7ece60328e6b0e5b5ed4cc89f9e3fd72c8f52e5dff7a5f31ea368",
+  "parts": [
+    {
+      "file": "part-00.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 26650318,
+      "gzip_sha256": "28558c9ab190df0348dda6878567bf3d20cbe23fc0f68ebfa4a9f52d70ff2bba"
+    },
+    {
+      "file": "part-01.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 16092270,
+      "gzip_sha256": "f0436a16448b99c7bf07f731fda195b8c54250c8fc994d3e2d819890cca49a64"
+    },
+    {
+      "file": "part-02.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 27005274,
+      "gzip_sha256": "90b3790589e8071019ed174464e0a58a271aa574cca2f6055af871a3698ea41d"
+    },
+    {
+      "file": "part-03.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 26519631,
+      "gzip_sha256": "ffe06cb3706ee153d518b3fd70b5cb3df0efce730effee37225448f760082eeb"
+    },
+    {
+      "file": "part-04.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 25034907,
+      "gzip_sha256": "67c959a49e7744eff01a7b3328e205216536c1cc814e074911d85c5a07e3b083"
+    },
+    {
+      "file": "part-05.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 24091726,
+      "gzip_sha256": "41cb440cb1f8d1d1208467c49249dfcfc1e4531de0ba7691a0baa5a55d85949d"
+    },
+    {
+      "file": "part-06.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 28414194,
+      "gzip_sha256": "35274a2fde4092af9be57c02902d379800e416bccab62fa57ecc2690516d9ed4"
+    },
+    {
+      "file": "part-07.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 28889521,
+      "gzip_sha256": "ebe6b315d191b39e1292117577500820cfc6da9e92b12712f3a1d4506a8a3b83"
+    },
+    {
+      "file": "part-08.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 13865147,
+      "gzip_sha256": "b0b74ff14ff15a4b441dda6ac6b765cd6c2e27a34451ee8801137e3ce08ba392"
+    },
+    {
+      "file": "part-09.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 18855397,
+      "gzip_sha256": "cf7b6525065c4959833269a8066ec12ece73af63106b3d811b9c8c33937ae90b"
+    },
+    {
+      "file": "part-10.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 23373590,
+      "gzip_sha256": "e8c0d6767ce8196934046642d75edbfbc2f1a917265ef2f7f660c8b39137179e"
+    },
+    {
+      "file": "part-11.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 19603048,
+      "gzip_sha256": "9c11fce8ddc07b5a5d2f284f38f7af8a8d66efffaeaa525ef1025eeca6ee7b1e"
+    },
+    {
+      "file": "part-12.pck.gz",
+      "raw_bytes": 33554432,
+      "gzip_bytes": 20898648,
+      "gzip_sha256": "fe5845c2957576dbfc2615fa72c0a7f33d3189bb9761e5992d3627f1d5ed4a7f"
+    },
+    {
+      "file": "part-13.pck.gz",
+      "raw_bytes": 28840052,
+      "gzip_bytes": 22879751,
+      "gzip_sha256": "436221db45eb032d69d5854b39c903674cc78b260ea84bd9058ca8852efae5e9"
+    }
+  ],
+  "copies": [
+    {
+      "dest": 315596052,
+      "source": 288358848,
+      "length": 4517761
+    },
+    {
+      "dest": 333205728,
+      "source": 288358848,
+      "length": 4517761
+    },
+    {
+      "dest": 383478504,
+      "source": 360469148,
+      "length": 3506452
+    },
+    {
+      "dest": 284916576,
+      "source": 261455800,
+      "length": 3442263
+    },
+    {
+      "dest": 9477152,
+      "source": 3031936,
+      "length": 3157546
+    },
+    {
+      "dest": 295179488,
+      "source": 271599676,
+      "length": 2415711
+    },
+    {
+      "dest": 297595200,
+      "source": 278043372,
+      "length": 2414623
+    },
+    {
+      "dest": 339935680,
+      "source": 328050280,
+      "length": 2360097
+    },
+    {
+      "dest": 33684256,
+      "source": 26825728,
+      "length": 2326696
+    },
+    {
+      "dest": 43497920,
+      "source": 26825728,
+      "length": 2326696
+    },
+    {
+      "dest": 282603264,
+      "source": 257503996,
+      "length": 2313298
+    },
+    {
+      "dest": 292876640,
+      "source": 267575304,
+      "length": 2302827
+    },
+    {
+      "dest": 300009824,
+      "source": 252760472,
+      "length": 2280405
+    },
+    {
+      "dest": 388140700,
+      "source": 367062980,
+      "length": 2216020
+    },
+    {
+      "dest": 337723520,
+      "source": 323176344,
+      "length": 2212142
+    },
+    {
+      "dest": 375230592,
+      "source": 372951108,
+      "length": 1700546
+    },
+    {
+      "dest": 376931168,
+      "source": 372250920,
+      "length": 700187
+    },
+    {
+      "dest": 100487260,
+      "source": 82375408,
+      "length": 682636
+    },
+    {
+      "dest": 142598712,
+      "source": 82375408,
+      "length": 682636
+    },
+    {
+      "dest": 413504032,
+      "source": 410976736,
+      "length": 569308
+    },
+    {
+      "dest": 405619028,
+      "source": 401462612,
+      "length": 529505
+    },
+    {
+      "dest": 407957960,
+      "source": 401462612,
+      "length": 529505
+    },
+    {
+      "dest": 409739532,
+      "source": 401462612,
+      "length": 529505
+    },
+    {
+      "dest": 412097952,
+      "source": 401462612,
+      "length": 529505
+    },
+    {
+      "dest": 414567692,
+      "source": 401462612,
+      "length": 529505
+    },
+    {
+      "dest": 416097560,
+      "source": 401462612,
+      "length": 529505
+    },
+    {
+      "dest": 8950144,
+      "source": 2504928,
+      "length": 527000
+    },
+    {
+      "dest": 408487468,
+      "source": 406148536,
+      "length": 422212
+    },
+    {
+      "dest": 410269040,
+      "source": 406148536,
+      "length": 422212
+    },
+    {
+      "dest": 412627460,
+      "source": 406148536,
+      "length": 422212
+    },
+    {
+      "dest": 415097200,
+      "source": 406148536,
+      "length": 422212
+    },
+    {
+      "dest": 416627068,
+      "source": 406148536,
+      "length": 422212
+    },
+    {
+      "dest": 100082312,
+      "source": 81970460,
+      "length": 404947
+    },
+    {
+      "dest": 142193764,
+      "source": 81970460,
+      "length": 404947
+    },
+    {
+      "dest": 274461244,
+      "source": 255681984,
+      "length": 397413
+    },
+    {
+      "dest": 275632744,
+      "source": 255681984,
+      "length": 397413
+    },
+    {
+      "dest": 281410944,
+      "source": 255681984,
+      "length": 397413
+    },
+    {
+      "dest": 281808384,
+      "source": 255681984,
+      "length": 397413
+    },
+    {
+      "dest": 282205824,
+      "source": 255681984,
+      "length": 397413
+    },
+    {
+      "dest": 437059040,
+      "source": 436190112,
+      "length": 362074
+    },
+    {
+      "dest": 448363040,
+      "source": 436190112,
+      "length": 362074
+    },
+    {
+      "dest": 69489280,
+      "source": 61039008,
+      "length": 341952
+    },
+    {
+      "dest": 406570748,
+      "source": 404575008,
+      "length": 285461
+    },
+    {
+      "dest": 408909680,
+      "source": 404575008,
+      "length": 285461
+    },
+    {
+      "dest": 410691252,
+      "source": 404575008,
+      "length": 285461
+    },
+    {
+      "dest": 413049672,
+      "source": 404575008,
+      "length": 285461
+    },
+    {
+      "dest": 415519412,
+      "source": 404575008,
+      "length": 285461
+    },
+    {
+      "dest": 417049280,
+      "source": 404575008,
+      "length": 285461
+    },
+    {
+      "dest": 280618048,
+      "source": 256079400,
+      "length": 276253
+    },
+    {
+      "dest": 280894304,
+      "source": 274858660,
+      "length": 265400
+    },
+    {
+      "dest": 281159712,
+      "source": 276030160,
+      "length": 251227
+    },
+    {
+      "dest": 446463056,
+      "source": 444999860,
+      "length": 228875
+    },
+    {
+      "dest": 203378792,
+      "source": 198555832,
+      "length": 214078
+    },
+    {
+      "dest": 426963492,
+      "source": 144541056,
+      "length": 203919
+    },
+    {
+      "dest": 438309772,
+      "source": 437872364,
+      "length": 197430
+    },
+    {
+      "dest": 438726484,
+      "source": 437872364,
+      "length": 197430
+    },
+    {
+      "dest": 442736820,
+      "source": 442148864,
+      "length": 195721
+    },
+    {
+      "dest": 446954072,
+      "source": 442148864,
+      "length": 195721
+    },
+    {
+      "dest": 229395480,
+      "source": 205178368,
+      "length": 195524
+    },
+    {
+      "dest": 234102968,
+      "source": 205178368,
+      "length": 195524
+    },
+    {
+      "dest": 245323204,
+      "source": 205178368,
+      "length": 195524
+    },
+    {
+      "dest": 442546576,
+      "source": 441958620,
+      "length": 190244
+    },
+    {
+      "dest": 446763828,
+      "source": 441958620,
+      "length": 190244
+    },
+    {
+      "dest": 436888672,
+      "source": 436019744,
+      "length": 170356
+    },
+    {
+      "dest": 448192672,
+      "source": 436019744,
+      "length": 170356
+    },
+    {
+      "dest": 442932544,
+      "source": 442344588,
+      "length": 152884
+    },
+    {
+      "dest": 447149796,
+      "source": 442344588,
+      "length": 152884
+    },
+    {
+      "dest": 427167412,
+      "source": 144405544,
+      "length": 135512
+    },
+    {
+      "dest": 437421120,
+      "source": 436607360,
+      "length": 125262
+    },
+    {
+      "dest": 449132128,
+      "source": 436607360,
+      "length": 125262
+    },
+    {
+      "dest": 204531104,
+      "source": 183126368,
+      "length": 118124
+    },
+    {
+      "dest": 207049192,
+      "source": 183126368,
+      "length": 118124
+    },
+    {
+      "dest": 47669888,
+      "source": 46246240,
+      "length": 114918
+    },
+    {
+      "dest": 47784832,
+      "source": 46598112,
+      "length": 109088
+    }
+  ]
+}
