@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es" data-newen-web-build="641">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Newen Survival 3D</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #242424;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="../../prueba-3d/jugar/index.icon.png" />
+<link rel="apple-touch-icon" href="../../prueba-3d/jugar/index.apple-touch-icon.png"/>
+<script>window.NewenSaveMirror={read(key){try{return window.localStorage.getItem(key)||"";}catch(_){return "";}},write(key,value){try{window.localStorage.setItem(key,value);return window.localStorage.getItem(key)===value;}catch(_){return false;}}};</script>
+	<link rel="stylesheet" href="../../prueba-3d/jugar/newen-web-update-r1.css">
+<style>@media (min-aspect-ratio:5/4){#newen-release{left:max(3px,env(safe-area-inset-left));transform:none}#newen-release-popup{left:0;transform:none}}</style>
+<script>if(typeof window.NewenAndroidUpdates==="undefined")window.NewenAndroidUpdates=Object.freeze({available(){return false;}});if(typeof window.NewenClassicUpgrade==="undefined")window.NewenClassicUpgrade=Object.freeze({is_android_upgrade_shell(){return false;}});</script>
+</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="../../prueba-3d/jugar/index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<aside id="newen-release" aria-label="Versión del juego">
+  <span id="newen-build"></span>
+  <button id="newen-release-check" type="button" onclick="document.getElementById('newen-release-details').open=true">Revisar</button>
+  <details id="newen-release-details"><summary>Versión web</summary>
+    <div id="newen-release-popup">
+      <p id="newen-release-status" role="status" aria-live="polite">Aún sin comprobar.</p>
+      <p><a href="../../prueba-3d/cine/index.html" target="_blank" rel="noopener">Ver cinemáticas de Newen (nueva pestaña)</a></p>
+      <a id="newen-release-open" target="_blank" rel="noopener" hidden>Ver actualización</a>
+    </div>
+  </details>
+  <a href="https://zulguin.github.io/newenaraucania/" target="_blank" rel="noopener">Sitio oficial</a>
+</aside>
+<div id="newen-release-gate" hidden>
+  <section aria-labelledby="newen-release-title">
+    <h1 id="newen-release-title">Actualizar Newen</h1>
+    <p id="newen-release-gate-text"></p>
+    <button id="newen-release-start" type="button" hidden>Abrir juego</button>
+    <a id="newen-release-retry" hidden>Reintentar</a>
+    <a href="https://zulguin.github.io/newenaraucania/">Sitio oficial</a>
+  </section>
+</div>
+<script src="../../prueba-3d/jugar/newen-web-update-r1.js"></script>
+<script src="../../prueba-3d/jugar/builds/web-000386/index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"../../prueba-3d/jugar/builds/web-000386/index","experimentalVK":true,"fileSizes":{"../../prueba-3d/jugar/builds/web-000386/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+window.NewenWebLaunch(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		const pack = 'builds/web-000641-delta/index.pck';
+        const BASE_RAW_URL = "https://raw.githubusercontent.com/zulguin/newenaraucania/cfde4164ccc440e4b1f09285e69216e4f38ca3bc/";
+        const BASE_PARTS = [["part-00.pck.gz",33554432],["part-01.pck.gz",33554432],["part-02.pck.gz",33554432],["part-03.pck.gz",33554432],["part-04.pck.gz",33554432],["part-05.pck.gz",33554432],["part-06.pck.gz",33554432],["part-07.pck.gz",33554432],["part-08.pck.gz",33554432],["part-09.pck.gz",33554432],["part-10.pck.gz",33554432],["part-11.pck.gz",33554432],["part-12.pck.gz",33554432],["part-13.pck.gz",28840052]];
+        const BASE_SIZE = 465047668;
+        const TARGET_SIZE = 465072276;
+        const TARGET_SHA = "c4c11d4f15033f97817639488d172b1d12cacfec97c3f0b236aa37c3ba53317d";
+        const SPANS = [[128,128,52196832],[52199584,52199584,735840],[52940736,52943424,26784],[53200736,53215872,197216],[53729984,53750944,2854944],[56587136,56608224,13507776],[70118176,70139296,18176],[70143424,70164640,2624],[70154656,70175936,20398400],[90570176,90591520,32947968],[123526048,123547456,20125088],[143672800,143694272,70560],[143752416,143773984,21416864],[165170880,165192672,16398272],[181576448,181598560,211666752],[393250368,393272544,11611200],[404884832,404907200,30912096],[435808064,435830464,1041024],[436851392,436873888,740224],[437592640,437615328,2624],[437600064,437623264,26240],[437632096,437655424,1362784],[438999648,439023104,8858944],[447866144,447889856,1513760],[449393952,449418144,5952],[449413728,449438336,8258464],[457679456,457704064,7237984]];
+        const COPIES = [[315618164,288380960,4517761],[333227840,288380960,4517761],[383500616,360491260,3506452],[284938688,261477912,3442263],[9477152,3031936,3157546],[295201600,271621788,2415711],[297617312,278065484,2414623],[339957792,328072392,2360097],[33684256,26825728,2326696],[43497920,26825728,2326696],[282625376,257526108,2313298],[292898752,267597416,2302827],[300031936,252782584,2280405],[388162812,367085092,2216020],[337745632,323198456,2212142],[375252704,372973220,1700546],[376953280,372273032,700187],[100508604,82396688,682636],[142620120,82396688,682636],[413526400,410999104,569308],[405641396,401484788,529505],[407980328,401484788,529505],[409761900,401484788,529505],[412120320,401484788,529505],[414590060,401484788,529505],[416119928,401484788,529505],[8950144,2504928,527000],[408509836,406170904,422212],[410291408,406170904,422212],[412649828,406170904,422212],[415119568,406170904,422212],[416649436,406170904,422212],[100103656,81991740,404947],[142215172,81991740,404947],[274483356,255704096,397413],[275654856,255704096,397413],[281433056,255704096,397413],[281830496,255704096,397413],[282227936,255704096,397413],[437081536,436212512,362074],[448386752,436212512,362074],[69510368,61060096,341952],[406593116,404597184,285461],[408932048,404597184,285461],[410713620,404597184,285461],[413072040,404597184,285461],[415541780,404597184,285461],[417071648,404597184,285461],[280640160,256101512,276253],[280916416,274880772,265400],[281181824,276052272,251227],[446486512,445023316,228875],[203400904,198577944,214078],[426985860,144562624,203919],[438333100,437895692,197430],[438749812,437895692,197430],[442760276,442172320,195721],[446977528,442172320,195721],[229417592,205200480,195524],[234125080,205200480,195524],[245345316,205200480,195524],[442570032,441982076,190244],[446787284,441982076,190244],[436911168,436042144,170356],[448216384,436042144,170356],[442956000,442368044,152884],[447173252,442368044,152884],[427189780,144427112,135512],[437443616,436629760,125262],[449155840,436629760,125262],[204553216,183148480,118124],[207071304,183148480,118124],[47669888,46246240,114918],[47784832,46598112,109088]];
+        const LITERALS = [[0,128],[52196960,2624],[52935424,8000],[52970208,245664],[53413088,337856],[56605888,2336],[70116000,23296],[70157472,7168],[70167264,8672],[90574336,17184],[123539488,7968],[143672544,21728],[143764832,9152],[165190848,1824],[181590944,7616],[393265312,7232],[404883744,23456],[435819296,11168],[436871488,2400],[437614112,1216],[437617952,5312],[437649504,5920],[439018208,4896],[447882048,7808],[449403616,14528],[449424096,14240],[457696800,7264],[464942048,130228]];
+        const LITERAL_SIZE = 936884;
+        // Same immutable URL as .640, honoring any existing HTTP-cache entry.
+        // Do not keep a second persistent CacheStorage copy on the phone.
+        const cached = new URL(location.href).searchParams.get('sinCache')==='1' ? 'reload':'force-cache';
+        const boot641 = async () => {
+            if (typeof DecompressionStream !== 'function' || !crypto.subtle)
+                throw new Error('Esta versión de Newen necesita un navegador actualizado.');
+            const wasm = engine.init(GODOT_CONFIG.executable);
+            // SINGLE target pack allocation; old compressed chunks are streamed.
+            const result = new Uint8Array(TARGET_SIZE);
+            let offset = 0, spanIndex = 0;
+            statusProgress.max = BASE_SIZE + LITERAL_SIZE;
+            // Stream old deduplicated transport bytes directly into target offsets.
+            for (const [file,size] of BASE_PARTS) {
+                const r = await fetch(BASE_RAW_URL+file, {mode:'cors',credentials:'omit',cache:cached});
+                if (!r.ok || !r.body) throw new Error('No se pudo cargar una parte del juego.');
+                const reader = r.body.pipeThrough(new DecompressionStream('gzip')).getReader();
+                const end = offset + size;
+                for (;;) {
+                    const {done,value} = await reader.read();
+                    if (done) break;
+                    const stop = offset+value.byteLength;
+                    if (stop>end || stop>BASE_SIZE) throw new Error('Tamaño de paquete inválido.');
+                    while (spanIndex<SPANS.length && SPANS[spanIndex][0]+SPANS[spanIndex][2]<=offset) ++spanIndex;
+                    let k = spanIndex;
+                    while (k<SPANS.length && SPANS[k][0]<stop) {
+                        const [src,dest,len]=SPANS[k], lo=Math.max(src,offset), hi=Math.min(src+len,stop);
+                        if (lo<hi) result.set(value.subarray(lo-offset,hi-offset),dest+lo-src);
+                        if (src+len<=stop) ++k; else break;
+                    }
+                    spanIndex=k;offset=stop;statusProgress.value=offset;
+                }
+                if (offset!==end) throw new Error('Paquete base incompleto.');
+            }
+            if (offset!==BASE_SIZE || spanIndex!==SPANS.length) throw new Error('Paquete base incompleto.');
+            // Restore the base transport's exact duplicate ranges at NEW mapped offsets.
+            for (const [dest,src,len] of COPIES) result.copyWithin(dest,src,src+len);
+            // The only new data: changed resources, target header and target PCK directory.
+            const patch=await fetch('builds/web-000641-delta/patch641.bin.gz',{cache:cached});
+            if (!patch.ok || !patch.body) throw new Error('No se pudo descargar la actualización.');
+            const reader=patch.body.pipeThrough(new DecompressionStream('gzip')).getReader();
+            let literalAt=0, within=0, written=0;
+            for (;;) {
+                const {done,value}=await reader.read();if(done)break;
+                let at=0;
+                while(at<value.byteLength) {
+                    if(literalAt>=LITERALS.length)throw new Error('Parche demasiado grande.');
+                    const [dest,size]=LITERALS[literalAt], take=Math.min(size-within,value.byteLength-at);
+                    result.set(value.subarray(at,at+take),dest+within);
+                    at+=take;within+=take;written+=take;
+                    if(within===size){++literalAt;within=0;}
+                }
+                statusProgress.value=BASE_SIZE+written;
+            }
+            if(written!==LITERAL_SIZE || literalAt!==LITERALS.length || within!==0)
+                throw new Error('Parche incompleto.');
+            const checksum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',result)),b=>b.toString(16).padStart(2,'0')).join('');
+            if(checksum!==TARGET_SHA)
+                throw new Error('No se pudo verificar la descarga. Recarga sin caché (añade ?sinCache=1) e inténtalo de nuevo.');
+            await wasm;await engine.preloadFile(result.buffer,pack);
+            await engine.start({args:['--main-pack',pack]});
+        };
+		boot641().then(() => {
+			setStatusMode('hidden');
+			document.getElementById('newen-release').hidden = true;
+		}, displayFailureNotice);
+	}
+});
+		</script>
+	</body>
+</html>
+
