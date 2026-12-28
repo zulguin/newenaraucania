@@ -1,0 +1,69 @@
+name: Newen .640 · publicar bloques verificados de vista previa
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/newen640-preview-assets.yml'
+permissions:
+  contents: write
+concurrency:
+  group: newen640-public-preview-assets
+  cancel-in-progress: false
+jobs:
+  preview-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Descargar exclusivamente el ZIP de arte aprobado y verificar su huella
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = zulguin/newenaraucania
+          DRAFT_ID="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[]|select(.draft==true and .tag_name=="v317.18.640-qa")|.id')"
+          [[ "$DRAFT_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID" > draft.json
+          python - <<'PY'
+          import json
+          r=json.load(open('draft.json'))
+          assert r['draft'] and r['tag_name']=='v317.18.640-qa'
+          a=[q for q in r['assets'] if q['name'] in ('Newen640_Web_Integral_QA.zip','Newen640_Web_Privado_OptLossless.zip') and q['state']=='uploaded']
+          assert len(a)==1 and a[0]['size']==332006889
+          assert a[0].get('digest') in (None,'sha256:e9f83a81c114f357187757f8af82fce129cac8596c10372dd23170e2be62d3af')
+          open('web_asset_id','w').write(str(a[0]['id']))
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$(cat web_asset_id)" -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/web640.zip"
+          echo 'e9f83a81c114f357187757f8af82fce129cac8596c10372dd23170e2be62d3af  '"$RUNNER_TEMP/web640.zip" | sha256sum -c -
+          python tools/newen640/publish_preview_assets.py "$RUNNER_TEMP/web640.zip" "$RUNNER_TEMP/preview640"
+      - name: Publicar 18 archivos verificados en una rama huérfana separada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = zulguin/newenaraucania
+          export GIT_TERMINAL_PROMPT=0
+          gh auth setup-git
+          dir="$RUNNER_TEMP/preview640"
+          git init -q --initial-branch=preview640-public "$dir"
+          cd "$dir"
+          git config user.name 'Newen Preview Builder'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- .
+          test "$(git ls-files | wc -l)" -eq 18
+          git commit -q -m 'Newen .640: bloques de vista previa públicos; no es actualización oficial'
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          existing="$(git ls-remote origin refs/heads/preview640-public)"
+          if test -n "$existing"; then
+            echo "::error::La rama preview640-public ya existe. No se reemplaza ni sobrescribe."
+            exit 1
+          fi
+          git push origin HEAD:refs/heads/preview640-public
+          commit="$(git rev-parse HEAD)"
+          test "$(git ls-remote origin refs/heads/preview640-public | cut -f1)" = "$commit"
+          echo "PREVIEW640_PUBLIC_COMMIT $commit"
+          echo "Bloques verificados (sin APK ni partidas), commit $commit." >> "$GITHUB_STEP_SUMMARY"
