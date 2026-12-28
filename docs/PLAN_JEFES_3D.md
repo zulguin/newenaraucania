@@ -1,12 +1,12 @@
 # Newen — inventario de jefes para la renovación 3D
 
-Corte: 27/12/2026, candidata privada .599; catálogo runtime inspeccionado en Godot 4.8.
+Corte: 27/12/2026, candidata privada .600; catálogo runtime inspeccionado en Godot 4.8.
 
 - **131 especies/identidades** en 169 ubicaciones del atlas. **65 trabajadas individualmente** (arte y/o combate, incluyendo pilotos y revisiones; no equivale a aprobación ni a cobertura de todas las variantes), **66 por revisar individualmente**. Existen también los 3 guardianes dinámicos de cofres, fuera de este recuento del atlas.
 - Cada tanda propone hasta 5 tipos. Revisar malla/anatomía, materiales PBR, silueta, animaciones, ataques y movimientos inspirados en su propia leyenda (o historia y personalidad de Newen si es original), aviso/esquiva, fase II, recompensas, guardado y variante de ruta. Entregar vídeo real y registrar aprobación o corrección. Mantener .463 y evitar sustitución de modelos ya aprobados. Referencia adicional aprobada: Kraken .587, mallas 3D anatómicas de verdad, materiales PBR detallados, no formas primitivas ni rostros caricaturescos; cuando convenga integrar modelos con licencia gratuita verificable, optimizados y riggeados sin degradar el estilo, con origen/IA indicados. Priorizar movimientos diferenciados por ataque, no solo FX.
 - Para nuevos jefes, preparar un relato obligatorio en pantalla antes del combate, registrar origen de la leyenda (o historia original de Newen) en los siete idiomas y verificar que el combate comience después del texto. Mantener la bitácora como fuente de aprobaciones y pruebas.
 
-Última revisión: .599 Pastora (rostro, cuello y vestuario; siete poderes conservados). Piloto .598 de presentación y jugabilidad no añade identidades. Siguiente tanda pendiente sin alterar recuento.
+Última revisión: .600 Pastora (bastón a dos manos, brazos libres y tirantes; siete poderes conservados). Piloto .598 de presentación y jugabilidad no añade identidades. Siguiente tanda pendiente sin alterar recuento.
 
 ## Trabajados (65)
 
