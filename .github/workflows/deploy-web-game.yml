@@ -15,6 +15,7 @@ on:
       - 'tools/newen_web_394.py'
       - 'tools/newen_web_395.py'
       - 'tools/newen_web_420.py'
+      - 'tools/newen_web_preview_640.py'
       - 'tools/newen_web_393_source.py'
       - 'paquetes/web-393/**'
       - 'paquetes/web-391/**'
@@ -723,6 +724,9 @@ jobs:
         run: python tools/newen_web_395.py _site "$RUNNER_TEMP/newen-393-source/web394.pck"
       - name: Instalar Newen Web .420 con partidas anteriores verificadas
         run: python tools/newen_web_420.py _site "$RUNNER_TEMP/newen-393-source/web395.pck"
+      - name: Instalar vista previa pública .640 separada (conservar Web .420)
+        continue-on-error: true
+        run: python tools/newen_web_preview_640.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
