@@ -1,0 +1,94 @@
+{
+  "version": "621",
+  "status": "private, all 131 atlas boss identities individually worked, private",
+  "ordered_packs": [
+    {
+      "path": "restore/Newen600_Recuperado.zip",
+      "sha256": "9eb9a14fa896a477d05eabd8e969146dda50265adbcbce020f7d17d676bae5f0"
+    },
+    {
+      "path": "pastora602/Pastora602.zip",
+      "sha256": "6ed09777656baa70ef3ae535c46b3895cfc302595593ce2b9c89666fe54d71e1"
+    },
+    {
+      "path": "batch603/Batch603.zip",
+      "sha256": "1787ca004b01f9e22bda689923ce491b740abf444b02af6674721fe160d77328"
+    },
+    {
+      "path": "batch606/Batch604.zip",
+      "sha256": "b5ed9f271b585f855e25bc767bde1c8ee39b878f931289c6f17ef810c8ae9552"
+    },
+    {
+      "path": "ceniza605/Ceniza605.zip",
+      "sha256": "4342ada4d4fee2c8fd79d57065e80b38d04df4941dce9bd794a34e79ef5d71a5"
+    },
+    {
+      "path": "pastora606/Pastora606.zip",
+      "sha256": "bf7d8c2dbf73ff6c9709ab331d271a7fa0b8be4d69960940c77651b84bba7ad6"
+    },
+    {
+      "path": "batch609/Batch607.zip",
+      "sha256": "7951c18fcdde7b3e0a72ef48c1aac5483adda797b688dacf6c8d5ecd4af91da6"
+    },
+    {
+      "path": "dama608/Dama608.zip",
+      "sha256": "d71735e3d9a72fcd4cc65d580566e6ac89b5d9df6f6c5794b381b5fb30c25a70"
+    },
+    {
+      "path": "pastorapbr608/PastoraPBR608.zip",
+      "sha256": "e2d91a4ce15ed9a4f8bc8147390dbdd065708895eb615312670aa469899e7ba2"
+    },
+    {
+      "path": "guerrera609/Guerrera609.zip",
+      "sha256": "cc52b6756cbca7f79d9456999cc02746cc652897eecb880439e8e1f3855fc986"
+    },
+    {
+      "path": "terrain610/Terrain610.zip",
+      "sha256": "7914db3c2cddcaf390f71b7ff3eb2bb2b2a1521f317b26d9664f94994187d545"
+    },
+    {
+      "path": "batch611/Batch611.zip",
+      "sha256": "a0500b353d90290c2fc13023ffacd23d85711fde97acc74098be57efd2a58987"
+    },
+    {
+      "path": "batch612/Batch612.zip",
+      "sha256": "cb7b247bda7cf393e407c6b23664da93ef9f9e264b14400b934f941899ae3f7c"
+    },
+    {
+      "path": "batch613/Batch613.zip",
+      "sha256": "aedbdee53e4ef96ccb14e4d4041f25ad6bbdf53ffbdca7393feeb426f522466e"
+    },
+    {
+      "path": "batch614/Batch614.zip",
+      "sha256": "a51675dad6ffb216551c3d2aac4df70f44e05b7768168b6bae401fa86f6b4125"
+    },
+    {
+      "path": "batch615/Batch615.zip",
+      "sha256": "5c7835e4e154d14f6cce45f644e6ff4eff9eff4e9693392536b19961d1cec769"
+    },
+    {
+      "path": "batch616/Batch616.zip",
+      "sha256": "728c9f2c86e6f545fb9556803ce8dc2236f07c0e255dad1db68f5c53f9fc8110"
+    },
+    {
+      "path": "batch617/Batch617.zip",
+      "sha256": "2fa879b7b839858c03b423a2309d9f2595a4cf49327ff23f9ed142785ea2356c"
+    },
+    {
+      "path": "batch618/Art618.zip",
+      "sha256": "8e5a395bdc1aa10f70192c3884f454639a5c1b4c659fee61c4a776f68fb03185"
+    },
+    {
+      "path": "batch619/Batch619.zip",
+      "sha256": "20efabacb33bf01f6a4e47b9b3e7c2b814d6877f7d21f70ebaa03d1fb4317ddd"
+    },
+    {
+      "path": "maiden621/Maiden621.zip",
+      "sha256": "d6e3557065863062f49df9d6d70101b98ed2c679bffd0dfe86e5367d101a9454"
+    },
+    {
+      "path": "batch620/Batch620.zip",
+      "sha256": "02482e9abe1c9b83e6ed13a3a494eca97a1372d78934135dc0236b8b3954cf92"
+    }
+  ]
+}
