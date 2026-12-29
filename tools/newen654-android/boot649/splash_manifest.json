@@ -1,0 +1,79 @@
+{
+  "res/drawable-land-hdpi-v4/splash.png": {
+    "sha256": "62062f0b152846a548a274cddd387e69059272c69ca527a304eb34180ff95447",
+    "size": [
+      800,
+      480
+    ]
+  },
+  "res/drawable-land-mdpi-v4/splash.png": {
+    "sha256": "ea82ec676e497625e78ae84ca696ebd073c0767cd259ccca45d10fe0b924b43d",
+    "size": [
+      480,
+      320
+    ]
+  },
+  "res/drawable-land-xhdpi-v4/splash.png": {
+    "sha256": "df767be9cacbc11002fddeec6c56d0707ea67f53382056c7a383f0445dd07696",
+    "size": [
+      1280,
+      720
+    ]
+  },
+  "res/drawable-land-xxhdpi-v4/splash.png": {
+    "sha256": "9159771264e41e69997d7354d6e391312633162df8f1f69569c0bc8893c77e8c",
+    "size": [
+      1600,
+      960
+    ]
+  },
+  "res/drawable-land-xxxhdpi-v4/splash.png": {
+    "sha256": "1b6bd5b0357771a50227ac8fbebaf19f3af0660737beca7ef29cfea8dc27a37d",
+    "size": [
+      1920,
+      1280
+    ]
+  },
+  "res/drawable-port-hdpi-v4/splash.png": {
+    "sha256": "719bc540924404314eec3f348d40706442ea964eb901ead01dc534b755e2776e",
+    "size": [
+      480,
+      800
+    ]
+  },
+  "res/drawable-port-mdpi-v4/splash.png": {
+    "sha256": "0841d6fd8d327cd335859fa99c5def21eb3838c04e156e156d91ce39c46e6fbb",
+    "size": [
+      320,
+      480
+    ]
+  },
+  "res/drawable-port-xhdpi-v4/splash.png": {
+    "sha256": "0fcc99367816b677b65193d0982affbf78d74ed264f89f232d54b7d2a6bf6075",
+    "size": [
+      720,
+      1280
+    ]
+  },
+  "res/drawable-port-xxhdpi-v4/splash.png": {
+    "sha256": "91bca64e5ee818f9d98f9138ae7d66ce2e26505a428ae1ad4b385be93bfa473b",
+    "size": [
+      960,
+      1600
+    ]
+  },
+  "res/drawable-port-xxxhdpi-v4/splash.png": {
+    "sha256": "62dd01c0eb86daa86d5a4d9686a9a4f509265c67924a6c13bfb24ca52a170914",
+    "size": [
+      1280,
+      1920
+    ]
+  },
+  "res/drawable/splash.png": {
+    "sha256": "ea82ec676e497625e78ae84ca696ebd073c0767cd259ccca45d10fe0b924b43d",
+    "size": [
+      480,
+      320
+    ]
+  }
+}

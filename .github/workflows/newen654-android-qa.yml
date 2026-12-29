@@ -1,0 +1,129 @@
+# Isolated push QA only; no stable activation, Pages changes or itch upload.
+name: Newen .654 · QA Android firma oficial (solo borrador)
+on:
+  push:
+    branches: [qa-654-android]
+    paths: [".github/workflows/newen654-android-qa.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: newen654-private-android
+  cancel-in-progress: false
+jobs:
+  signed-qa:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa-654-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate draft-only inputs and download official APK
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PCK_SHA256: 53dbf4a3fe5779e49f330ab6003f0ee9a38a48f189571105f9152ecd65028da4
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$PCK_SHA256" = 53dbf4a3fe5779e49f330ab6003f0ee9a38a48f189571105f9152ecd65028da4
+          # Resolve the integrated release by immutable commit and verify all bytes.
+          source='https://raw.githubusercontent.com/zulguin/newenaraucania/13299ea48d1c3aac1261209957efe4632c183999/tools/newen654-release/'
+          for f in patch654.bin.gz.part00 patch654.bin.gz.part01 delta654.json web-version.json; do
+            curl --fail --silent --show-error --location --retry 2 "${source}${f}" -o "$f"
+          done
+          echo 'e0862eebecafe96bb33d088e991dd9e823926249b558e1192f247de2c7ffbf4a  patch654.bin.gz.part00' | sha256sum -c -
+          echo '7661d2f9b50a2a273d0bfd4a5825479c78486a469b44641a6b6ff1e601c168a3  patch654.bin.gz.part01' | sha256sum -c -
+          cat patch654.bin.gz.part00 patch654.bin.gz.part01 > patch654.bin.gz
+          echo 'da4fff7ee9492a20a37e764c218a2eb4941284ce93b9b9d6d149e93e4ce5ec5b  patch654.bin.gz' | sha256sum -c -
+          echo '8af3fd167e02aaa4c2887f1900133d30a946a4d59aa7d363b4c5ae19e4eb5400  delta654.json' | sha256sum -c -
+          echo '80d7973be1cf19004545f158d80cf50aa15cf3c09644f566adbe8e0411fe09e7  web-version.json' | sha256sum -c -
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZIP_DEFLATED,ZipInfo
+          with ZipFile('delta.zip','w',compression=ZIP_DEFLATED) as z:
+              for n,f in [('delta654.json','delta654.json'),('web-version.json','web-version.json'),('builds/web-000654-delta/patch654.bin.gz','patch654.bin.gz')]:
+                  zi=ZipInfo(n,(2026,12,28,0,0,0));zi.compress_type=ZIP_DEFLATED;z.writestr(zi,Path(f).read_bytes())
+          PY
+          sha256sum delta.zip
+          gh release download v317.18.393 --repo "$GITHUB_REPOSITORY" --pattern Newen-Araucania-317.18.393-beta-debug.apk
+          mv Newen-Araucania-317.18.393-beta-debug.apk official393.apk
+          echo '3ea52bbe7542fa87031a0ac326f7d3696f8a4e9d00fbe503ee90ac4ba2f9260e  official393.apk' | sha256sum -c -
+      - name: Prepare unsigned archive without changing the Capacitor native bridge
+        env:
+          PCK_SHA256: 53dbf4a3fe5779e49f330ab6003f0ee9a38a48f189571105f9152ecd65028da4
+        shell: bash
+        run: |
+          set -euo pipefail
+          DELTA_SHA256="$(sha256sum delta.zip | cut -d' ' -f1)"
+          python tools/newen654-android/repack_android_delta.py --official official393.apk --delta delta.zip --delta-sha256 "$DELTA_SHA256" --pck-sha256 "$PCK_SHA256" --output Newen654.unsigned.zip
+      - name: Actual original signer only (refuse all other keys)
+        env:
+          ANDROID_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEY"
+          umask 077
+          printf '%s' "$ANDROID_KEY" | base64 --decode > "$RUNNER_TEMP/newen-key"
+          cert="$(keytool -exportcert -keystore "$RUNNER_TEMP/newen-key" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)"
+          test "$cert" = b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
+      - name: Align and sign private candidate; certify package/version and both APK signatures
+        env:
+          PCK_SHA256: 53dbf4a3fe5779e49f330ab6003f0ee9a38a48f189571105f9152ecd65028da4
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$sdk/build-tools"
+          bt="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$bt/apksigner" verify --verbose --print-certs official393.apk > official-sign.txt
+          "$bt/zipalign" -P 16 -f 4 Newen654.unsigned.zip Newen654.aligned.zip
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/newen-key" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out Newen654-QA.apk Newen654.aligned.zip
+          "$bt/apksigner" verify --verbose --print-certs Newen654-QA.apk > candidate-sign.txt
+          "$bt/zipalign" -c -P 16 4 Newen654-QA.apk
+          for f in official-sign.txt candidate-sign.txt; do grep -F 'b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c' "$f"; done
+          "$bt/aapt" dump badging Newen654-QA.apk | head -1 | tee candidate-package.txt
+          grep -F "name='cl.zulguin.newenaraucania'" candidate-package.txt
+          grep -F "versionCode='317018654'" candidate-package.txt
+          grep -F "versionName='317.18.654'" candidate-package.txt
+          # This only proves signing/manifest eligibility; not physical overinstall.
+          test "$(unzip -p Newen654-QA.apk assets/public/index.pck | sha256sum | cut -d' ' -f1)" = "$PCK_SHA256"
+          test "$(unzip -p Newen654-QA.apk assets/public/newen-name-647.js | sha256sum | cut -d' ' -f1)" = "5cbf24003564217c0e2cd99eeecd82ba19db2f4d7a6cc5382f81a4b204ce76bc"
+          python tools/newen654-android/verify_candidate.py official393.apk Newen654-QA.apk "$PCK_SHA256" official-sign.txt candidate-sign.txt
+          sha256sum Newen654-QA.apk > Newen654-QA.apk.sha256
+      - name: Remove temporary key (including on failure)
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/newen-key" Newen654.unsigned.zip Newen654.aligned.zip
+      - name: Attach ONLY to the verified still-private draft
+        id: attach
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          DRAFT_ID="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[]|select(.draft==true and .tag_name=="v317.18.654-qa")|.id')"
+          if ! [[ "$DRAFT_ID" =~ ^[0-9]+$ ]]; then echo "No unique private draft"; echo "missing=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          test "$DRAFT_ID" = 501857266
+          gh api "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID" > draft.json
+          python - <<'PY'
+          import json
+          r=json.load(open('draft.json'))
+          assert r['draft'] and r['prerelease'] and r['tag_name']=='v317.18.654-qa'
+          assert not any(a['name'] in ('Newen654-QA.apk','Newen654-QA.apk.sha256') for a in r['assets'])
+          PY
+          for f in Newen654-QA.apk Newen654-QA.apk.sha256; do
+            # Fixed known filename and draft id; no public release operation.
+            gh api --method POST "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID/assets?name=$f" -H 'Content-Type: application/octet-stream' --input "$f" --jq '{name,size,state}'
+          done
+      - name: QA artifact fallback only when draft is absent
+        if: steps.attach.outputs.missing == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Newen654-Android-QA
+          path: |
+            Newen654-QA.apk
+            Newen654-QA.apk.sha256
+          retention-days: 3
