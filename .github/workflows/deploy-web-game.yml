@@ -60,6 +60,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publicar-patch-25d:
+    if: github.event_name != 'push' || github.event.head_commit.message != 'Persistir diseño de portada en futuras compilaciones sin publicar otra vez'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -128,6 +129,7 @@ jobs:
           gh release edit "$tag" "${stored[@]}" --draft=false --prerelease --latest=false
           gh release view "$tag" "${stored[@]}" --json url,isDraft,assets
   activar-356:
+    if: github.event_name != 'push' || github.event.head_commit.message != 'Persistir diseño de portada en futuras compilaciones sin publicar otra vez'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -156,6 +158,7 @@ jobs:
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
           fi
   activar-359:
+    if: github.event_name != 'push' || github.event.head_commit.message != 'Persistir diseño de portada en futuras compilaciones sin publicar otra vez'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -727,6 +730,8 @@ jobs:
       - name: Instalar vista previa pública .640 separada (conservar Web .420)
         continue-on-error: true
         run: python tools/newen_web_preview_640.py _site
+      - name: Mantener el diseño editorial VIGS sin cambiar enlaces dinámicos
+        run: python tools/newen-home-polish/apply_home.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
