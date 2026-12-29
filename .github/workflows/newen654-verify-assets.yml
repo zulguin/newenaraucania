@@ -1,0 +1,29 @@
+name: Newen .654 · verify draft Android asset metadata
+on:
+  push:
+    branches: [qa-654-android]
+    paths: [".github/workflows/newen654-verify-assets.yml"]
+permissions:
+  contents: read
+jobs:
+  verified:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa-654-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read exact attached asset IDs, no mutation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/501857266" > draft.json
+          python - <<'PY'
+          import json
+          r=json.load(open('draft.json'))
+          assert r['draft'] and r['prerelease'] and r['tag_name']=='v317.18.654-qa'
+          a=[x for x in r['assets'] if x['name']=='Newen654-QA.apk']
+          assert len(a)==1 and a[0]['state']=='uploaded' and a[0]['size']==418214215
+          assert a[0].get('digest') in (None,'sha256:ad1ac96aed72a3771fc4e4821d3e606a084665e55347091ec412513b1155c15d')
+          f=['id','name','size','state','digest','browser_download_url']
+          for a in r['assets']:print('DRAFT654_ASSET',json.dumps({k:a.get(k) for k in f},ensure_ascii=False))
+          PY
