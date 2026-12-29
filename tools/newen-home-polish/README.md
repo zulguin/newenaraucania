@@ -1,0 +1,5 @@
+# Portada oficial Newen — diseño editorial VIGS
+Inspiración estructural (no recursos copiados): https://lastepoch.com/ y https://www.guildwars2.com/en/ — jerarquía de llamada a jugar, noticias, mundo, héroes y soporte.
+La portada incluye únicamente material de Newen: fotograma de la cinemática .654, capturas verificadas WebGL .654 y las galerías publicadas anteriormente. El fotograma 2D no es jugabilidad. Capturas de juego separadas y etiquetadas. El canal oficial .393 de Android y los clientes .420/.647/.654 no cambian.
+Pruebas Chromium de escritorio 1440×1000 y móvil 390×844: sin desbordamiento horizontal; enlaces de juego y APK; filtros de Originarios/Colonos/arte base/juego 3D. 
+El flujo dedicado reutiliza el artefacto Pages anterior fijado y cambia solo index.html, preservando todos los demás archivos. Para la siguiente publicación completa, incorporar esta portada al final del flujo de compilación, después de todas las transformaciones históricas y actualizar los textos de versión según la release verificada. No reemplazar automáticamente las descargas oficiales ni los feeds.
