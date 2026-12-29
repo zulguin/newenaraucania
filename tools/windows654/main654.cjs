@@ -1,7 +1,9 @@
 'use strict';
 // Same Electron/NSIS identity, file-origin entry and user-data path as the .378 family.
 // No app.setPath, clearStorageData, auto installer or renderer node integration.
-const {app,BrowserWindow,Menu,dialog,shell}=require('electron');
+const {app,BrowserWindow,Menu,dialog,shell,ipcMain}=require('electron');
+const fs=require('node:fs/promises');
+const crypto=require('node:crypto');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const HOME='https://zulguin.github.io/newenaraucania/';
@@ -9,6 +11,16 @@ const FEED='https://api.github.com/repos/zulguin/newenaraucania/releases?per_pag
 const ROOT='https://github.com/zulguin/newenaraucania/releases/';
 const game=path.join(__dirname,'web','index.html');
 const gameURL=pathToFileURL(game).href;
+// Fixed local clip IPC only. Never takes a path, never writes a file, and
+// refuses any caller other than the application's original top level URL.
+ipcMain.handle('newen:readIntro654',async(event)=>{
+ const frame=event.senderFrame;
+ if(!frame||frame!==event.sender.mainFrame||frame.url.toLowerCase()!==gameURL.toLowerCase())throw Error('Unexpected clip origin');
+ const p=app.isPackaged?path.join(process.resourcesPath,'app.asar.unpacked','web','intro653','intro654.webm'):path.join(__dirname,'web','intro653','intro654.webm');
+ const b=await fs.readFile(p);
+ if(b.length!==3571582||crypto.createHash('sha256').update(b).digest('hex')!=='d14052c1d19b601bfa3a3ccc7316544bf978c39be44e9295c34f048041fbfe8d')throw Error('Unexpected intro clip');
+ return b.toString('base64');
+});
 const parse=s=>typeof s==='string'&&/^v?[0-9]+\.[0-9]+\.[0-9]+$/.test(s)?s.replace(/^v/,'').split('.').map(Number):null;
 function isNewer(a,b){a=parse(a);b=parse(b);if(!a||!b)return false;for(let i=0;i<3;i++){if(a[i]!==b[i])return a[i]>b[i]}return false}
 function external(url){

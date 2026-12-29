@@ -37,7 +37,7 @@ def asset_from_pck(p, asset_name, sha256):
                 assert h(b)==sha256
                 return b
     raise AssertionError('Missing audited asset '+asset_name)
-def build(base,apk,pck,out,source,video,metadata_only=False):
+def build(base,apk,pck,out,source,video,webm,metadata_only=False):
     assert sha(apk)==APK_SHA and sha(pck)==PCK_SHA
     if metadata_only:
         assert sha(base/'package.json')==PKG_SHA and sha(base/'main.cjs')==MAIN_SHA
@@ -55,7 +55,7 @@ def build(base,apk,pck,out,source,video,metadata_only=False):
     pkg['devDependencies']={'electron':'^42.0.0','electron-builder':'^26.0.0'}
     # Same asar path for original file-scheme Local Storage; no installer data delete.
     pkg['build']['files']=['main.cjs','preload.cjs','web/**/*']
-    pkg['build']['asarUnpack']=['web/index.pck','web/intro653/intro.mp4']
+    pkg['build']['asarUnpack']=['web/index.pck','web/intro653/intro.mp4','web/intro653/intro654.webm']
     pkg['build']['win']['icon']='newen.ico'
     pkg['build']['nsis'].update(installerIcon='newen.ico',uninstallerIcon='newen.ico',installerHeaderIcon='newen.ico',deleteAppDataOnUninstall=False)
     # Never auto-publish from electron-builder.
@@ -85,10 +85,10 @@ def build(base,apk,pck,out,source,video,metadata_only=False):
     (w/'index.html').write_text(html,encoding='utf8',newline='\n')
     for name,expected in {
       'newen-name-647.js':'5cbf24003564217c0e2cd99eeecd82ba19db2f4d7a6cc5382f81a4b204ce76bc',
-      'newen-intro650.js':'1fa8b3f4051063fc64e918c643c61a7de4f6c15ab8e78372c9573a9519e0dcb3',
+      'newen-intro650-windows.js':'b1b07144b62c329f28596a8e16b81bf94221ab9431ae890b00663dfa8872e9c7',
     }.items():
         b=(source/name).read_bytes().replace(b'\r\n',b'\n');assert h(b)==expected
-        (w/name).write_bytes(b)
+        (w/('newen-intro650.js' if name.endswith('-windows.js') else name)).write_bytes(b)
     for n,pin in {
       'boot649.png':'a753b32163104416fd009bb94359b5290f0942306cae9ea7e10426769b7b790e',
       'intro650/OFL-Noto-CJK.txt':'849f4ea9c214fa4ac3593b770c699f387534b11ce671264c1b10d85bdcb5997b',
@@ -99,6 +99,8 @@ def build(base,apk,pck,out,source,video,metadata_only=False):
         dest.write_bytes(asset_from_pck(pck,'vigs638/'+n,pin))
     assert sha(video)=='6f0054f661ce5a3f26ce30fed6eba9b985dcfbb4d4e3c2ffb616c3ae24647108'
     (w/'intro653').mkdir();shutil.copyfile(video,w/'intro653'/'intro.mp4')
+    assert sha(webm)=='d14052c1d19b601bfa3a3ccc7316544bf978c39be44e9295c34f048041fbfe8d'
+    shutil.copyfile(webm,w/'intro653'/'intro654.webm')
     bridge=(w/'newen-classic-upgrade.js').read_text(encoding='utf8')
     old="const cap=window.Capacitor;\n  return cap?.getPlatform?.()==='android'&&cap?.isNativePlatform?.()===true&&location.origin==='https://localhost';"
     new="return window.NewenWindowsShell?.available===true&&location.protocol==='file:';"
@@ -118,5 +120,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--base',required=True,type=Path);p.add_argument('--apk',required=True,type=Path)
     p.add_argument('--pck',required=True,type=Path);p.add_argument('--out',required=True,type=Path)
-    p.add_argument('--source',required=True,type=Path);p.add_argument('--video',required=True,type=Path);p.add_argument('--metadata-only',action='store_true')
-    a=p.parse_args();build(a.base,a.apk,a.pck,a.out,a.source,a.video,a.metadata_only)
+    p.add_argument('--source',required=True,type=Path);p.add_argument('--video',required=True,type=Path);p.add_argument('--webm',required=True,type=Path);p.add_argument('--metadata-only',action='store_true')
+    a=p.parse_args();build(a.base,a.apk,a.pck,a.out,a.source,a.video,a.webm,a.metadata_only)

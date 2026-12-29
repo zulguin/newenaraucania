@@ -59,7 +59,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Dependency installation failed' }
           python tools/windows654/reconstruct654.py --manifest tools/windows654/delta654.json --patch patch654.bin.gz --output index.pck
           if ($LASTEXITCODE) { throw 'PCK reconstruction failed' }
-          python tools/windows654/prepare_windows654.py --base Newen_Araucania_V316_Beta_Proyecto.zip --apk Newen-Araucania-317.18.393-beta-debug.apk --pck index.pck --out project --source tools/windows654 --video intro.mp4
+          python tools/windows654/prepare_windows654.py --base Newen_Araucania_V316_Beta_Proyecto.zip --apk Newen-Araucania-317.18.393-beta-debug.apk --pck index.pck --out project --source tools/windows654 --video intro.mp4 --webm tools/windows654/intro654.webm
           if ($LASTEXITCODE) { throw 'Windows preparation failed' }
       - name: Build same per-user NSIS package with approved N icon
         working-directory: project

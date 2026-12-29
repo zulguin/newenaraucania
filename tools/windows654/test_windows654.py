@@ -83,23 +83,27 @@ def test(old,previous,new,fixture,out):
         pck=exe.parent/'resources'/'app.asar.unpacked'/'web'/'index.pck';assert pck.is_file()and sha(pck)==PCK_SHA
         video=pck.parent/'intro653'/'intro.mp4'
         assert video.is_file() and sha(video)=='6f0054f661ce5a3f26ce30fed6eba9b985dcfbb4d4e3c2ffb616c3ae24647108'
+        assert sha(video.with_name('intro654.webm'))=='d14052c1d19b601bfa3a3ccc7316544bf978c39be44e9295c34f048041fbfe8d'
         print('WINDOWS_OVERINSTALL_PATH_PCK_AND_INTRO_PASS',flush=True)
         proc=launch(exe,9482);b=cdp(p,9482);page=get_page(b)
         try:
             assert page.url==url,'File-origin URL changed'
             page.wait_for_load_state('domcontentloaded',timeout=120000)
-            # Restart only if the short animation finished before CDP attached.
-            # Exact preloader animation must advance through the installed MP4.
-            try:page.wait_for_function("document.querySelector('video')?.currentTime > .25 && document.querySelector('video')?.currentTime < 4.9",timeout=20000)
-            except Exception:
-                page.wait_for_function('!document.getElementById("status") && !document.querySelector("video")',timeout=250000)
-                page.reload(wait_until='domcontentloaded',timeout=120000)
-                page.wait_for_function("document.querySelector('video')?.currentTime > .25 && document.querySelector('video')?.currentTime < 4.9",timeout=60000)
-            assert page.evaluate("document.querySelector('video').currentSrc.endsWith('/intro653/intro.mp4')")
-            page.screenshot(path=str(out/'windows654-animation-start.png'),timeout=90000)
-            page.wait_for_function("document.querySelector('video')?.currentTime > 5.0",timeout=30000)
-            page.screenshot(path=str(out/'windows654-animation-combat.png'),timeout=90000)
+            # The loader records actual media timeline progress, so a fast CI
+            # machine that loads before we attach CDP cannot miss the evidence.
+            page.wait_for_function("window.NewenIntro650?.state().started || window.NewenIntro650?.state().failed",timeout=60000)
+            state=page.evaluate("window.NewenIntro650.state()");assert state['started'] and not state['failed'],state
+            if page.locator('video').count():
+                try:page.screenshot(path=str(out/'windows654-animation-start.png'),timeout=30000)
+                except Exception:pass
+            page.wait_for_function("window.NewenIntro650.state().played >= 5 || window.NewenIntro650.state().failed",timeout=30000)
+            state=page.evaluate("window.NewenIntro650.state()");assert state['played']>=5 and not state['failed'],state
+            if page.locator('video').count():
+                try:page.screenshot(path=str(out/'windows654-animation-combat.png'),timeout=30000)
+                except Exception:pass
             page.wait_for_function('!document.getElementById("status") && !document.querySelector("video")',timeout=250000)
+            state=page.evaluate("window.NewenIntro650.state()");assert state['complete'] and state['handed'] and state['played']>=8.0 and not state['failed'],state
+            print('WINDOWS654_ANIMATION_TIMELINE',state,flush=True)
             print('WINDOWS654_INSTALLED_ANIMATED_INTRO_AND_HANDOFF_PASS',flush=True)
             assert page.evaluate('window.NewenWindowsShell.available') is True
             assert page.evaluate('typeof require')=='undefined'
