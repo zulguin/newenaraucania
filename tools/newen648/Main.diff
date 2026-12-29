@@ -1,0 +1,44 @@
+--- a/Main.gd
++++ b/Main.gd
+@@ -317,7 +317,7 @@
+ const Leyenda = preload("res://LeyendaCuero.gd")
+ var routes = preload("res://Rutas.gd").new()
+ func _ready():
+-	ProjectSettings.set_setting("application/config/version", "317.18.647")
++	ProjectSettings.set_setting("application/config/version", "317.18.648")
+ 	seed(378)
+ 	dev = preload("res://Desarrollo.gd").new(self)
+ 	settings.load("user://presentacion.cfg")
+@@ -334,6 +334,9 @@
+ 			language = confirmation.lang
+ 	stage = preload("res://Escenario.gd").new()
+ 	add_child(stage)
++	# Build identical immutable decorative batches before presenting the title.
++	# This avoids any first-selection cost while keeping stage rendering intact.
++	StageBatch648.build(stage)
+ 	if OS.has_feature("web") or OS.has_feature("mobile"): get_viewport().scaling_3d_scale = 0.8
+ 	qa = "qa" in OS.get_cmdline_user_args() or "film" in OS.get_cmdline_user_args()
+ 	maps = read("Newen_Mapas_378").mapas
+@@ -485,6 +488,7 @@
+ var menu_tick_left647:float=0.0
+ var menu_anim_dt647:float=0.0
+ var menu_draw_left647:float=0.0
++const StageBatch648=preload("res://StageBatch648.gd")
+ func refresh_preview647():
+ 	# The title stage owns the preview. Keep the actual approved mesh, but
+ 	# never build companions or run field positioning/combat while editing.
+@@ -5068,10 +5072,12 @@
+ 			stage.show_actor(self,minf(menu_anim_dt647,.075),hud.closeup)
+ 			menu_anim_dt647=0.0
+ 			preload("res://piel489/StudioLight.gd").enter(self)
+-			if stage.visible:zone.visible=false
++			if stage.visible:
++				zone.visible=false
++				StageBatch648.update(stage)
+ 		menu_draw_left647-=menu_dt
+ 		if menu_draw_left647<=0.0:
+-			menu_draw_left647=1.0/12.0
++			menu_draw_left647=0.5
+ 			hud.queue_redraw()
+ 		return
+ 	# Runtime guard for a checkpoint restored by a legacy path or stale callback.

@@ -1,0 +1,63 @@
+--- a/Hud.gd
++++ b/Hud.gd
+@@ -1006,7 +1006,7 @@
+ 	creator_preview_do(revision,int(g.s.hero))
+ 
+ func creator_preview_do(revision:int,hero_id:int):
+-	await get_tree().create_timer(0.40).timeout
++	await get_tree().create_timer(0.20).timeout
+ 	if revision!=creator_preview_serial:return
+ 	await get_tree().process_frame
+ 	if revision!=creator_preview_serial:return
+@@ -1786,7 +1786,32 @@
+ var bar_slot = 0
+ var translator = preload("res://Idioma.gd").new()
+ var title_font = preload("res://Titulo.ttf")
+-var names = ["Aukan", "Kutral", "Kallfu", "Naira", "Lihuen", "Amaru", "Nahuel", "Maite", "Sayen", "Rayen", "Kuyen", "Antu", "Isabel", "Martín", "Alonso", "Beatriz"]
++# Authored game-name suggestions, not claims of historically attested names.
++# The class ID (not the current language or faction) selects its own gender pool.
++const NAME_POOLS648 = {
++	"m_h":["Aukan","Nahuel","Lautaro","Leftraru","Kallfü","Lihuen"],
++	"m_f":["Rayen","Sayen","Millaray","Ayelén","Küyen","Ailén"],
++	"k_h":["Amanik","Kailen","Kairu","Nairuk","Tairen","Arukan"],
++	"k_f":["Aimara","Naira","Ainara","Tairina","Aralí","Kairana"],
++	"s_h":["Amaru","Intial","Kuntur","Mayku","Qhapaq","Tairu"],
++	"s_f":["Sumaq","Killa","Nayara","Illari","Wayra","Chaska"],
++	"n_h":["Haikan","Karuk","Talen","Kairen","Teyuk","Ailan"],
++	"n_f":["Haikena","Alaya","Tayana","Kairi","Araina","Nayeli"],
++	"b_h":["Kutral","Amaruk","Tairan","Aukar","Lihuar","Nayran"],
++	"b_f":["Maite","Sairen","Aylén","Nayra","Yaralí","Liraya"],
++	"c_h":["Arenko","Kairon","Nailuk","Tairon","Aukan","Maruk"],
++	"c_f":["Kalina","Arenka","Tairá","Nairena","Maray","Ailura"],
++	"spanish_h":["Martín","Alonso","Diego","Rodrigo","Gonzalo","Fernando"],
++	"spanish_f":["Isabel","Beatriz","Catalina","Inés","Leonor","Elvira"],
++	"english_h":["Edward","William","Arthur","Henry","Thomas","Richard"],
++	"english_f":["Alice","Eleanor","Agnes","Margaret","Edith","Elizabeth"],
++	"french_h":["Louis","Étienne","Henri","Gaspard","Lucien","Philippe"],
++	"french_f":["Élise","Jeanne","Agnès","Camille","Céleste","Madeleine"],
++	"dutch_h":["Willem","Pieter","Hendrik","Dirk","Jan","Cornelis"],
++	"dutch_f":["Johanna","Annelies","Marlies","Lieke","Catrijn","Maria"],
++	"italian_h":["Lorenzo","Matteo","Marco","Giovanni","Dante","Luca"],
++	"italian_f":["Giulia","Isabella","Lucia","Caterina","Bianca","Fiamma"]
++}
+ var menu_name_cb647
+ var menu_name_active647:bool=false
+ func menu_name_supported647()->bool:
+@@ -1829,9 +1854,14 @@
+ 	error=["Máximo 14 caracteres; se muestra el nombre resultante.","Maximum 14 characters; the displayed name is used.","14 caractères maximum ; le nom affiché sera utilisé.","最多14个字符；以显示的名字为准。","最大14文字。表示中の名前を使用します。","Maximal 14 Zeichen; der angezeigte Name wird verwendet.","Máximo de 14 caracteres; será usado o nome exibido."][clampi(g.language,0,6)]
+ 	queue_redraw()
+ func new_name():
+-	var a = RandomNumberGenerator.new()
+-	a.randomize()
+-	entry.text = names[a.randi_range(0, 11) if not g.faction else a.randi_range(12, 15)] + str(a.randi_range(11, 999))
++	# No reroll of a saved character or an in-progress name entry.
++	if not g.s.nick.is_empty():return
++	var row:Array=NAME_POOLS648[str(g.current().id)]
++	var previous:String=entry.text
++	var suggested:String=previous
++	while suggested==previous:
++		suggested=str(row[randi_range(0,row.size()-1)])+str(randi_range(11,999))
++	entry.text=suggested
+ 	error = ""
+ func identity():
+ 	if last_side == g.s.hero: return
