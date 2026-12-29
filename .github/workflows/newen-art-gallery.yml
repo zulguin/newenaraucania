@@ -1,0 +1,88 @@
+name: Newen - official art gallery overlay
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/newen-art-gallery.yml"]
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: newen-pages
+  cancel-in-progress: false
+jobs:
+  overlay:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate pinned published artifact and main lease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/zulguin/newenaraucania/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api repos/zulguin/newenaraucania/actions/artifacts/18132668349 --jq '.digest' | grep -Fx 'sha256:1d535d6539100d5727836927922921b3073d6fc3920d1cbbb50193a769899c31'
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: prior-pages
+          github-token: ${{ github.token }}
+          repository: zulguin/newenaraucania
+          run-id: 52494478343
+      - name: Overlay only the artwork and homepage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir _site
+          tar -xf prior-pages/artifact.tar -C _site
+          python3 - <<'PY'
+          import hashlib,urllib.request,os,re
+          from pathlib import Path
+          site=Path('_site')
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          def get(url):
+              return urllib.request.urlopen(urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'Newen Art QA'}),timeout=120).read()
+          base='https://zulguin.github.io/newenaraucania/'
+          old=(site/'index.html').read_bytes()
+          assert sha(old)=='712d72c60adafdc2a8da08ad6b17716bcae8982559495909235af42df7fff5a4'
+          assert get(base+'index.html')==old,'live homepage has changed'
+          checks=['prueba-3d/jugar/index.html','prueba-3d/web-version.json','prueba641/web-version.json','prueba646/web-version.json','prueba647/web-version.json','prueba654/web-version.json','prueba654/jugar/index.html','prueba654/jugar/newen-intro650.js']
+          for path in checks:
+              assert (site/path).read_bytes()==get(base+path),path
+          assert sha((site/'prueba-3d/jugar/index.html').read_bytes())=='321379acdcc04f2d8f00e6285feb08b44d24416b713a4f2aeb5539314c284616'
+          assert sha((site/'prueba654/jugar/index.html').read_bytes())=='3300cc821df7704efd164bb0272fb687d0eac109085dfcd5fec69365ccbb61dc'
+          raw='https://raw.githubusercontent.com/zulguin/newenaraucania/'+os.environ['GITHUB_SHA']+'/tools/newen-home-polish/'
+          new=get(raw+'index.html')
+          assert sha(new)=='3ae0f0d86ea32308da0a26fcd7f1fa8c0e7d9389b8a3531643b8e79903e55d53'
+          href=lambda b:set(re.findall(rb'href="([^"]+)"',b))
+          assert href(old)<=href(new)
+          assert all(b'317.18.393' in x for x in href(new) if x.endswith(b'.apk'))
+          art={'portal/art/newen-batalla.webp':'7b00341a9b6fd491e7af70ded1b1371159525e3b1cc710dd15b1fe7244762263','portal/art/newen-armaduras.webp':'d0525d7e3b49ea382b2a31ac3809e824530dbad0dd0c13a689251ddfb6903530'}
+          def manifest():
+              return {p.relative_to(site).as_posix():sha(p.read_bytes()) for p in site.rglob('*') if p.is_file() and p!=site/'index.html'}
+          before=manifest()
+          for path,want in art.items():
+              assert path not in before
+              data=get(raw+'art/'+Path(path).name);assert sha(data)==want
+              (site/path).write_bytes(data)
+          (site/'index.html').write_bytes(new)
+          assert manifest()=={**before,**art}
+          total=sum(p.stat().st_size for p in site.rglob('*') if p.is_file())
+          assert total<1_000_000_000
+          print('NEWEN_ART_ONLY_VERIFIED',len(before),'unchanged files',len(art),'new art files',total,'bytes')
+          PY
+          test "$(gh api repos/zulguin/newenaraucania/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: overlay
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the verified art gallery
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -4,7 +4,8 @@ from hashlib import sha256
 import sys,re
 from html.parser import HTMLParser
 OLD='95faed0d0539fbb999db7a20fdb4bb03049d1dac3f1f15b9a37c2ad396b5ae70'
-NEW='712d72c60adafdc2a8da08ad6b17716bcae8982559495909235af42df7fff5a4'
+NEW='3ae0f0d86ea32308da0a26fcd7f1fa8c0e7d9389b8a3531643b8e79903e55d53'
+PREVIOUS='712d72c60adafdc2a8da08ad6b17716bcae8982559495909235af42df7fff5a4'
 CANDIDATE='3300cc821df7704efd164bb0272fb687d0eac109085dfcd5fec69365ccbb61dc'
 def digest(data):return sha256(data).hexdigest()
 class P(HTMLParser):
@@ -14,15 +15,31 @@ class P(HTMLParser):
   if 'href'in d:self.links.add(d['href'])
   if 'id'in d:self.ids.add(d['id'])
 def parse(s):p=P();p.feed(s);return p
+def ensure_art(html,template,available):
+ if 'id="arte-newen-batalla"' in html:return html
+ style=re.search(r'<style id="newen-art-collection-style">.*?</style>',template,re.S)[0]
+ battle=re.search(r'<section class="art-feature" id="arte-newen-batalla">.*?</section>',template,re.S)
+ if not battle:
+  battle=re.search(r'<section class="art-feature" id="arte-newen-batalla"[^>]*>.*?</section>',template,re.S)
+ character=re.search(r'<figure class="art-character-feature" id="arte-armaduras">.*?</figure>',template,re.S)[0]
+ art=battle[0]
+ if not available:art=art.replace('href="prueba654/">Probar la beta .654','href="#descargas">Ver versiones disponibles')
+ html=html.replace('</head>',style+'</head>',1)
+ html=html.replace('<div class="hero-layout">',art+'<div class="hero-layout">',1)
+ html=html.replace('<div class="selector-shot">',character+'<div class="selector-shot">',1)
+ assert 'id="arte-newen-batalla"' in html and 'id="arte-armaduras"' in html
+ return html
 def transform(site,template):
  home=site/'index.html';before=home.read_text()
- if digest(home.read_bytes())==NEW or 'id="newen-home-polish-style"' in before:return before
+ if digest(home.read_bytes())==NEW:return before
  original=parse(before)
  # The exact approved snapshot can be applied only to the matching historical page.
  qa=site/'prueba654/jugar/index.html'
  available=qa.exists() and digest(qa.read_bytes())==CANDIDATE
- if digest(home.read_bytes())==OLD and available:
+ if digest(home.read_bytes()) in (OLD,PREVIOUS) and available:
   after=template
+ elif 'id="newen-home-polish-style"' in before:
+  after=before
  else:
   # Keep any dynamically generated version labels, channels, hrefs and controls.
   # Apply the visual components, not the .654 version-specific promotion.
@@ -42,11 +59,18 @@ def transform(site,template):
   else:
    after=after.replace('<figure class="hero-art"><img','<figure class="hero-art"><img class="cinema"',1)
   # Current/future auto-generated links and version text remain intact.
+ after=ensure_art(after,template,available)
  new=parse(after)
  assert original.links<=new.links and original.ids<=new.ids
  return after
 if __name__=='__main__':
  site=Path(sys.argv[1]); template=Path(__file__).with_name('index.html').read_text()
+ from shutil import copyfile
+ art=site/'portal/art';art.mkdir(parents=True,exist_ok=True)
+ for filename in ('newen-batalla.webp','newen-armaduras.webp'):
+  src=Path(__file__).with_name('art')/filename;dst=art/filename
+  if dst.exists():assert digest(dst.read_bytes())==digest(src.read_bytes()),filename
+  else:copyfile(src,dst)
  new=transform(site,template)
  (site/'index.html').write_text(new)
  print('NEWEN_HOMEPAGE_FINAL_TRANSFORM',len(new))
