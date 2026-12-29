@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Clean Windows runner: install old official .378 then overinstall .654 (no uninstall)."""
+import argparse, hashlib,json,os,subprocess,time,urllib.request
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+OLD_SHA='d5b5d117f2d4d667cccc1feb1405c0464e962b54fa757d1b28c774c92da976ce'
+PREVIOUS_QA_SHA='53ebd67bd7ef13b949fa889487c7f3eebbf338cee3cb239ad1e0790a9f21e226'
+PREVIOUS_PCK_SHA='a0ac781451f98882c9424353b99342c19aa55dbfbbeb8762812dd4137a9b1653'
+PCK_SHA='53dbf4a3fe5779e49f330ab6003f0ee9a38a48f189571105f9152ecd65028da4'
+KEY='newenaraucania.survival3d.browser-save.v1.f0.h00'
+PRESENT='newenaraucania.survival3d.browser-save.v1.presentation'
+CLASSIC_ENTRY='newen25d-entry-v1'
+CLASSIC_EVENTS='newen-25d-rutas-eventos-20261208-v1'
+def sha(p):
+    with open(p,'rb')as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def install(p):
+    # Run with fresh runner, same NSIS per-user install path. No uninstall command.
+    cmd=[str(p.resolve()),'/S']
+    r=subprocess.run(cmd,timeout=240);assert r.returncode==0
+def exe_path():
+    root=Path(os.environ['LOCALAPPDATA'])/'Programs'/'Newen Araucania'
+    p=root/'Newen Araucania.exe'
+    assert p.is_file(),f'Expected original NSIS per-user path missing: {p}'
+    return p
+def cdp(p,port):
+    for i in range(90):
+        try:
+            with urllib.request.urlopen('http://127.0.0.1:'+str(port)+'/json/version',timeout=2)as r:assert r.status==200
+            return p.chromium.connect_over_cdp('http://127.0.0.1:'+str(port))
+        except Exception:
+            time.sleep(1)
+    raise AssertionError('No Electron CDP endpoint')
+def launch(exe,port):
+    return subprocess.Popen([str(exe),'--remote-debugging-port='+str(port),'--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-background-networking'],cwd=exe.parent)
+def get_page(browser):
+    for _ in range(60):
+        for c in browser.contexts:
+            for page in c.pages:
+                if page.url.lower().startswith('file:') and page.url.endswith('/web/index.html'):return page
+        time.sleep(1)
+    raise AssertionError('No original file-scheme game page')
+def close(browser,proc):
+    # Browser.close shuts the app, ensuring old storage is persisted before upgrade.
+    try:browser.new_browser_cdp_session().send('Browser.close')
+    except Exception:pass
+    try:proc.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        # Only the test process started on this isolated CI runner.
+        subprocess.run(['taskkill','/PID',str(proc.pid),'/T','/F'],capture_output=True,check=False)
+        proc.wait(timeout=20)
+def norm(v):
+    d=json.loads(v);d.pop('_newen_web_revision',None);return d
+def test(old,previous,new,fixture,out):
+    assert sha(old)==OLD_SHA and sha(previous)==PREVIOUS_QA_SHA
+    assert old.exists()and new.exists()
+    out.mkdir(exist_ok=True)
+    install(old);exe=exe_path();original=exe.resolve()
+    seeds=json.loads(fixture.read_text(encoding='utf8'))
+    # Explicit synthetic legacy .378 save in a different slot; no real profiles.
+    seeds[CLASSIC_ENTRY]=json.dumps({'hero':'c_f','nickname':'WinClassic647','preEntry':False},separators=(',',':'))
+    seeds[CLASSIC_EVENTS]=json.dumps({'seed':647,'level':12,'xp':20,'equipoInicial':{'hero':'c_f'},'backpackWallet':{'gold':321,'tonics':7},'loot':{},'wins':{}},separators=(',',':'))
+    with sync_playwright()as p:
+        proc=launch(exe,9481);b=cdp(p,9481);page=get_page(b)
+        try:
+            page.wait_for_load_state('domcontentloaded',timeout=120000)
+            url=page.url
+            data=page.evaluate('(seed)=>{for(const [k,v] of Object.entries(seed))localStorage.setItem(k,v);return Object.fromEntries(Object.keys(seed).map(k=>[k,localStorage.getItem(k)]))}',seeds)
+            assert data==seeds
+            print('OLD378_SYNTHETIC_STORAGE_PASS',flush=True)
+        finally:close(b,proc)
+        install(previous);exe=exe_path();assert exe.resolve()==original,'Previous QA install path changed'
+        pck=exe.parent/'resources'/'app.asar.unpacked'/'web'/'index.pck';assert pck.is_file()and sha(pck)==PREVIOUS_PCK_SHA
+        proc=launch(exe,9484);b=cdp(p,9484);page=get_page(b)
+        try:
+            assert page.url==url,'Previous QA file-origin URL changed'
+            page.wait_for_function('!document.getElementById("status")', timeout=250000)
+            assert page.evaluate('window.NewenWindowsShell.available') is True
+            assert norm(page.evaluate('(k)=>localStorage.getItem(k)',KEY))==norm(seeds[KEY])
+            assert page.evaluate('(k)=>localStorage.getItem(k)',CLASSIC_ENTRY)==seeds[CLASSIC_ENTRY]
+            print('WINDOWS647_PREVIOUS_QA_BOOT_AND_SAVE_PASS',flush=True)
+        finally:close(b,proc)
+        install(new);exe=exe_path();assert exe.resolve()==original,'Install path changed'
+        pck=exe.parent/'resources'/'app.asar.unpacked'/'web'/'index.pck';assert pck.is_file()and sha(pck)==PCK_SHA
+        video=pck.parent/'intro653'/'intro.mp4'
+        assert video.is_file() and sha(video)=='6f0054f661ce5a3f26ce30fed6eba9b985dcfbb4d4e3c2ffb616c3ae24647108'
+        print('WINDOWS_OVERINSTALL_PATH_PCK_AND_INTRO_PASS',flush=True)
+        proc=launch(exe,9482);b=cdp(p,9482);page=get_page(b)
+        try:
+            assert page.url==url,'File-origin URL changed'
+            page.wait_for_load_state('domcontentloaded',timeout=120000)
+            # Restart only if the short animation finished before CDP attached.
+            # Exact preloader animation must advance through the installed MP4.
+            try:page.wait_for_function("document.querySelector('video')?.currentTime > .25 && document.querySelector('video')?.currentTime < 4.9",timeout=20000)
+            except Exception:
+                page.wait_for_function('!document.getElementById("status") && !document.querySelector("video")',timeout=250000)
+                page.reload(wait_until='domcontentloaded',timeout=120000)
+                page.wait_for_function("document.querySelector('video')?.currentTime > .25 && document.querySelector('video')?.currentTime < 4.9",timeout=60000)
+            assert page.evaluate("document.querySelector('video').currentSrc.endsWith('/intro653/intro.mp4')")
+            page.screenshot(path=str(out/'windows654-animation-start.png'),timeout=90000)
+            page.wait_for_function("document.querySelector('video')?.currentTime > 5.0",timeout=30000)
+            page.screenshot(path=str(out/'windows654-animation-combat.png'),timeout=90000)
+            page.wait_for_function('!document.getElementById("status") && !document.querySelector("video")',timeout=250000)
+            print('WINDOWS654_INSTALLED_ANIMATED_INTRO_AND_HANDOFF_PASS',flush=True)
+            assert page.evaluate('window.NewenWindowsShell.available') is True
+            assert page.evaluate('typeof require')=='undefined'
+            saves=page.evaluate('Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)]))')
+            for k in [CLASSIC_ENTRY,CLASSIC_EVENTS]:assert saves[k]==seeds[k],k
+            assert norm(saves[KEY])==norm(seeds[KEY])
+            # This is the same verified migration adapter used by .393, gated on
+            # the Windows Electron marker and original file origin; no write/delete.
+            profiles=json.loads(page.evaluate('window.NewenClassicUpgrade.list_json()'))
+            assert any(x['hero']=='c_f' and x['level']==12 and x['nickname']=='WinClassic647' for x in profiles)
+            exported=json.loads(page.evaluate('window.NewenClassicUpgrade.read_json("2.5d","c_f")'))
+            ent=exported['entries'][0];assert ent['coins']==321 and ent['level']==12 and ent['nickname']=='WinClassic647'
+            print('WINDOWS_654_REAL_BOOT_AND_CLASSIC_STORAGE_PRESERVED',flush=True)
+            page.screenshot(path=str(out/'windows654-roster.png'),timeout=90000)
+        finally:close(b,proc)
+        # Full native relaunch from same installed EXE, independently reads saved state.
+        proc=launch(exe,9483);b=cdp(p,9483);page=get_page(b)
+        try:
+            page.wait_for_function('!document.getElementById("status")',timeout=250000)
+            assert norm(page.evaluate('(k)=>localStorage.getItem(k)',KEY))==norm(seeds[KEY])
+            assert page.evaluate('(k)=>localStorage.getItem(k)',CLASSIC_ENTRY)==seeds[CLASSIC_ENTRY]
+            assert json.loads(page.evaluate('window.NewenClassicUpgrade.list_json()'))==profiles
+            print('WINDOWS654_REOPEN_SAVE_PASS',flush=True)
+        finally:close(b,proc)
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--old',type=Path,required=True);p.add_argument('--previous',type=Path,required=True);p.add_argument('--new',type=Path,required=True);p.add_argument('--fixture',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    a=p.parse_args();test(a.old,a.previous,a.new,a.fixture,a.out)
