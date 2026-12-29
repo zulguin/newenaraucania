@@ -1,0 +1,78 @@
+--- apk647/repack_android.py	2026-12-28 21:46:53.732406498 -0300
++++ boot649/android/repack_android.py	2026-12-28 22:15:32.328949030 -0300
+@@ -111,6 +111,30 @@
+ NAME647_JS_SHA='5cbf24003564217c0e2cd99eeecd82ba19db2f4d7a6cc5382f81a4b204ce76bc'
+ NAME647_ASSET='assets/public/newen-name-647.js'
+ 
++BOOT649_CARD_SHA='a753b32163104416fd009bb94359b5290f0942306cae9ea7e10426769b7b790e'
++BOOT649_GODOT_SHA='3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e'
++BOOT649_PATH='assets/public/index.png'
++
++def boot649_assets(old):
++ # The official 393 input APK is already SHA-pinned. Only replace its known
++ # loader/splash images, never the launcher icon or Android system icon.
++ root=Path(__file__).with_name("boot649")
++ card=(root/"index.png").read_bytes()
++ assert hashlib.sha256(card).hexdigest()==BOOT649_CARD_SHA
++ assert hashlib.sha256(old.read(BOOT649_PATH)).hexdigest()==BOOT649_GODOT_SHA
++ manifest=json.loads((root/"splash_manifest.json").read_text())
++ names={n for n in old.namelist() if n.startswith("res/drawable") and n.endswith("/splash.png")}
++ assert len(names)==11 and names==set(manifest)
++ result={BOOT649_PATH:card}
++ for n in names:
++  b=(root/n).read_bytes();m=manifest[n]
++  assert hashlib.sha256(b).hexdigest()==m["sha256"]
++  assert b[:8]==b"\x89PNG\r\n\x1a\n" and b[12:16]==b"IHDR"
++  assert list(struct.unpack_from(">II",b,16))==m["size"]
++  orig=old.read(n);assert list(struct.unpack_from(">II",orig,16))==m["size"]
++  result[n]=b
++ return result
++
+ def new_html(source,pck_size):
+  html=source.decode('utf8')
+  assert html.count('data-version="'+OLD_NAME+'"')==1
+@@ -123,6 +147,10 @@
+  html=html.replace(engine_tag,'<script src="newen-name-647.js"></script>\n'+engine_tag)
+  assert html.count('"canvasResizePolicy":2')==1
+  html=html.replace('"canvasResizePolicy":2','"canvasResizePolicy":0')
++ assert html.count('src="index.png"')==1
++ html=html.replace('src="index.png"','src="index.png?boot=649"')
++ assert html.count('background-color: #242424;')==1
++ html=html.replace('background-color: #242424;','background-color: #060b13;')
+  return html.encode('utf8')
+ 
+ def signed_metadata(name):
+@@ -138,6 +166,7 @@
+  with zipfile.ZipFile(old_p) as old,zipfile.ZipFile(output,'w',allowZip64=False,compresslevel=6) as out:
+   oldfiles=entrymap(old);assert len(oldfiles)==len([x for x in old.infolist() if not x.is_dir()])
+   assert NAME647_ASSET not in oldfiles
++  splashes=boot649_assets(old)
+   assert hashlib.sha256(old.read('assets/public/index.js')).hexdigest()==ENGINE_JS_SHA
+   assert hashlib.sha256(old.read('assets/public/index.wasm')).hexdigest()==ENGINE_WASM_SHA
+   assert hashlib.sha256(old.read('assets/public/nuevo-aviso-android.js')).hexdigest()==OLD_UPDATE_SHA
+@@ -151,6 +180,8 @@
+     out.writestr(newinfo,new_html(old.read(info),Path(pck).stat().st_size))
+    elif name=='assets/public/nuevo-aviso-android.js':
+     out.writestr(newinfo,update)
++   elif name in splashes:
++    out.writestr(newinfo,splashes[name])
+    elif name=='assets/public/index.pck':
+     with open(pck,'rb') as src,out.open(newinfo,'w') as dest:shutil.copyfileobj(src,dest,1024*1024)
+    else:
+@@ -159,7 +190,7 @@
+  # Verify exact unchanged contents by size+CRC AND SHA256 hashes in streaming.
+  with zipfile.ZipFile(old_p) as old,zipfile.ZipFile(output) as out:
+   oldfiles=entrymap(old);newfiles=entrymap(out)
+-  changed={'AndroidManifest.xml','assets/public/index.html','assets/public/index.pck','assets/public/nuevo-aviso-android.js',NAME647_ASSET}
++  changed={'AndroidManifest.xml','assets/public/index.html','assets/public/index.pck','assets/public/nuevo-aviso-android.js',NAME647_ASSET}|set(splashes)
+   assert set(newfiles)=={n for n in oldfiles if not signed_metadata(n)}|{NAME647_ASSET}
+   same=0
+   for n,info in newfiles.items():
+@@ -174,6 +205,7 @@
+   assert out.read('assets/public/index.html')==new_html(old.read('assets/public/index.html'),Path(pck).stat().st_size)
+   assert out.read('assets/public/nuevo-aviso-android.js')==update
+   assert out.read(NAME647_ASSET)==keyboard
++  for n,b in splashes.items():assert out.read(n)==b
+   h=hashlib.sha256()
+   with out.open('assets/public/index.pck') as f:
+    for block in iter(lambda:f.read(1024*1024),b''):h.update(block)

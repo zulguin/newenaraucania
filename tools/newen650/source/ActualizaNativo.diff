@@ -1,0 +1,11 @@
+--- a/ActualizaNativo.gd
++++ b/ActualizaNativo.gd
+@@ -2,7 +2,7 @@
+ const HOME="https://zulguin.github.io/newenaraucania/"
+ const FEED="https://api.github.com/repos/zulguin/newenaraucania/releases?per_page=15"
+ const ROOT="https://github.com/zulguin/newenaraucania/releases/download/"
+-const VERSION=317018647
++const VERSION=317018650
+ const WORDS=[
+ 	["Buscando actualizaciones…","No hay una actualización más nueva.","No se pudo consultar. Usa la página oficial.","Actualización disponible en la página oficial"],
+ 	["Checking for updates…","No newer update is available.","Could not check. Use the official site.","Update available on the official site"],

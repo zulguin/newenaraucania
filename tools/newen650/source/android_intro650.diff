@@ -1,0 +1,80 @@
+--- boot649/android/repack_android.py	2026-12-28 22:15:32.328949030 -0300
++++ integrate650/android/repack_android.py	2026-12-28 22:35:24.091865736 -0300
+@@ -6,7 +6,7 @@
+ import argparse,copy,gzip,hashlib,io,json,mmap,re,shutil,struct,tempfile,zipfile
+ from pathlib import PurePosixPath,Path
+ OFFICIAL_SHA='3ea52bbe7542fa87031a0ac326f7d3696f8a4e9d00fbe503ee90ac4ba2f9260e'
+-OLD_NAME='317.18.393';NEW_NAME='317.18.647';OLD_CODE=317018393;NEW_CODE=317018647
++OLD_NAME='317.18.393';NEW_NAME='317.18.650';OLD_CODE=317018393;NEW_CODE=317018650
+ ENGINE_JS_SHA='c430d0e8fbfdbb756b1809ef7b5bb5a3131325ed100bd23c8ff9f353129bbd16'
+ ENGINE_WASM_SHA='ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0'
+ OLD_UPDATE_SHA='ba57a686324f8c443d3aa1af9911d9c128e2f2c27c1af95bcd5a8685c9bec17b'
+@@ -135,6 +135,16 @@
+   result[n]=b
+  return result
+ 
++INTRO650_HASHES = {'assets/public/newen-intro650.js': '9b6fc12e526617bf73ddb5b44aa37bdac99cce3ea5a258ef9062240608fe242c', 'assets/public/intro650/OFL-Noto-CJK.txt': '849f4ea9c214fa4ac3593b770c699f387534b11ce671264c1b10d85bdcb5997b', 'assets/public/intro650/alianza.jpg': '08b8f285d1965673ce803359551ddb121021a916f63b098a8387c09d2b743b94', 'assets/public/intro650/jp.otf': 'c3f5ed25a8c1286c629bde96f41787ad908a7cd1cff50fdb75e4be5d34d972a1', 'assets/public/intro650/leyendas.jpg': '17f7416ff983bc303360cbbbc986a0b1873949514616a85f976e2cf4f369a7ad', 'assets/public/intro650/oleaje.jpg': '7eeb41c901d8c5ff69d2434bce8a59f7e370d890ea05420c1ad52299b48e1de9', 'assets/public/intro650/sc.otf': 'c6062df8174b1cc60726b5b3f53cbeac192283dac8c163da5fd5e650da662b1c', 'assets/public/intro650/title.png': '02f4f6fb72e22daba8884cfa136cab66c0a832f0c323b9f51e82205e603f139c'}
++def intro650_assets():
++ root=Path(__file__).parent
++ result={}
++ for n,expected in INTRO650_HASHES.items():
++  b=(root/n.removeprefix("assets/public/")).read_bytes()
++  assert hashlib.sha256(b).hexdigest()==expected
++  result[n]=b
++ return result
++
+ def new_html(source,pck_size):
+  html=source.decode('utf8')
+  assert html.count('data-version="'+OLD_NAME+'"')==1
+@@ -144,13 +154,18 @@
+  html=html.replace('data-version="'+OLD_NAME+'"','data-version="'+NEW_NAME+'"').replace('"index.pck":77364580','"index.pck":'+str(pck_size))
+  engine_tag='<script src="index.js"></script>'
+  assert html.count(engine_tag)==1
+- html=html.replace(engine_tag,'<script src="newen-name-647.js"></script>\n'+engine_tag)
++ html=html.replace(engine_tag,'<script src="newen-name-647.js"></script>\n<script src="newen-intro650.js"></script>\n'+engine_tag)
+  assert html.count('"canvasResizePolicy":2')==1
+  html=html.replace('"canvasResizePolicy":2','"canvasResizePolicy":0')
+  assert html.count('src="index.png"')==1
+- html=html.replace('src="index.png"','src="index.png?boot=649"')
++ html=html.replace('src="index.png"','src="index.png?boot=650"')
+  assert html.count('background-color: #242424;')==1
+  html=html.replace('background-color: #242424;','background-color: #060b13;')
++ assert html.count("if (mode === 'hidden') {")==1
++ assert html.count("statusMode = mode;")==1
++ html=html.replace("if (mode === 'hidden') {","if (mode === 'hidden') {\n window.NewenIntro650?.stop();")
++ html=html.replace("statusMode = mode;","statusMode = mode;\n if(mode === 'progress')window.NewenIntro650?.start();\n if(mode === 'notice')window.NewenIntro650?.stop();")
++
+  return html.encode('utf8')
+ 
+ def signed_metadata(name):
+@@ -167,6 +182,7 @@
+   oldfiles=entrymap(old);assert len(oldfiles)==len([x for x in old.infolist() if not x.is_dir()])
+   assert NAME647_ASSET not in oldfiles
+   splashes=boot649_assets(old)
++  intros=intro650_assets();assert not set(intros)&set(oldfiles)
+   assert hashlib.sha256(old.read('assets/public/index.js')).hexdigest()==ENGINE_JS_SHA
+   assert hashlib.sha256(old.read('assets/public/index.wasm')).hexdigest()==ENGINE_WASM_SHA
+   assert hashlib.sha256(old.read('assets/public/nuevo-aviso-android.js')).hexdigest()==OLD_UPDATE_SHA
+@@ -187,11 +203,12 @@
+    else:
+     with old.open(info) as src,out.open(newinfo,'w') as dest:shutil.copyfileobj(src,dest,1024*1024)
+   out.writestr(NAME647_ASSET,keyboard,compress_type=zipfile.ZIP_DEFLATED)
++  for n,b in intros.items():out.writestr(n,b,compress_type=zipfile.ZIP_DEFLATED)
+  # Verify exact unchanged contents by size+CRC AND SHA256 hashes in streaming.
+  with zipfile.ZipFile(old_p) as old,zipfile.ZipFile(output) as out:
+   oldfiles=entrymap(old);newfiles=entrymap(out)
+-  changed={'AndroidManifest.xml','assets/public/index.html','assets/public/index.pck','assets/public/nuevo-aviso-android.js',NAME647_ASSET}|set(splashes)
+-  assert set(newfiles)=={n for n in oldfiles if not signed_metadata(n)}|{NAME647_ASSET}
++  changed={'AndroidManifest.xml','assets/public/index.html','assets/public/index.pck','assets/public/nuevo-aviso-android.js',NAME647_ASSET}|set(splashes)|set(intros)
++  assert set(newfiles)=={n for n in oldfiles if not signed_metadata(n)}|{NAME647_ASSET}|set(intros)
+   same=0
+   for n,info in newfiles.items():
+    if n in changed:continue
+@@ -206,6 +223,7 @@
+   assert out.read('assets/public/nuevo-aviso-android.js')==update
+   assert out.read(NAME647_ASSET)==keyboard
+   for n,b in splashes.items():assert out.read(n)==b
++  for n,b in intros.items():assert out.read(n)==b
+   h=hashlib.sha256()
+   with out.open('assets/public/index.pck') as f:
+    for block in iter(lambda:f.read(1024*1024),b''):h.update(block)

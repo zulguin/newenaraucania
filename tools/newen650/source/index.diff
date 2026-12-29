@@ -1,0 +1,27 @@
+--- boot649/web/index.html	2026-12-28 22:15:32.329086167 -0300
++++ intro650/web/index.html	2026-12-28 22:28:25.011370226 -0300
+@@ -135,6 +135,7 @@
+ </div>
+ <script src="newen-web-update-r1.js"></script>
+ <script src="newen-name-647.js"></script>
++<script src="newen-intro650.js"></script>
+ 	<script src="builds/web-000386/index.js"></script>
+ 		<script>
+ const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"builds/web-000386/index","experimentalVK":true,"fileSizes":{"builds/web-000386/index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+@@ -154,6 +155,7 @@
+ 			return;
+ 		}
+ 		if (mode === 'hidden') {
++            window.NewenIntro650?.stop();
+ 			statusOverlay.remove();
+ 			initializing = false;
+ 			return;
+@@ -162,6 +164,8 @@
+ 		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+ 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+ 		statusMode = mode;
++        if(mode === 'progress')window.NewenIntro650?.start();
++        if(mode === 'notice')window.NewenIntro650?.stop();
+ 	}
+ 
+ 	function setStatusNotice(text) {

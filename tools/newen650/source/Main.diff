@@ -1,0 +1,102 @@
+--- a/Main.gd
++++ b/Main.gd
+@@ -177,6 +177,7 @@
+ var zona_horaria: = Reloj.CHILE
+ var language = 0
+ var age = -1
++var blood650=preload("res://blood650/CombatBlood650.gd").new()
+ var locked_difficulty = 0
+ var locked_level = 1
+ const Errantes = preload("res://EventosErrantes.gd")
+@@ -317,7 +318,7 @@
+ const Leyenda = preload("res://LeyendaCuero.gd")
+ var routes = preload("res://Rutas.gd").new()
+ func _ready():
+-	ProjectSettings.set_setting("application/config/version", "317.18.647")
++	ProjectSettings.set_setting("application/config/version", "317.18.650")
+ 	seed(378)
+ 	dev = preload("res://Desarrollo.gd").new(self)
+ 	settings.load("user://presentacion.cfg")
+@@ -334,6 +335,9 @@
+ 			language = confirmation.lang
+ 	stage = preload("res://Escenario.gd").new()
+ 	add_child(stage)
++	# Build identical immutable decorative batches before presenting the title.
++	# This avoids any first-selection cost while keeping stage rendering intact.
++	StageBatch648.build(stage)
+ 	if OS.has_feature("web") or OS.has_feature("mobile"): get_viewport().scaling_3d_scale = 0.8
+ 	qa = "qa" in OS.get_cmdline_user_args() or "film" in OS.get_cmdline_user_args()
+ 	maps = read("Newen_Mapas_378").mapas
+@@ -485,6 +489,7 @@
+ var menu_tick_left647:float=0.0
+ var menu_anim_dt647:float=0.0
+ var menu_draw_left647:float=0.0
++const StageBatch648=preload("res://StageBatch648.gd")
+ func refresh_preview647():
+ 	# The title stage owns the preview. Keep the actual approved mesh, but
+ 	# never build companions or run field positioning/combat while editing.
+@@ -539,6 +544,7 @@
+ 	preview_faction()
+ 
+ func show_title():
++	blood650.clear()
+ 	if tower633.active:tower633.exit()
+ 	if tower633.active:return
+ 	vecino_liberar()
+@@ -1245,6 +1251,7 @@
+ func current(): return classes[s.hero]
+ func book(): return spells[current().id]
+ func _release_hero646():
++	blood650.clear()
+ 	if not is_instance_valid(hero):return
+ 	# Keep generated per-instance materials alive until all mesh instances have
+ 	# left the render tree. Freeing an actor could destroy materials while
+@@ -1408,6 +1415,9 @@
+ 	preload("res://hero598/HeroDetail.gd").apply(figure,int(s.hero),int(s.skin),int(s.gear),dev.profile())
+ 	Wear633.apply(self,figure)
+ 	PBR630.apply(figure,"player",bool(s.light))
++	preload("res://face650/FaceFinish.gd").apply(figure,int(s.hero),dev.profile(),preload("res://body649/PlayerBody.gd").build(dev.profile(),int(s.hero)))
++	preload("res://body650/PlayerShape.gd").apply(figure,int(s.hero),dev.profile(),age)
++	preload("res://body649/PlayerBody.gd").apply(figure,int(s.hero),dev.profile())
+ 	return figure
+ func pbr630_preview_mount(index:int,parent:Node3D):
+ 	var figure=mounts.make(index,parent)
+@@ -2014,6 +2024,7 @@
+ 	dev.combo_time = 0.0
+ 	fishing = -1.0
+ 	travel_busy = true
++	blood650.clear()
+ 	roaming637.reset()
+ 	Cave544.before_travel(self,int(w),int(i),duel,room)
+ 	Odran499.clear(self)
+@@ -3827,6 +3838,7 @@
+ 			if s.cerbero.whip > 0 and Cerbero.whip_allowed(current().id) and s.gear > 0: amount += 3 * s.cerbero.whip
+ 			amount = boss_dealt(e,amount)
+ 			e.hp -= amount
++			blood650.hit(self,e,k,amount,f)
+ 			if e.name_id=="astrum_kasha" and e.phase==1:
+ 				e.hp=maxf(1.,e.hp)
+ 				var astrum=load("res://astrum633/AstrumCombat.gd")
+@@ -5053,6 +5065,7 @@
+ 		hud.open("down")
+ 		save()
+ func _process(delta):
++	blood650.tick(self,float(delta))
+ 	if loading644_running():return
+ 	if not zone: return
+ 	if mode=="start":
+@@ -5068,10 +5081,12 @@
+ 			stage.show_actor(self,minf(menu_anim_dt647,.075),hud.closeup)
+ 			menu_anim_dt647=0.0
+ 			preload("res://piel489/StudioLight.gd").enter(self)
+-			if stage.visible:zone.visible=false
++			if stage.visible:
++				zone.visible=false
++				StageBatch648.update(stage)
+ 		menu_draw_left647-=menu_dt
+ 		if menu_draw_left647<=0.0:
+-			menu_draw_left647=1.0/12.0
++			menu_draw_left647=0.5
+ 			hud.queue_redraw()
+ 		return
+ 	# Runtime guard for a checkpoint restored by a legacy path or stale callback.

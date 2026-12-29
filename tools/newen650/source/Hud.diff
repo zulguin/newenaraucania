@@ -1,0 +1,335 @@
+--- a/Hud.gd
++++ b/Hud.gd
+@@ -6,6 +6,8 @@
+ var vigs_ident=preload("res://vigs638/Ident.gd").new()
+ var profiles_edit: = false
+ var creator_open:bool=false
++var creator_body649:bool=false
++var creator_closeup_before649:bool=false
+ var creator_preview_pending:bool=false
+ var creator_preview_serial:int=0
+ var creator_pick_pending:String=""
+@@ -1006,7 +1008,7 @@
+ 	creator_preview_do(revision,int(g.s.hero))
+ 
+ func creator_preview_do(revision:int,hero_id:int):
+-	await get_tree().create_timer(0.40).timeout
++	await get_tree().create_timer(0.20).timeout
+ 	if revision!=creator_preview_serial:return
+ 	await get_tree().process_frame
+ 	if revision!=creator_preview_serial:return
+@@ -1097,8 +1099,10 @@
+ 	if id=="creator_open" and g.mode=="start" and profiles_edit and not g.progress.loaded:
+ 		creator_snapshot=g.dev.profile().duplicate(true)
+ 		hero598_before=preload("res://hero598/HeroDetail.gd").enabled(int(g.s.hero))
+-		creator_open=true;entry.hide();queue_redraw();return
++		creator_open=true;creator_body649=false;creator_closeup_before649=closeup;closeup=true;entry.hide();queue_redraw();return
+ 	if creator_open:
++		if id in ["creator_face649","creator_body649"]:
++			creator_body649=id=="creator_body649";closeup=not creator_body649;queue_redraw();return
+ 		if id=="creator_hero598" and int(g.s.hero) in [0,13] and g.mode=="start" and profiles_edit and not g.progress.loaded:
+ 			preload("res://hero598/HeroDetail.gd").toggle(int(g.s.hero));creator_preview_schedule();queue_redraw();return
+ 		if id=="creator_close" or id=="creator_cancel":
+@@ -1109,6 +1113,9 @@
+ 				else:pr.erase("creator_v1")
+ 				if creator_snapshot.has("physique485"):pr.physique485=creator_snapshot.physique485
+ 				else:pr.erase("physique485")
++				for body_key in ["height649","build649","chest650","hips650"]:
++					if creator_snapshot.has(body_key):pr[body_key]=creator_snapshot[body_key]
++					else:pr.erase(body_key)
+ 				if creator_snapshot.has("band486"):pr.band486=creator_snapshot.band486
+ 				else:pr.erase("band486")
+ 				if creator_snapshot.has("creator_identity_v1"):pr.creator_identity_v1=creator_snapshot.creator_identity_v1.duplicate(true) if creator_snapshot.creator_identity_v1 is Dictionary else creator_snapshot.creator_identity_v1
+@@ -1120,11 +1127,36 @@
+ 					var P=preload("res://physique485/BodyFit.gd")
+ 					P.apply(g.hero,int(g.s.hero),P.choice(pr,int(g.s.hero)))
+ 					preload("res://capas486/CapeHarness.gd").apply(g.hero,int(g.s.hero),P.choice(pr,int(g.s.hero)))
++					preload("res://body649/PlayerBody.gd").apply(g.hero,int(g.s.hero),pr)
++					preload("res://body650/PlayerShape.gd").apply(g.hero,int(g.s.hero),pr,g.age)
+ 				else:creator_preview_schedule()
+-			creator_open=false;queue_redraw();return
++			creator_open=false;closeup=creator_closeup_before649;queue_redraw();return
+ 		if (id.begins_with("creator_cycle:") or id.begins_with("creator_prev:")) and g.mode=="start" and profiles_edit and not g.progress.loaded:
+ 			var D=preload("res://personalizacion412/AppearanceData.gd")
+ 			var k=id.get_slice(":",1)
++			if k in ["chest650","hips650"]:
++				var A=preload("res://body650/PlayerShape.gd")
++				var pr=g.dev.profile();var id_=int(g.s.hero)
++				var direction=-1 if id.begins_with("creator_prev:") else 1
++				if creator_body649 and A.select(pr,id_,g.age,k,posmod(A.choice(pr,k)+direction,3)):
++					queue_redraw()
++					body650_schedule()
++				return
++			if k in ["height649","build649"]:
++				var Q=preload("res://body649/PlayerBody.gd")
++				var pr=g.dev.profile();var id_=int(g.s.hero)
++				var old_build=preload("res://physique485/BodyFit.gd").choice(pr,id_)
++				var direction=-1 if id.begins_with("creator_prev:") else 1
++				var next=posmod(Q.height(pr)+direction,3) if k=="height649" else posmod(Q.build(pr,id_)+direction,5)
++				if Q.choose(pr,id_,k,next):
++					var P=preload("res://physique485/BodyFit.gd")
++					if old_build!=P.choice(pr,id_):
++						if id_ in [0,13] and preload("res://hero598/HeroDetail.gd").enabled(id_):creator_preview_schedule()
++						else:
++							P.apply(g.hero,id_,P.choice(pr,id_))
++							preload("res://capas486/CapeHarness.gd").apply(g.hero,id_,P.choice(pr,id_))
++					Q.apply(g.hero,id_,pr);queue_redraw()
++				return
+ 			if k=="beard487":
+ 				var B=preload("res://barbas487/BeardFit.gd")
+ 				if B.choose(g.dev.profile(),int(g.s.hero)):creator_preview_schedule();queue_redraw()
+@@ -1304,7 +1336,10 @@
+ 		g.language = int(id.substr(4))
+ 		if g.age >= 0: store_language()
+ 		return
+-	if id.begins_with("age"): g.age = int(id.substr(3));store_language();return
++	if id in ["age0","age1"]:
++		g.age=int(id.substr(3))
++		preload("res://body650/PlayerShape.gd").apply(g.hero,int(g.s.hero),g.dev.profile(),g.age)
++		store_language();queue_redraw();return
+ 	if id.begins_with("pick"):
+ 		g.cycle_hero(int(id.substr(4)) - s.hero)
+ 		return
+@@ -1786,7 +1821,32 @@
+ var bar_slot = 0
+ var translator = preload("res://Idioma.gd").new()
+ var title_font = preload("res://Titulo.ttf")
+-var names = ["Aukan", "Kutral", "Kallfu", "Naira", "Lihuen", "Amaru", "Nahuel", "Maite", "Sayen", "Rayen", "Kuyen", "Antu", "Isabel", "Martín", "Alonso", "Beatriz"]
++# Authored game-name suggestions, not claims of historically attested names.
++# The class ID (not the current language or faction) selects its own gender pool.
++const NAME_POOLS648 = {
++	"m_h":["Aukan","Nahuel","Lautaro","Leftraru","Kallfü","Lihuen"],
++	"m_f":["Rayen","Sayen","Millaray","Ayelén","Küyen","Ailén"],
++	"k_h":["Amanik","Kailen","Kairu","Nairuk","Tairen","Arukan"],
++	"k_f":["Aimara","Naira","Ainara","Tairina","Aralí","Kairana"],
++	"s_h":["Amaru","Intial","Kuntur","Mayku","Qhapaq","Tairu"],
++	"s_f":["Sumaq","Killa","Nayara","Illari","Wayra","Chaska"],
++	"n_h":["Haikan","Karuk","Talen","Kairen","Teyuk","Ailan"],
++	"n_f":["Haikena","Alaya","Tayana","Kairi","Araina","Nayeli"],
++	"b_h":["Kutral","Amaruk","Tairan","Aukar","Lihuar","Nayran"],
++	"b_f":["Maite","Sairen","Aylén","Nayra","Yaralí","Liraya"],
++	"c_h":["Arenko","Kairon","Nailuk","Tairon","Aukan","Maruk"],
++	"c_f":["Kalina","Arenka","Tairá","Nairena","Maray","Ailura"],
++	"spanish_h":["Martín","Alonso","Diego","Rodrigo","Gonzalo","Fernando"],
++	"spanish_f":["Isabel","Beatriz","Catalina","Inés","Leonor","Elvira"],
++	"english_h":["Edward","William","Arthur","Henry","Thomas","Richard"],
++	"english_f":["Alice","Eleanor","Agnes","Margaret","Edith","Elizabeth"],
++	"french_h":["Louis","Étienne","Henri","Gaspard","Lucien","Philippe"],
++	"french_f":["Élise","Jeanne","Agnès","Camille","Céleste","Madeleine"],
++	"dutch_h":["Willem","Pieter","Hendrik","Dirk","Jan","Cornelis"],
++	"dutch_f":["Johanna","Annelies","Marlies","Lieke","Catrijn","Maria"],
++	"italian_h":["Lorenzo","Matteo","Marco","Giovanni","Dante","Luca"],
++	"italian_f":["Giulia","Isabella","Lucia","Caterina","Bianca","Fiamma"]
++}
+ var menu_name_cb647
+ var menu_name_active647:bool=false
+ func menu_name_supported647()->bool:
+@@ -1829,9 +1889,14 @@
+ 	error=["Máximo 14 caracteres; se muestra el nombre resultante.","Maximum 14 characters; the displayed name is used.","14 caractères maximum ; le nom affiché sera utilisé.","最多14个字符；以显示的名字为准。","最大14文字。表示中の名前を使用します。","Maximal 14 Zeichen; der angezeigte Name wird verwendet.","Máximo de 14 caracteres; será usado o nome exibido."][clampi(g.language,0,6)]
+ 	queue_redraw()
+ func new_name():
+-	var a = RandomNumberGenerator.new()
+-	a.randomize()
+-	entry.text = names[a.randi_range(0, 11) if not g.faction else a.randi_range(12, 15)] + str(a.randi_range(11, 999))
++	# No reroll of a saved character or an in-progress name entry.
++	if not g.s.nick.is_empty():return
++	var row:Array=NAME_POOLS648[str(g.current().id)]
++	var previous:String=entry.text
++	var suggested:String=previous
++	while suggested==previous:
++		suggested=str(row[randi_range(0,row.size()-1)])+str(randi_range(11,999))
++	entry.text=suggested
+ 	error = ""
+ func identity():
+ 	if last_side == g.s.hero: return
+@@ -4184,73 +4249,139 @@
+ 		["Personalizar","Penteado","Rosto","Cor do cabelo","Cor dos olhos","Formato sobrancelha","Cor sobrancelha","Confirmar","Cancelar","Original"]
+ 	]
+ 	return words[clampi(g.language,0,6)]
++var body650_pending:bool=false
++func body650_schedule():
++	if body650_pending:return
++	body650_pending=true
++	# Present new choice/highlight before remeshing. Both rapid taps and
++	# cancellation coalesce to the current authoritative profile.
++	await get_tree().process_frame
++	if g.mode=="start" and profiles_edit and is_instance_valid(g.hero):
++		preload("res://body650/PlayerShape.gd").apply(g.hero,int(g.s.hero),g.dev.profile(),g.age)
++	body650_pending=false
++	queue_redraw()
+ func creator_customization(portrait:bool):
+ 	var a=preload("res://personalizacion412/AppearanceData.gd").get_for(g.dev.profile())
+ 	var H=preload("res://personalizacion412/HairCustomizer.gd")
+ 	var F=preload("res://personalizacion412/FaceCustomizer.gd")
+ 	var words=creator_words()
+ 	var fields=["hair_style","face","hair_color","iris_color","brow_shape","brow_color"]
+-	var choices=[H.labels(g.s.hero),F.FACE_LABELS,H.PALETTE,["Original","Marrón","Miel","Azul","Verde","Gris","Ámbar","Violeta"],F.BROW_LABELS,H.PALETTE]
+-	var P=preload("res://physique485/BodyFit.gd")
+-	var enabled=P.applies(int(g.s.hero))
+-	var physical=P.words(g.language)
+-	var physique_pick=physical[P.choice(g.dev.profile(),g.s.hero)+1]
++	var female_faces= [
++		["Original","Pincoya · Ovalado","Heroína · Firme","Guardiana · Pómulos","Dama · Redondeado","Viajera · Alargado"],
++		["Original","Pincoya · Oval","Heroine · Defined","Guardian · Cheekbones","Lady · Rounded","Traveler · Long"],
++		["Original","Pincoya · Ovale","Héroïne · Défini","Gardienne · Pommettes","Dame · Rond","Voyageuse · Allongé"],
++		["默认","平科亚 · 椭圆","女战士 · 分明","守护者 · 颧骨","女士 · 圆","旅行者 · 长"],
++		["初期","ピンコヤ・卵型","英雄・明瞭","守護者・頬骨","貴婦人・丸型","旅人・面長"],
++		["Original","Pincoya · Oval","Heldin · Markant","Hüterin · Wangenknochen","Dame · Rund","Reisende · Lang"],
++		["Original","Pincoya · Oval","Heroína · Marcado","Guardiã · Maçãs","Dama · Arredondado","Viajante · Alongado"]
++	]
++	var face_labels= female_faces[clampi(g.language,0,6)] if int(g.s.hero)%2==1 else F.FACE_LABELS
++	var choices=[H.labels(g.s.hero),face_labels,H.PALETTE,["Original","Marrón","Miel","Azul","Verde","Gris","Ámbar","Violeta"],F.BROW_LABELS,H.PALETTE]
++	var Q=preload("res://body649/PlayerBody.gd")
++	var bw=Q.words(g.language)
++	var pr=g.dev.profile()
++	var hero_id=int(g.s.hero)
++	var height_label=bw[3+Q.height(pr)]
++	var build_label=bw[7+Q.build(pr,hero_id)]
++	var A=preload("res://body650/PlayerShape.gd")
++	var aw=A.words(g.language)
++	var adult_shape=A.supports(hero_id,g.age)
+ 	var T=preload("res://cintas486/TextileHead.gd")
+ 	var band=T.words(g.language)
+-	var band_pick=band[1 if T.selected(g.dev.profile(),int(g.s.hero)) else 2]
++	var band_pick=band[1 if T.selected(pr,hero_id) else 2]
++	var band_on=preload("res://physique485/BodyFit.gd").applies(hero_id)
+ 	var B=preload("res://barbas487/BeardFit.gd")
+-	var beard_on=B.supports(int(g.s.hero))
++	var beard_on=B.supports(hero_id)
+ 	var beard_words=B.labels(g.language)
+-	var beard_pick=beard_words[B.pick(g.dev.profile())+1]
+-	var pilot598=int(g.s.hero) in [0,13]
++	var beard_pick=beard_words[B.pick(pr)+1]
++	var pilot598=hero_id in [0,13]
+ 	var HD=preload("res://hero598/HeroDetail.gd")
+ 	if portrait:
+-		# Dynamic spacing fits every supported combination without hiding a row,
+-		# especially Mapuche/Española pilot detail and beard/body options.
+-		var total_rows:int=6+2*int(enabled)+int(beard_on)+int(pilot598)
+-		var row_step:int=mini(56, floori(388.0/float(total_rows)))
+-		var row_height:int=row_step-4
+-		box(24,583,600,543,Color("091522f4"))
+-		txt(34,621,words[0]+" · "+str(g.current().name),25,gold,580)
+-		for i in 6:
+-			var val:int=clampi(int(a.get(fields[i],0)),0,choices[i].size()-1)
+-			var pick=choices[i][val] if g.language==0 else (words[9] if val==0 else str(val))
+-			var y:int=636+i*row_step
+-			portrait_btn(42,y,55,"‹","creator_prev:"+fields[i],false,row_height)
+-			portrait_btn(103,y,440,words[i+1]+" · "+str(val+1)+"/"+str(choices[i].size())+" "+str(pick),"creator_cycle:"+fields[i],true,row_height)
+-			portrait_btn(549,y,55,"›","creator_cycle:"+fields[i],false,row_height)
+-		var row:int=6
+-		if enabled:
+-			portrait_btn(42,636+row*row_step,562,physical[0]+" : "+physique_pick+"  ›","creator_cycle:physique485",true,row_height)
+-			row+=1
+-			portrait_btn(42,636+row*row_step,562,band[0]+" : "+band_pick+"  ›","creator_cycle:band486",true,row_height)
+-			row+=1
+-		if beard_on:
+-			portrait_btn(42,636+row*row_step,562,beard_words[0]+" : "+beard_pick+"  ›","creator_cycle:beard487",true,row_height)
+-			row+=1
+-		if pilot598:portrait_btn(42,636+row*row_step,562,HD.label(g.language,int(g.s.hero)),"creator_hero598",false,row_height)
++		var panel_top:int=(685 if adult_shape else 795) if creator_body649 else 583
++		box(24,panel_top,600,1126-panel_top,Color("091522f4"))
++		txt(34,panel_top+31,words[0]+" · "+str(g.current().name),24,gold,580)
++		portrait_btn(42,panel_top+46,270,bw[0],"creator_face649",not creator_body649,47)
++		portrait_btn(332,panel_top+46,272,bw[1],"creator_body649",creator_body649,47)
++		if creator_body649:
++			var y0=787 if adult_shape else 897
++			portrait_btn(42,y0,55,"‹","creator_prev:height649",false,49)
++			portrait_btn(103,y0,440,bw[2]+": "+height_label+"  ·  "+str(Q.height(pr)+1)+"/3","creator_cycle:height649",true,49)
++			portrait_btn(549,y0,55,"›","creator_cycle:height649",false,49)
++			portrait_btn(42,y0+55,55,"‹","creator_prev:build649",false,49)
++			portrait_btn(103,y0+55,440,bw[6]+": "+build_label+"  ·  "+str(Q.build(pr,hero_id)+1)+"/5","creator_cycle:build649",true,49)
++			portrait_btn(549,y0+55,55,"›","creator_cycle:build649",false,49)
++			if adult_shape:
++				for j in 2:
++					var key=[A.CHEST,A.HIPS][j];var y=y0+110+j*55
++					var label=aw[j]+": "+aw[2+A.choice(pr,key)]
++					portrait_btn(42,y,55,"‹","creator_prev:"+key,false,49)
++					portrait_btn(103,y,440,label,"creator_cycle:"+key,true,49)
++					portrait_btn(549,y,55,"›","creator_cycle:"+key,false,49)
++			txt(42,1028,bw[12],19,ink,562)
++		else:
++			var total_rows:int=6+int(band_on)+int(beard_on)+int(pilot598)
++			var row_step:int=mini(56,floori(351.0/float(total_rows)))
++			var row_height:int=row_step-4
++			for i in 6:
++				var val:int=clampi(int(a.get(fields[i],0)),0,choices[i].size()-1)
++				var pick=choices[i][val] if g.language==0 or (i==1 and hero_id%2==1) else (words[9] if val==0 else str(val))
++				var y:int=686+i*row_step
++				portrait_btn(42,y,55,"‹","creator_prev:"+fields[i],false,row_height)
++				portrait_btn(103,y,440,words[i+1]+" · "+str(val+1)+"/"+str(choices[i].size())+" "+str(pick),"creator_cycle:"+fields[i],true,row_height)
++				portrait_btn(549,y,55,"›","creator_cycle:"+fields[i],false,row_height)
++			var row:int=6
++			if band_on:
++				portrait_btn(42,686+row*row_step,562,band[0]+" : "+band_pick+"  ›","creator_cycle:band486",true,row_height)
++				row+=1
++			if beard_on:
++				portrait_btn(42,686+row*row_step,562,beard_words[0]+" : "+beard_pick+"  ›","creator_cycle:beard487",true,row_height)
++				row+=1
++			if pilot598:portrait_btn(42,686+row*row_step,562,HD.label(g.language,hero_id),"creator_hero598",false,row_height)
+ 		portrait_btn(42,1045,270,words[8],"creator_cancel",false,64)
+ 		portrait_btn(332,1045,272,words[7],"creator_close",true,64)
+ 	else:
+ 		box(816,29,311,581,Color("091522f4"))
+-		txt(816,77,words[0],23,gold,311)
+-		for i in 6:
+-			var val=int(a.get(fields[i],0))
+-			var pick=choices[i][val] if g.language==0 else (words[9] if val==0 else str(val))
+-			txt(830,108+i*(45 if enabled else 58 if beard_on else 68),words[i+1],15,teal)
+-			var y=118+i*(45 if enabled else 58 if beard_on else 68)
+-			var h=29 if enabled else 35 if beard_on else 40
+-			button(830,y,36,"‹","creator_prev:"+fields[i],false,h)
+-			button(870,y,240,str(val+1)+"/"+str(choices[i].size())+" "+str(pick)+" ›","creator_cycle:"+fields[i],true,h)
+-		if enabled:
+-			txt(830,378,physical[0],15,teal)
+-			button(830,388,280,physique_pick+"  ›","creator_cycle:physique485",true,29)
+-			txt(830,423,band[0],15,teal)
+-			button(830,433,280,band_pick+"  ›","creator_cycle:band486",true,29)
+-		if beard_on:
+-			txt(830,468 if enabled else 456,beard_words[0],15,teal)
+-			button(830,478 if enabled else 466,280,beard_pick+"  ›","creator_cycle:beard487",true,29 if enabled else 35)
+-		if pilot598:button(830,510,280,HD.label(g.language,int(g.s.hero)),"creator_hero598",false,27)
++		txt(816,65,words[0],23,gold,311)
++		button(830,76,135,bw[0],"creator_face649",not creator_body649,37)
++		button(971,76,139,bw[1],"creator_body649",creator_body649,37)
++		if creator_body649:
++			var y0=148 if adult_shape else 168
++			var step=82 if adult_shape else 107
++			txt(830,y0-12,bw[2],20,teal)
++			button(830,y0,37,"‹","creator_prev:height649",false,48)
++			button(873,y0,194,height_label+" · "+str(Q.height(pr)+1)+"/3","creator_cycle:height649",true,48)
++			button(1073,y0,37,"›","creator_cycle:height649",false,48)
++			txt(830,y0+step-12,bw[6],20,teal)
++			button(830,y0+step,37,"‹","creator_prev:build649",false,48)
++			button(873,y0+step,194,build_label+" · "+str(Q.build(pr,hero_id)+1)+"/5","creator_cycle:build649",true,48)
++			button(1073,y0+step,37,"›","creator_cycle:build649",false,48)
++			if adult_shape:
++				for j in 2:
++					var key=[A.CHEST,A.HIPS][j];var y=y0+(j+2)*step
++					txt(830,y-12,aw[j],20,teal)
++					button(830,y,37,"‹","creator_prev:"+key,false,48)
++					button(873,y,194,aw[2+A.choice(pr,key)],"creator_cycle:"+key,true,48)
++					button(1073,y,37,"›","creator_cycle:"+key,false,48)
++			txt(830,500 if adult_shape else 385,bw[12],15,ink,280)
++		else:
++			var total_rows:int=6+int(band_on)+int(beard_on)+int(pilot598)
++			var step:int=mini(62,floori(399.0/float(total_rows)))
++			var h:int=step-17
++			for i in 6:
++				var val=int(a.get(fields[i],0))
++				var pick=choices[i][val] if g.language==0 or (i==1 and hero_id%2==1) else (words[9] if val==0 else str(val))
++				var y=123+i*step
++				txt(830,y,words[i+1],14,teal)
++				button(830,y+4,36,"‹","creator_prev:"+fields[i],false,h)
++				button(870,y+4,240,str(val+1)+"/"+str(choices[i].size())+" "+str(pick)+" ›","creator_cycle:"+fields[i],true,h)
++			var row:int=6
++			if band_on:
++				button(830,127+row*step,280,band[0]+" : "+band_pick+"  ›","creator_cycle:band486",true,h)
++				row+=1
++			if beard_on:
++				button(830,127+row*step,280,beard_words[0]+" : "+beard_pick+"  ›","creator_cycle:beard487",true,h)
++				row+=1
++			if pilot598:button(830,127+row*step,280,HD.label(g.language,hero_id),"creator_hero598",false,h)
+ 		button(830,540,131,words[8],"creator_cancel",false,48)
+ 		button(973,540,137,words[7],"creator_close",true,48)
+ 
