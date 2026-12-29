@@ -1,0 +1,35 @@
+name: Newen .654 · preparar borrador QA solamente
+on:
+  push:
+    branches: [qa-654-android]
+    paths: [".github/workflows/newen654-draft.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: newen654-draft
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa-654-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Prepare unique QA draft, do not publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.tag_name=="v317.18.654-qa") | .id')"
+          if [[ -z "$id" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name=v317.18.654-qa -f target_commitish=qa-654-android -f name="Newen .654 · QA privada" -f body="Candidata de pruebas de integración. No estable: requiere validación de actualización real y conservación de partidas en el teléfono. No desinstalar versiones existentes. APK y escritorio para QA; esta publicación no modifica el canal estable." -F draft=true -F prerelease=true -f make_latest=false > draft.json
+          else
+            [[ "$id" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/releases/$id" > draft.json
+          fi
+          python - <<'PY'
+          import json
+          r=json.load(open('draft.json'))
+          assert r['draft'] is True and r['prerelease'] is True and r['tag_name']=='v317.18.654-qa'
+          print('DRAFT654_READY',r['id'],r['html_url'])
+          PY
