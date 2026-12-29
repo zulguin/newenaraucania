@@ -1,4 +1,4 @@
-# Explicit isolated QA branch. No stable release activation, Pages changes or itch upload.
+# Explicit isolated QA branch. Manifest hash normalizes CRLF checkout on Windows. No stable release activation, Pages changes or itch upload.
 name: Newen .646 · QA Windows sobre .378 (borrador)
 on:
   push:
@@ -75,10 +75,12 @@ jobs:
             if ($new.Status -ne 'Valid' -or $new.SignerCertificate.Thumbprint -ne $old.SignerCertificate.Thumbprint) { throw 'Original Authenticode signer mismatch' }
           }
       - name: Actual Windows install, synthetic previous save, overinstall without uninstall, boot and reopen
+        id: test_upgrade
         run: |
           python tools/windows646/test_windows646.py --old Newen-Araucania-317.18.378-Setup.exe --new project/dist/Newen-Araucania-317.18.646-Setup.exe --fixture tools/windows646/fixture646.json --out windows-qa 2>&1 | Tee-Object -FilePath windows646-qa.txt
           if ($LASTEXITCODE) { throw 'Overinstall or save compatibility test failed' }
       - name: Attach QA EXE only to still-private shared draft after passing
+        id: attach
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -93,6 +95,13 @@ jobs:
             gh api --method POST "https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$DraftId/assets?name=$name" -H 'Content-Type: application/octet-stream' --input $name --jq '{name,size,state}'
             if ($LASTEXITCODE) { throw "Draft upload failed: $name" }
           }
+      - name: Preserve tested QA installer if draft attach failed
+        if: failure() && steps.test_upgrade.outcome == 'success' && steps.attach.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Newen646-Windows-QA-tested
+          path: project/dist/Newen-Araucania-317.18.646-Setup.exe
+          retention-days: 7
       - name: Save test report and screenshot for QA
         if: always()
         uses: actions/upload-artifact@v4
