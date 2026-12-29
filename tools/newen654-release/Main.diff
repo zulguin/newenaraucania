@@ -1,0 +1,11 @@
+--- a/Main.gd
++++ b/Main.gd
+@@ -318,7 +318,7 @@
+ const Leyenda = preload("res://LeyendaCuero.gd")
+ var routes = preload("res://Rutas.gd").new()
+ func _ready():
+-	ProjectSettings.set_setting("application/config/version", "317.18.650")
++	ProjectSettings.set_setting("application/config/version", "317.18.654")
+ 	seed(378)
+ 	dev = preload("res://Desarrollo.gd").new(self)
+ 	settings.load("user://presentacion.cfg")
