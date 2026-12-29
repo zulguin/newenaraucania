@@ -162,12 +162,13 @@ def main():
     p.add_argument('--patch',required=True,type=Path)
     p.add_argument('--output',required=True,type=Path)
     a=p.parse_args()
-    assert sha(a.manifest)=='acd0335c8fcde511b4befdfc54e30cef841f46a7948a1cc7af2d5c6a1fb217ac'
+    manifest_bytes=a.manifest.read_bytes().replace(b'\r\n',b'\n')
+    assert digest(manifest_bytes)=='acd0335c8fcde511b4befdfc54e30cef841f46a7948a1cc7af2d5c6a1fb217ac', 'Manifest bytes differ (except Windows checkout CRLF)'
     assert sha(a.patch)=='4a97d4ae77f8586d8cad66a7b15e3217d6be16b7305757231b2c597f03a74770'
     with tempfile.TemporaryDirectory() as d:
         bundle=Path(d)/'delta.zip'
         with zipfile.ZipFile(bundle,'w',compression=zipfile.ZIP_STORED) as z:
-            z.write(a.manifest,'delta646.json')
+            z.writestr('delta646.json',manifest_bytes)
             z.write(a.patch,'builds/web-000646-delta/patch646.bin.gz')
             z.writestr('web-version.json',json.dumps({'schema':1,'channel':'newen-3d-web','state':'ready','build':646}))
         reconstruct_delta(bundle,a.output,'ad6339c2543c445e5239fec47aaf812d42ad474cf8e2a2e2175ed158f4ce4685')
