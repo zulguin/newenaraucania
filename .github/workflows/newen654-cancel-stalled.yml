@@ -1,0 +1,38 @@
+name: Newen .654 - cancel only stalled QA checkout
+on:
+  push:
+    branches: [qa-654-cancel-checkout]
+    paths: [".github/workflows/newen654-cancel-stalled.yml"]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  cancel-only-known-qa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact run and checkout before cancellation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json,subprocess,sys
+          repo='zulguin/newenaraucania'
+          run=52449163629
+          api=lambda path:json.loads(subprocess.check_output(['gh','api',path],text=True))
+          r=api(f'repos/{repo}/actions/runs/{run}')
+          assert r['id']==run and r['head_sha']=='75f59c03fbb191f309e90cb79f8b05fb9bdc4e6a'
+          assert r['event']=='push' and r['path']=='.github/workflows/deploy-web-game.yml'
+          if r['status']=='completed':
+              print('Known QA run already completed:',r['conclusion']);sys.exit(0)
+          assert r['status']=='in_progress',r['status']
+          jobs=api(f'repos/{repo}/actions/runs/{run}/jobs')['jobs']
+          build=next(j for j in jobs if j['id']==162250858919 and j['name']=='build')
+          checkout=next(s for s in build['steps'] if s['number']==2 and 'checkout' in s['name'])
+          later=[s for s in build['steps'] if 2<s['number']<34]
+          deploy=[j for j in jobs if j['name']=='deploy']
+          if checkout['status']!='in_progress' or any(s['status'] not in ('queued','pending') for s in later) or any(j['status'] in ('in_progress','completed') and j.get('conclusion') not in ('skipped',None) for j in deploy):
+              print('Checkout has advanced, no cancellation.');sys.exit(0)
+          assert not any(j['status']=='in_progress' for j in deploy)
+          subprocess.run(['gh','api','--method','POST',f'repos/{repo}/actions/runs/{run}/cancel'],check=True)
+          print('CANCELLED_ONLY_STALLED_QA_RUN',run)
+          PY
