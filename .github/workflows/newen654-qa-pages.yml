@@ -1,0 +1,128 @@
+name: Newen .654 - isolated QA Pages overlay
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/newen654-qa-pages.yml"]
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: newen-pages
+  cancel-in-progress: false
+jobs:
+  overlay:
+    runs-on: ubuntu-latest
+    outputs:
+      needed: ${{ steps.guard.outputs.needed }}
+    steps:
+      - name: Skip if normal Pages deploy already reached exact QA
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,urllib.error,json,os,subprocess
+          url='https://zulguin.github.io/newenaraucania/'
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          def get(p):
+              return urllib.request.urlopen(urllib.request.Request(url+p+'?qa654fallback=1',headers={'Cache-Control':'no-cache','User-Agent':'Newen654 Pages QA'}),timeout=90).read()
+          current=subprocess.check_output(['gh','api','repos/zulguin/newenaraucania/git/ref/heads/main','--jq','.object.sha'],text=True).strip()
+          assert current==os.environ['GITHUB_SHA'],'main advanced; no stale overlay'
+          home=get('index.html').decode()
+          already=False
+          try:
+              already=(sha(get('prueba654/jugar/index.html'))=='3300cc821df7704efd164bb0272fb687d0eac109085dfcd5fec69365ccbb61dc' and sha(get('prueba654/jugar/newen-intro650.js'))=='7f3612baef8cee6c3d3d91ba653e96b6f4543095fa0e1bf63014338328bb858b' and json.loads(get('prueba654/web-version.json'))['build']==654 and home.count('href="prueba654/"')==2)
+          except urllib.error.HTTPError as e:
+              if e.code!=404:raise
+          assert sha(get('prueba-3d/jugar/index.html'))=='321379acdcc04f2d8f00e6285feb08b44d24416b713a4f2aeb5539314c284616','stable runtime changed'
+          assert json.loads(get('prueba-3d/web-version.json'))['build']==420
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('needed='+('false' if already else 'true')+'\n')
+          print('QA654 already live, fallback skipped' if already else 'QA654 absent: guarded overlay needed')
+          PY
+      - uses: actions/download-artifact@v4
+        if: steps.guard.outputs.needed == 'true'
+        with:
+          name: github-pages
+          path: prior-pages
+          github-token: ${{ github.token }}
+          repository: zulguin/newenaraucania
+          run-id: 52420068609
+      - name: Verify and overlay only QA page and two preview links
+        if: steps.guard.outputs.needed == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          tar -xf prior-pages/artifact.tar -C _site
+          cat > qa_hashes.json <<'JSON'
+          {
+            "prueba654/web-version.json": "2572296308a6f2f401ed9e296e90d0b4b5f07920ea7c3817a64712897fe00f31",
+            "prueba654/index.html": "4ea8f06f1ec7f94677f17045cf21606a625501529d87c6b40942d0134e0695d1",
+            "prueba654/QA.md": "448bf57a81d04571c2cfccd8dede48f6ff99581bb482926bb7195b7c01089787",
+            "prueba654/jugar/delta654.json": "8af3fd167e02aaa4c2887f1900133d30a946a4d59aa7d363b4c5ae19e4eb5400",
+            "prueba654/jugar/newen-intro650.js": "7f3612baef8cee6c3d3d91ba653e96b6f4543095fa0e1bf63014338328bb858b",
+            "prueba654/jugar/index.png": "a753b32163104416fd009bb94359b5290f0942306cae9ea7e10426769b7b790e",
+            "prueba654/jugar/index.html": "3300cc821df7704efd164bb0272fb687d0eac109085dfcd5fec69365ccbb61dc",
+            "prueba654/jugar/newen-name-647.js": "5cbf24003564217c0e2cd99eeecd82ba19db2f4d7a6cc5382f81a4b204ce76bc",
+            "prueba654/jugar/intro650/sc.otf": "c6062df8174b1cc60726b5b3f53cbeac192283dac8c163da5fd5e650da662b1c",
+            "prueba654/jugar/intro650/OFL-Noto-CJK.txt": "849f4ea9c214fa4ac3593b770c699f387534b11ce671264c1b10d85bdcb5997b",
+            "prueba654/jugar/intro650/jp.otf": "c3f5ed25a8c1286c629bde96f41787ad908a7cd1cff50fdb75e4be5d34d972a1"
+          }
+          JSON
+          python3 - <<'PY'
+          """Re-use the final published Pages artifact if the unrelated legacy full rebuild is unavailable."""
+          from pathlib import Path
+          import hashlib,json,re,os,urllib.request
+          site=Path('_site')
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha((site/'prueba-3d/jugar/index.html').read_bytes())=='321379acdcc04f2d8f00e6285feb08b44d24416b713a4f2aeb5539314c284616'
+          assert json.loads((site/'prueba-3d/web-version.json').read_text())['build']==420
+          assert json.loads((site/'prueba647/web-version.json').read_text())['build']==647
+          home=site/'index.html'
+          before=home.read_text()
+          hrefs=re.findall(r'href=[\'"]([^\'"]+)',before)
+          apks=[x for x in hrefs if x.endswith('.apk')]
+          assert apks and all('317.18.393' in x for x in apks)
+          assert 'Victoria Interactive Game Studios' in before and 'newen-n-bc26223a.png' in before
+          after=before.replace('</a><a class="btn" href="prueba641/">Web anterior .641</a>','</a><a class="btn" href="prueba654/">Probar .654 (vista previa)</a><a class="btn" href="prueba641/">Web anterior .641</a>')
+          assert after!=before and after.count('href="prueba654/"')==2
+          assert [x for x in re.findall(r'href=[\'"]([^\'"]+)',after) if x!='prueba654/']==hrefs
+          assert after.replace('<a class="btn" href="prueba654/">Probar .654 (vista previa)</a>','')==before
+          # Abort instead of rolling back a stable release published while waiting.
+          live_url='https://zulguin.github.io/newenaraucania/'
+          req=urllib.request.Request(live_url+'index.html',headers={'Cache-Control':'no-cache','User-Agent':'Newen654 Pages QA'})
+          with urllib.request.urlopen(req,timeout=120) as f:live_home=f.read().decode()
+          live_hrefs=re.findall(r'href=[\'"]([^\'"]+)',live_home)
+          assert [x for x in live_hrefs if x!='prueba654/']==hrefs,'live homepage destinations changed'
+          with urllib.request.urlopen(urllib.request.Request(live_url+'prueba-3d/jugar/index.html',headers={'Cache-Control':'no-cache','User-Agent':'Newen654 Pages QA'}),timeout=120) as f:assert sha(f.read())=='321379acdcc04f2d8f00e6285feb08b44d24416b713a4f2aeb5539314c284616','stable runtime changed'
+          
+          base='https://raw.githubusercontent.com/zulguin/newenaraucania/75f59c03fbb191f309e90cb79f8b05fb9bdc4e6a/docs/'
+          hashes=json.loads(Path('qa_hashes.json').read_text())
+          for p,want in hashes.items():
+           assert p.startswith('prueba654/') and '..' not in p
+           dest=site/p
+           assert not dest.exists()
+           request=urllib.request.Request(base+p,headers={'User-Agent':'Newen654 Pages QA'})
+           with urllib.request.urlopen(request,timeout=120) as f: data=f.read()
+           assert sha(data)==want,p
+           dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
+          home.write_text(after)
+          total=sum(p.stat().st_size for p in site.rglob('*') if p.is_file());assert total<1_000_000_000,total
+          print('QA654_OVERLAY_VERIFIED',len(hashes),total)
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.guard.outputs.needed == 'true'
+        with:
+          path: _site
+  deploy:
+    if: needs.overlay.outputs.needed == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: overlay
+    steps:
+      - name: Deploy exact stable site plus candidate
+        id: deployment
+        uses: actions/deploy-pages@v4
