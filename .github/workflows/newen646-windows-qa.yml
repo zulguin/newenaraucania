@@ -1,0 +1,105 @@
+# Explicit isolated QA branch. No stable release activation, Pages changes or itch upload.
+name: Newen .646 · QA Windows sobre .378 (borrador)
+on:
+  push:
+    branches: [qa-646-windows]
+    paths: ['.github/workflows/newen646-windows-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: newen646-private-windows
+  cancel-in-progress: false
+jobs:
+  windows-qa:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa-646-windows'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download exact official inputs from immutable references
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          gh release download v316.0.0 --repo $env:GITHUB_REPOSITORY --pattern Newen_Araucania_V316_Beta_Proyecto.zip
+          if ($LASTEXITCODE) { throw 'Legacy base unavailable' }
+          gh release download v317.18.393 --repo $env:GITHUB_REPOSITORY --pattern Newen-Araucania-317.18.393-beta-debug.apk
+          if ($LASTEXITCODE) { throw 'Official engine unavailable' }
+          gh release download v317.18.378 --repo $env:GITHUB_REPOSITORY --pattern Newen-Araucania-317.18.378-Setup.exe
+          if ($LASTEXITCODE) { throw 'Previous Windows installer unavailable' }
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/zulguin/newenaraucania/013151cfe22ab5c140254dba1f36cc775ad238d7/docs/prueba646/jugar/builds/web-000646-delta/patch646.bin.gz' -OutFile patch646.bin.gz
+          if ((Get-FileHash patch646.bin.gz -Algorithm SHA256).Hash.ToLower() -ne '4a97d4ae77f8586d8cad66a7b15e3217d6be16b7305757231b2c597f03a74770') { throw 'Unexpected delta bytes' }
+          if ((Get-FileHash Newen-Araucania-317.18.378-Setup.exe -Algorithm SHA256).Hash.ToLower() -ne 'd5b5d117f2d4d667cccc1feb1405c0464e962b54fa757d1b28c774c92da976ce') { throw 'Unexpected previous installer' }
+      - name: Reconstruct exact audited PCK and same installer identity
+        run: |
+          python -m pip install --disable-pip-version-check Pillow playwright==1.55.0
+          if ($LASTEXITCODE) { throw 'Dependency installation failed' }
+          python tools/windows646/reconstruct646.py --manifest tools/windows646/delta646.json --patch patch646.bin.gz --output index.pck
+          if ($LASTEXITCODE) { throw 'PCK reconstruction failed' }
+          python tools/windows646/prepare_windows646.py --base Newen_Araucania_V316_Beta_Proyecto.zip --apk Newen-Araucania-317.18.393-beta-debug.apk --pck index.pck --out project --source tools/windows646
+          if ($LASTEXITCODE) { throw 'Windows preparation failed' }
+      - name: Build same per-user NSIS package with approved N icon
+        working-directory: project
+        env:
+          CSC_LINK: ${{ secrets.NEWEN_WINDOWS_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.NEWEN_WINDOWS_CSC_KEY_PASSWORD }}
+        run: |
+          if (-not $env:CSC_LINK) {
+            Remove-Item Env:CSC_LINK -ErrorAction SilentlyContinue
+            Remove-Item Env:CSC_KEY_PASSWORD -ErrorAction SilentlyContinue
+            Write-Host 'No Authenticode key configured; draft-only package.'
+          }
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE) { throw 'npm install failed' }
+          npm run build:win -- --publish never
+          if ($LASTEXITCODE) { throw 'NSIS build failed' }
+          if (!(Test-Path dist/Newen-Araucania-317.18.646-Setup.exe)) { throw 'Installer missing' }
+      - name: Old and new Authenticode status (do not replace a signed old installer with unsigned/different signer)
+        run: |
+          $old=Get-AuthenticodeSignature Newen-Araucania-317.18.378-Setup.exe
+          $new=Get-AuthenticodeSignature project/dist/Newen-Araucania-317.18.646-Setup.exe
+          Write-Host "Old .378: $($old.Status); New .646: $($new.Status)"
+          if ($old.Status -eq 'Valid') {
+            if ($new.Status -ne 'Valid' -or $new.SignerCertificate.Thumbprint -ne $old.SignerCertificate.Thumbprint) { throw 'Original Authenticode signer mismatch' }
+          }
+      - name: Actual Windows install, synthetic previous save, overinstall without uninstall, boot and reopen
+        run: |
+          python tools/windows646/test_windows646.py --old Newen-Araucania-317.18.378-Setup.exe --new project/dist/Newen-Araucania-317.18.646-Setup.exe --fixture tools/windows646/fixture646.json --out windows-qa 2>&1 | Tee-Object -FilePath windows646-qa.txt
+          if ($LASTEXITCODE) { throw 'Overinstall or save compatibility test failed' }
+      - name: Attach QA EXE only to still-private shared draft after passing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $DraftId=(gh api "repos/$env:GITHUB_REPOSITORY/releases" --paginate --jq '.[]|select(.draft==true and .tag_name=="v317.18.646-qa")|.id')
+          if ($LASTEXITCODE -or $DraftId -notmatch '^\d+$') { throw 'Private .646 draft missing' }
+          $Draft=(gh api "repos/$env:GITHUB_REPOSITORY/releases/$DraftId" | ConvertFrom-Json)
+          if ($LASTEXITCODE -or !$Draft.draft -or $Draft.tag_name -ne 'v317.18.646-qa') { throw 'Not a private .646 draft' }
+          if ($Draft.assets.name -contains 'Newen646-Windows-QA.exe') { throw 'Existing Windows QA asset; refusing overwrite' }
+          Copy-Item project/dist/Newen-Araucania-317.18.646-Setup.exe Newen646-Windows-QA.exe
+          "$((Get-FileHash Newen646-Windows-QA.exe -Algorithm SHA256).Hash.ToLower())  Newen646-Windows-QA.exe" | Set-Content Newen646-Windows-QA.exe.sha256 -Encoding ascii
+          foreach ($name in @('Newen646-Windows-QA.exe','Newen646-Windows-QA.exe.sha256','windows646-qa.txt')) {
+            gh api --method POST "https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$DraftId/assets?name=$name" -H 'Content-Type: application/octet-stream' --input $name --jq '{name,size,state}'
+            if ($LASTEXITCODE) { throw "Draft upload failed: $name" }
+          }
+      - name: Save test report and screenshot for QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newen646-windows-test-report
+          path: |
+            windows646-qa.txt
+            windows-qa/*.png
+          if-no-files-found: ignore
+          retention-days: 7
