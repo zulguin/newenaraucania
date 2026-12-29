@@ -271,7 +271,7 @@ window.NewenWebLaunch(function () {
             // Restore the base transport's exact duplicate ranges at NEW mapped offsets.
             for (const [dest,src,len] of COPIES) result.copyWithin(dest,src,src+len);
             // The only new data: changed resources, target header and target PCK directory.
-            const patch=await fetch('builds/web-000646-delta/patch646.bin.gz',{cache:cached});
+            const patch=await fetch('https://raw.githubusercontent.com/zulguin/newenaraucania/013151cfe22ab5c140254dba1f36cc775ad238d7/docs/prueba646/jugar/builds/web-000646-delta/patch646.bin.gz',{mode:'cors',credentials:'omit',cache:cached});
             if (!patch.ok || !patch.body) throw new Error('No se pudo descargar la actualización.');
             const reader=patch.body.pipeThrough(new DecompressionStream('gzip')).getReader();
             let literalAt=0, within=0, written=0;
