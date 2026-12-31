@@ -36,3 +36,5 @@ jobs:
           retention-days: 3
 
 # Retry after installing missing libpulse dependency.
+
+# Confirm modern package UID parser after emulator boot and install passed.
