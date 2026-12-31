@@ -1,0 +1,26 @@
+name: Newen .693 - prepare shared QA draft
+on:
+  push:
+    branches: [qa-693-transport]
+    paths: [".github/workflows/newen693-qa-draft.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: newen693-qa-draft
+  cancel-in-progress: false
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create release draft only, never activate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          existing="$(gh api repos/$GITHUB_REPOSITORY/releases --paginate --jq '.[]|select(.tag_name=="v317.18.693-qa")|.id')"
+          if [ -n "$existing" ]; then
+            test "$(gh api repos/$GITHUB_REPOSITORY/releases/$existing --jq '.draft')" = true
+          else
+            gh release create v317.18.693-qa --repo "$GITHUB_REPOSITORY" --target "${GITHUB_SHA}" --draft --prerelease --title "Newen 317.18.693 - QA" --notes "Candidato de prueba: equipamiento modular, vestuario, mochilas, misiones, atlas, pueblos y mejoras 3D. Validación física Android pendiente. No es la versión estable."
+          fi
+          gh api repos/$GITHUB_REPOSITORY/releases --paginate --jq '.[]|select(.tag_name=="v317.18.693-qa")|{id,tag_name,draft,prerelease}'
