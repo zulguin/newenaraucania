@@ -1,0 +1,179 @@
+# Branch-only. Uses the root-prepared private QA draft; no stable activation,
+# no Pages change, no itch upload. Signing key never logged or committed.
+name: Newen .696 · Android QA firma oficial (borrador)
+on:
+  push:
+    branches: [qa-696-android]
+    paths: [".github/workflows/newen696-android-qa.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: newen696-private-android
+  cancel-in-progress: false
+jobs:
+  signed-qa:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa-696-android'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      draft_missing: ${{ steps.attach.outputs.missing }}
+    env:
+      TRANSPORT_COMMIT: "700f639a9f9f0ed65585f1057967dc6394b5aea7"
+      PCK_SHA256: 1249c1a7863026f64adef8787fa6f83f763f443a57683fab2fe6aa8e2813e918
+      BASE_SHA256: c236d08d37e4c87f7bdfe13e608aaa3310e06bafd7715db038b642f2f3aa5a8e
+      DELTA_SHA256: 1d9b44b86ee36fb64cca36ec6b2cae3b3b823aa5666ad86f06303df079cb5186
+      DELTA_BYTES: "217674"
+      CERT_PIN: b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch exact reviewed merged resources and pinned QA base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/newen696-android/fetch_transport.py
+          gh api "repos/$GITHUB_REPOSITORY/releases/504894246" > base693.json
+          python - <<'PY'
+          import json
+          x=json.load(open('base693.json'))
+          assert x['draft'] and x['tag_name']=='v317.18.693-qa'
+          a=[a for a in x['assets'] if a['name']=='Newen693-QA.apk' and a['state']=='uploaded']
+          assert len(a)==1 and a[0]['id']==975878142 and a[0]['size']==492716359
+          assert a[0].get('digest') in (None,'sha256:c236d08d37e4c87f7bdfe13e608aaa3310e06bafd7715db038b642f2f3aa5a8e')
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/975878142" -H 'Accept: application/octet-stream' > base693.apk
+          echo "$BASE_SHA256  base693.apk" | sha256sum -c -
+          gh release download v317.18.393 --repo "$GITHUB_REPOSITORY" --pattern Newen-Araucania-317.18.393-beta-debug.apk
+          mv Newen-Araucania-317.18.393-beta-debug.apk official393.apk
+          echo '3ea52bbe7542fa87031a0ac326f7d3696f8a4e9d00fbe503ee90ac4ba2f9260e  official393.apk' | sha256sum -c -
+          unzip -p base693.apk assets/public/index.pck > base693.pck
+          echo 'e28e711f59fa1e65947e7821510504a724c284793e0c45eb6408c54a0fa0af3b  base693.pck' | sha256sum -c -
+          python tools/newen696-android/repack_pck696.py base693.pck delta696.zip index.pck
+          echo "$PCK_SHA256  index.pck" | sha256sum -c -
+          test "$(stat -c%s index.pck)" = 573397264
+          rm -f base693.pck
+      - name: Preserve .693 Android wrapper, update version and raw PCK only
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/newen696-android/repack_android_696.py --base base693.apk --pck index.pck --pck-sha256 "$PCK_SHA256" --output Newen696.unsigned.zip
+      - name: Actual original signer only
+        env:
+          ANDROID_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEY"
+          umask 077
+          printf '%s' "$ANDROID_KEY" | base64 --decode > "$RUNNER_TEMP/newen-key"
+          cert="$(keytool -exportcert -keystore "$RUNNER_TEMP/newen-key" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)"
+          test "$cert" = "$CERT_PIN"
+      - name: Align and sign QA; audit both update baselines
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$sdk/build-tools"
+          bt="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$bt/apksigner" verify --verbose --print-certs official393.apk > official-sign.txt
+          "$bt/apksigner" verify --verbose --print-certs base693.apk > base-sign.txt
+          "$bt/zipalign" -P 16 -f 4 Newen696.unsigned.zip Newen696.aligned.zip
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/newen-key" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out Newen696-QA.apk Newen696.aligned.zip
+          "$bt/apksigner" verify --verbose --print-certs Newen696-QA.apk > candidate-sign.txt
+          "$bt/zipalign" -c -P 16 4 Newen696-QA.apk
+          for f in official-sign.txt base-sign.txt candidate-sign.txt; do grep -F "$CERT_PIN" "$f"; done
+          "$bt/aapt" dump badging official393.apk > aapt393.txt
+          "$bt/aapt" dump badging base693.apk > aapt693.txt
+          "$bt/aapt" dump badging Newen696-QA.apk > aapt696.txt
+          for f in aapt393.txt aapt693.txt aapt696.txt; do head -1 "$f"; grep -F "name='cl.zulguin.newenaraucania'" "$f"; done
+          grep -F "versionCode='317018393'" aapt393.txt
+          grep -F "versionCode='317018693'" aapt693.txt
+          grep -F "versionCode='317018696'" aapt696.txt
+          grep -F "versionName='317.18.696'" aapt696.txt
+          grep -F "sdkVersion:'24'" aapt696.txt
+          grep -F "targetSdkVersion:'36'" aapt696.txt
+          test "$(unzip -p Newen696-QA.apk assets/public/index.pck | sha256sum | cut -d' ' -f1)" = "$PCK_SHA256"
+          python tools/newen696-android/repack_android_696.py --base base693.apk --verify Newen696-QA.apk --pck-sha256 "$PCK_SHA256" --oldcert official-sign.txt --basecert base-sign.txt --newcert candidate-sign.txt
+          sha256sum Newen696-QA.apk > Newen696-QA.apk.sha256
+          printf 'QA de firma: misma identidad desde .393 y .693; no se ha probado actualización física ni una partida real. Instalar encima, nunca desinstalar. El canal estable permanece intacto.\n' > android696-qa.txt
+      - name: Remove temporary key and unsigned intermediates
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/newen-key" Newen696.unsigned.zip Newen696.aligned.zip index.pck
+      - name: Attach ONLY to verified still-private draft
+        id: attach
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[]|select(.tag_name=="v317.18.696-qa")|.id')"
+          if [[ -z "$id" ]]; then
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+            echo 'Private draft not yet prepared; retaining QA artifact instead.'
+            exit 0
+          fi
+          [[ "$id" == 504922407 ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" > draft.json
+          python - <<'PY'
+          import json
+          r=json.load(open("draft.json"))
+          assert r["draft"] and r["prerelease"] and r["tag_name"]=="v317.18.696-qa"
+          assert not any(a["name"] in ("Newen696-QA.apk","Newen696-QA.apk.sha256","android696-qa.txt") for a in r["assets"])
+          print("DRAFT696",r["id"],r["html_url"])
+          PY
+          for f in Newen696-QA.apk Newen696-QA.apk.sha256 android696-qa.txt; do
+            gh api --method POST "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$f" -H 'Content-Type: application/octet-stream' --input "$f" --jq '{name,size,state,digest,browser_download_url}'
+          done
+      - name: QA artifact fallback only if private draft absent
+        if: steps.attach.outputs.missing == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Newen696-Android-QA
+          path: |
+            Newen696-QA.apk
+            Newen696-QA.apk.sha256
+            android696-qa.txt
+          retention-days: 3
+  emulator-update-smoke:
+    needs: signed-qa
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa-696-android' && needs.signed-qa.outputs.draft_missing != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch exact signed APKs (private QA draft access only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download v317.18.393 --repo "$GITHUB_REPOSITORY" --pattern Newen-Araucania-317.18.393-beta-debug.apk
+          mv Newen-Araucania-317.18.393-beta-debug.apk official393.apk
+          echo '3ea52bbe7542fa87031a0ac326f7d3696f8a4e9d00fbe503ee90ac4ba2f9260e  official393.apk' | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/975878142" -H 'Accept: application/octet-stream' > Newen693-QA.apk
+          echo 'c236d08d37e4c87f7bdfe13e608aaa3310e06bafd7715db038b642f2f3aa5a8e  Newen693-QA.apk' | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/releases/504922407" > d696.json
+          jq -e '.draft==true and .prerelease==true and .tag_name=="v317.18.696-qa"' d696.json
+          for name in Newen696-QA.apk Newen696-QA.apk.sha256; do
+            a="$(jq -r --arg n "$name" '.assets[] | select(.name==$n and .state=="uploaded") | .id' d696.json)"
+            [[ "$a" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$a" -H 'Accept: application/octet-stream' > "$name"
+          done
+          sha256sum -c Newen696-QA.apk.sha256
+          python -c 'import websocket' || python -m pip install --disable-pip-version-check 'websocket-client==1.8.0'
+      - name: Actual Android overinstall tests on disposable emulator
+        shell: bash
+        run: bash tools/newen696-android/emulator_boot.sh final
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator696-final-diagnostic
+          path: /tmp/newen696-emulator.log
+          retention-days: 3
