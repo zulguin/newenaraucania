@@ -92,5 +92,7 @@ if __name__=='__main__':
   if dst.exists():assert digest(dst.read_bytes())==digest(src.read_bytes()),filename
   else:copyfile(src,dst)
  new=transform(site,template)
+ from native696 import apply as native_downloads
+ new=native_downloads(site,new)
  (site/'index.html').write_text(new)
  print('NEWEN_HOMEPAGE_FINAL_TRANSFORM',len(new))

@@ -1,0 +1,139 @@
+name: Newen .696 - public native downloads only
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/newen696-downloads.yml"]
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: newen-pages
+  cancel-in-progress: false
+jobs:
+  overlay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      home_sha: ${{ steps.overlay.outputs.home_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/newen-home-polish
+          persist-credentials: false
+      - name: Validate current release and retained Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/zulguin/newenaraucania/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api repos/zulguin/newenaraucania/actions/artifacts/18302403685 --jq '.digest' | grep -Fx 'sha256:8d1b5d51795603946959110cf3220b848c806a136cd53d7b8beeaf6c64394da0'
+          gh api repos/zulguin/newenaraucania/releases/latest > release.json
+          python - <<'PY'
+          import json
+          r=json.load(open('release.json'))
+          assert r['tag_name']=='v317.18.696' and not r['draft'] and not r['prerelease']
+          a={x['name']:x for x in r['assets']}
+          for name,size,digest in [
+              ('Newen-Araucania-317.18.696-beta-debug.apk',492716359,'b04ba9fb9d1778b3217923500619888dd8013a22b03b16aa9799b4030cc5cd82'),
+              ('Newen-Araucania-317.18.696-Setup.exe',568469623,'779106138d3c872d88b24bfd8d83a5f6957bcdd0aa6eb6640d26a9ed142da58a')]:
+              x=a[name]
+              assert x['state']=='uploaded' and x['size']==size and x['digest']=='sha256:'+digest
+              assert x['browser_download_url'].endswith('/v317.18.696/'+name)
+          print('NATIVE696_PUBLIC_ASSETS_VERIFIED')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: prior-pages
+          github-token: ${{ github.token }}
+          repository: zulguin/newenaraucania
+          run-id: 52900590522
+      - name: Compare live site, modify only homepage links and validate all other files
+        id: overlay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir _site
+          tar -xf prior-pages/artifact.tar -C _site
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,urllib.request,json,os,sys
+          root=Path('_site')
+          base='https://zulguin.github.io/newenaraucania/'
+          def get(path):
+              r=urllib.request.Request(base+path+'?qa696_native_downloads=before',headers={'Cache-Control':'no-cache','User-Agent':'Newen696DownloadQA'})
+              with urllib.request.urlopen(r,timeout=120) as f:return f.read()
+          def digest(path):
+              with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          assert get('index.html')==(root/'index.html').read_bytes(),'Live homepage differs from latest retained build'
+          for version,path in [(420,'prueba-3d'),(654,'prueba654'),(693,'prueba693')]:
+              for resource in ['web-version.json','jugar/index.html']:
+                  p=path+'/'+resource
+                  assert get(p)==(root/p).read_bytes(),p
+              assert json.loads((root/path/'web-version.json').read_text())['build']==version
+          assert digest(root/'prueba-3d/jugar/index.html')=='321379acdcc04f2d8f00e6285feb08b44d24416b713a4f2aeb5539314c284616'
+          assert digest(root/'prueba654/jugar/index.html')=='3300cc821df7704efd164bb0272fb687d0eac109085dfcd5fec69365ccbb61dc'
+          assert digest(root/'prueba693/jugar/index.html')=='e099f8eaf4204b2695036e06c3982a137192a13d941f5dad5b4ce3cb8619148e'
+          assert digest(root/'prueba-3d/jugar/index.icon.png')=='bc26223a1661c9b5b51213bde9b13a7490ae8bcdff28371dcd67df3c77552a0a'
+          def manifest():
+              return {p.relative_to(root).as_posix():digest(p) for p in root.rglob('*') if p.is_file() and p!=root/'index.html'}
+          before=manifest()
+          sys.path.insert(0,'tools/newen-home-polish')
+          from native696 import apply, APK, WIN
+          page=root/'index.html';old=page.read_text();new=apply(root,old,strict=True)
+          assert apply(root,new)==new
+          page.write_text(new)
+          assert manifest()==before
+          total=sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
+          assert total < 1_000_000_000
+          print('NEWEN696_HOMEPAGE_ONLY_VERIFIED',len(before),'unchanged files',total,'bytes')
+          print('NEWEN696_HOMEPAGE_SHA',digest(page))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('home_sha='+digest(page)+'\n')
+          PY
+          test "$(gh api repos/zulguin/newenaraucania/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    runs-on: ubuntu-latest
+    needs: overlay
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish native download links only
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify publicly accessible homepage and download responses
+        env:
+          HOME_SHA: ${{ needs.overlay.outputs.home_sha }}
+        run: |
+          python - <<'PY'
+          import hashlib,urllib.request,os,time
+          root='https://zulguin.github.io/newenaraucania/'
+          for i in range(20):
+              try:
+                  req=urllib.request.Request(root+'index.html?newen696qa='+str(time.time()),headers={'Cache-Control':'no-cache','User-Agent':'Newen696DownloadQA'})
+                  with urllib.request.urlopen(req,timeout=45) as f: page=f.read()
+                  assert hashlib.sha256(page).hexdigest()==os.environ['HOME_SHA']
+                  break
+              except Exception:
+                  if i==19:raise
+                  time.sleep(10)
+          for name,size in [('Newen-Araucania-317.18.696-beta-debug.apk',492716359),('Newen-Araucania-317.18.696-Setup.exe',568469623)]:
+              url='https://github.com/zulguin/newenaraucania/releases/download/v317.18.696/'+name
+              assert url.encode() in page
+              req=urllib.request.Request(url,headers={'Range':'bytes=0-1','User-Agent':'Newen696DownloadQA'})
+              with urllib.request.urlopen(req,timeout=60) as f:
+                  assert f.status in (200,206)
+                  if f.status==206:assert f.headers['Content-Range'].split('/')[-1]==str(size)
+                  else:assert int(f.headers['Content-Length'])==size
+                  assert len(f.read(2))==2
+                  print('PUBLIC_DOWNLOAD_REACHABLE',name,size,f.status)
+          for v in ('prueba693/','prueba654/','prueba-3d/jugar/index.html'):
+              assert ('href="'+v+'"').encode() in page
+          print('NEWEN696_LIVE_HOMEPAGE_AND_DOWNLOADS_VERIFIED')
+          PY
