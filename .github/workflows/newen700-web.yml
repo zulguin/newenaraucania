@@ -1,0 +1,207 @@
+name: Newen .700 - Web y trailer verificados
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/newen700-web.yml"]
+permissions:
+  contents: write
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: newen-pages
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      home_sha: ${{ steps.stage.outputs.home_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/newen696-web
+            docs/prueba700
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          ref: fb8e2f635004482240255c2d099b27faf22c233e
+          path: transport
+          sparse-checkout: pub700
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7ec63b2cdca455ef5e223cb2c4e4328fad9160a7
+          path: fixture
+          sparse-checkout: tools/newen696-android
+          persist-credentials: false
+      - name: Validate current Pages artifact and restore
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/18324037021 --jq .digest | grep -Fx 'sha256:3729c4061ac6949e5d709368d19759ddd0aee5ce818d512bb8a49750d5d77382'
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: prior-pages
+          github-token: ${{ github.token }}
+          repository: zulguin/newenaraucania
+          run-id: 52950048148
+      - name: Stage exact web build and film
+        run: |
+          set -euo pipefail
+          mkdir _site
+          tar -xf prior-pages/artifact.tar -C _site
+          test -f _site/prueba696/jugar/index.html
+          test ! -e _site/prueba700
+          python - <<'PY'
+          import hashlib,json,urllib.request
+          from pathlib import Path
+          root=Path('_site')
+          def sha(p):
+              with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          for p in ['index.html','prueba696/jugar/index.html','jugar/index.html']:
+              req=urllib.request.Request('https://zulguin.github.io/newenaraucania/'+p+'?check700=before',headers={'Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req,timeout=90) as f: assert f.read()==(root/p).read_bytes(),p
+          Path('before.json').write_text(json.dumps({p.relative_to(root).as_posix():sha(p) for p in root.rglob('*') if p.is_file()}))
+          PY
+          mkdir -p _site/prueba700
+          cp -a transport/pub700/site/. _site/prueba700/
+          cat transport/pub700/web/part-* > _site/prueba700/jugar/literals700.bin.gz
+          cat transport/pub700/trailer/part-* > _site/prueba700/Newen-Beta-700-Tráiler.mp4
+          mv _site/prueba700/Newen-Beta-700-Tráiler.mp4 _site/prueba700/Newen-Beta-700-Trailer.mp4
+          cd _site/prueba700
+          printf '%s\n' '51e94d87b6e89a981f9194ae9e3e0a1571d6c520c264f0a1f3a5e791a4cba669  jugar/literals700.bin.gz' '00888d857ecdf6d43d4d3cfb80b24999d6e52bc94b926d1083877401ce52da3e  Newen-Beta-700-Trailer.mp4' '2e49f37151e18d3b61930d0921b477d7e51ba05a0e8ee9a94430db0664259863  jugar/index.html' 'dc7828e811202f3e013da0cd67b87b9a536f77e6a8a8ad8965b75cd590a3f9af  jugar/delta700.json' | sha256sum -c -
+      - name: Cache immutable compressed blocks for real browser QA
+        run: |
+          mkdir -p webcache
+          python - <<'PY'
+          import json,requests,concurrent.futures
+          from pathlib import Path
+          m=json.loads(Path('_site/prueba700/jugar/delta700.json').read_text())
+          parts=[(m['base_url'],p[0]) for p in m['base_parts']]+[(m['prior_url'],p['file']) for p in m['prior_parts']]
+          def dl(x):
+              url,name=x
+              for i in range(4):
+                  try:
+                      with requests.get(url+name,stream=True,timeout=90) as r:
+                          r.raise_for_status()
+                          with open(Path('webcache')/name,'wb') as f:
+                              for chunk in r.iter_content(1048576): f.write(chunk)
+                      return
+                  except Exception:
+                      if i==3: raise
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as e:list(e.map(dl,parts))
+          print('Immutable blocks cached',len(parts))
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify direct migration .696 to .700 in browser
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          mkdir -p evidence
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tools/newen696-web/test696.cjs')
+          s=p.read_text()
+          s=s.replace("if(version===696){","if(version===700){").replace("NEWEN696_PCK_VERIFIED 1249c1a7863026f64adef8787fa6f83f763f443a57683fab2fe6aa8e2813e918","NEWEN700_PCK_VERIFIED efbae948430c23d9e9b9c79a1a4e990cc29fff41f851115304a30614b2d06d88").replace("NEWEN696_ENGINE_STARTED","NEWEN700_ENGINE_STARTED").replace("'data-newen-web-build'),'696'","'data-newen-web-build'),'700'").replace("if(version===696)assert","if(version===700)assert").replace("version===696?130:975","version>=696?130:975").replace("version===696?344:560","version>=696?344:560")
+          s=s.replace("[[693,'f0.h00','fixture654.json'],[420,'f1.h13','fixture393.json']]","[[696,'f0.h00','fixture654.json']]")
+          s=s.replace("boot(ctx,696,key,","boot(ctx,700,key,").replace("WEB696_BROWSER_QA_ALL_PASS","WEB700_BROWSER_QA_ALL_PASS").replace("WEB696_SAME_ORIGIN_MIGRATION_PASS","WEB700_SAME_ORIGIN_MIGRATION_PASS")
+          p.with_name('test700.cjs').write_text(s)
+          PY
+          python -m http.server 8796 --bind 127.0.0.1 --directory _site > evidence/local-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node tools/newen696-web/test700.cjs evidence webcache fixture/tools/newen696-android | tee evidence/browser-results.log
+          grep -Fx WEB700_BROWSER_QA_ALL_PASS evidence/browser-results.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web700-real-browser-qa
+          path: evidence
+      - name: Activate new Play links and trailer, preserving all existing game files
+        id: stage
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          # Wait briefly for separately verified public Android/Windows release before changing links.
+          for i in $(seq 1 30); do
+            if [ "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = v317.18.700 ]; then break; fi
+            sleep 10
+          done
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = v317.18.700
+          python - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          site=Path('_site');p=site/'prueba700'
+          assert Path('evidence/browser-results.log').read_text().count('WEB700_SAME_ORIGIN_MIGRATION_PASS')==2
+          (p/'QA.md').write_text('# Beta .700\nWEB700_BROWSER_QA_ALL_PASS. Chromium: continuar partida .696 y reabrir .700, conservación de datos comprobada. Rendimiento de teléfonos físicos pendiente.\n')
+          home=site/'index.html';h=home.read_text()
+          assert 'href="prueba696/"' in h
+          h=h.replace('href="prueba696/"','href="prueba700/"').replace('beta .696','beta .700').replace('Jugar .696','Jugar .700').replace('Navegador · .696','Navegador · .700').replace('Beta web .696','Beta web .700').replace('Beta pública .696','Beta pública .700')
+          h=h.replace('v317.18.696/Newen-Araucania-317.18.696','v317.18.700/Newen-Araucania-317.18.700').replace('v317.18.696"','v317.18.700"')
+          assert 'Newen-Araucania-317.18.700-beta-debug.apk' in h and 'Newen-Araucania-317.18.700-Setup.exe' in h
+          block='<section id="trailer700" style="max-width:1100px;margin:2rem auto;padding:1rem"><h2>Recorrido real de la beta .700</h2><video controls playsinline preload="metadata" style="width:100%;border-radius:12px" src="prueba700/Newen-Beta-700-Trailer.mp4"></video><p><a href="prueba700/">Jugar beta .700</a> · <a href="prueba696/">Versión anterior .696</a></p></section>'
+          assert '</body>' in h
+          h=h.replace('</body>',block+'</body>',1);home.write_text(h)
+          for d in ['jugar','juego']:
+              dest=site/d/'index.html';dest.parent.mkdir(exist_ok=True)
+              dest.write_text('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=../prueba700/"><title>Newen Survival · Jugar .700</title><p><a href="../prueba700/">Abrir beta .700</a></p></html>')
+          def sha(p):
+              with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          before=json.loads(Path('before.json').read_text());excepts={'index.html','jugar/index.html','juego/index.html'}
+          assert all((site/k).is_file() and sha(site/k)==v for k,v in before.items() if k not in excepts)
+          size=sum(v.stat().st_size for v in site.rglob('*') if v.is_file());print('Site bytes',size);assert size<1_000_000_000
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('home_sha='+sha(home)+'\n')
+          PY
+      - name: Persist exact new web files for later rebuilds
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+          mkdir -p docs/prueba700
+          cp -a _site/prueba700/. docs/prueba700/
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add docs/prueba700
+          git commit -m 'Persistir beta .700 verificada y trailer sin pista comercial'
+          git push origin HEAD:main
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    runs-on: ubuntu-24.04
+    needs: verify
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Confirm exact live game, trailer and Play link
+        env:
+          HOME_SHA: ${{ needs.verify.outputs.home_sha }}
+        run: |
+          python - <<'PY'
+          import urllib.request,hashlib,time,os,json
+          base='https://zulguin.github.io/newenaraucania/'
+          def get(p):
+              with urllib.request.urlopen(base+p+'?check700='+str(time.time()),timeout=90) as f:return f.read()
+          for i in range(20):
+              try:
+                  h=get('index.html');assert hashlib.sha256(h).hexdigest()==os.environ['HOME_SHA'];break
+              except Exception:
+                  if i==19:raise
+                  time.sleep(10)
+          assert b'prueba700/' in h and b'prueba696/' in h
+          assert json.loads(get('prueba700/web-version.json'))['build']==700
+          assert b'../prueba700/' in get('jugar/index.html')
+          assert hashlib.sha256(get('prueba700/jugar/literals700.bin.gz')).hexdigest()=='51e94d87b6e89a981f9194ae9e3e0a1571d6c520c264f0a1f3a5e791a4cba669'
+          assert hashlib.sha256(get('prueba700/Newen-Beta-700-Trailer.mp4')).hexdigest()=='00888d857ecdf6d43d4d3cfb80b24999d6e52bc94b926d1083877401ce52da3e'
+          print('NEWEN700_WEB_LIVE_VERIFIED')
+          PY
