@@ -61,5 +61,7 @@ verify_marker
 echo ANDROID696_393_DIRECT_TO_696_PACKAGE_DATA_PASS
 if [[ "$direct393" == seeded ]] && mirror verify_old; then direct393=retained; fi
 echo "ANDROID696_EMULATOR_RESULT prior393=$prior393 prior693=$prior693 direct393=$direct393 panel=$update_ui"
-test "$prior393" = retained && test "$prior693" = retained && test "$direct393" = retained && test "$update_ui" = verified
+if [[ "$prior393" != retained || "$prior693" != retained || "$direct393" != retained || "$update_ui" != verified ]]; then
+ echo "ANDROID696_EMULATOR_MIRROR_OR_PANEL_INCOMPLETE"; exit 1
+fi
 echo ANDROID696_EMULATOR_UPDATE_PASS
