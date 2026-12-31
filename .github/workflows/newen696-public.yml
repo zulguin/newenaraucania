@@ -32,9 +32,9 @@ jobs:
           jq -e '.id==504922407 and .tag_name=="v317.18.696-qa" and .draft==true and .prerelease==true' release.json
           gh api "repos/$repo/actions/jobs/163788344350" --jq '.conclusion' | grep -x success
           gh api "repos/$repo/actions/jobs/163788502277" --jq '.conclusion' | grep -x success
-          gh api "repos/$repo/actions/jobs/163788344350/logs" > sign.log
-          gh api "repos/$repo/actions/jobs/163788502277/logs" > win.log
-          gh api "repos/$repo/actions/jobs/163791313603/logs" > android.log
+          gh api --allow-escape-sequences "repos/$repo/actions/jobs/163788344350/logs" > sign.log
+          gh api --allow-escape-sequences "repos/$repo/actions/jobs/163788502277/logs" > win.log
+          gh api --allow-escape-sequences "repos/$repo/actions/jobs/163791313603/logs" > android.log
           grep -F "ANDROID696_ALL_ORIGINAL_CERTIFICATES_PASS b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c" sign.log
           grep -F "ANDROID696_APK 492716359 $APK_SHA PCK $PCK_SHA" sign.log
           grep -F "WINDOWS696_CONTINUE_NATIVE_SAVE_PASS" win.log
