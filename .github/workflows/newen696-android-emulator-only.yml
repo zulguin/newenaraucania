@@ -1,0 +1,46 @@
+name: Newen .696 · Actual Android update smoke retry
+on:
+  push:
+    branches: [qa-696-android]
+    paths: [".github/workflows/newen696-android-emulator-only.yml"]
+permissions:
+  contents: write # only for fetching private drafts, no write operation
+jobs:
+  emulator-update-smoke:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa-696-android'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch exact signed APKs (private QA draft access only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download v317.18.393 --repo "$GITHUB_REPOSITORY" --pattern Newen-Araucania-317.18.393-beta-debug.apk
+          mv Newen-Araucania-317.18.393-beta-debug.apk official393.apk
+          echo '3ea52bbe7542fa87031a0ac326f7d3696f8a4e9d00fbe503ee90ac4ba2f9260e  official393.apk' | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/975878142" -H 'Accept: application/octet-stream' > Newen693-QA.apk
+          echo 'c236d08d37e4c87f7bdfe13e608aaa3310e06bafd7715db038b642f2f3aa5a8e  Newen693-QA.apk' | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/releases/504922407" > d696.json
+          jq -e '.draft==true and .prerelease==true and .tag_name=="v317.18.696-qa"' d696.json
+          for name in Newen696-QA.apk Newen696-QA.apk.sha256; do
+            a="$(jq -r --arg n "$name" '.assets[] | select(.name==$n and .state=="uploaded") | .id' d696.json)"
+            [[ "$a" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$a" -H 'Accept: application/octet-stream' > "$name"
+          done
+          sha256sum -c Newen696-QA.apk.sha256
+          echo "b04ba9fb9d1778b3217923500619888dd8013a22b03b16aa9799b4030cc5cd82  Newen696-QA.apk" | sha256sum -c -
+          python -c 'import websocket' || python -m pip install --disable-pip-version-check 'websocket-client==1.8.0'
+      - name: Actual Android overinstall tests on disposable emulator
+        shell: bash
+        run: bash tools/newen696-android/emulator_boot.sh final
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator696-final-diagnostic
+          path: /tmp/newen696-emulator.log
+          retention-days: 3
