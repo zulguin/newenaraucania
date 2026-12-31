@@ -79,16 +79,17 @@ jobs:
           Windows: sobreinstalación .696, continuar y reabrir con 67 campos preservados. El instalador no tiene firma Authenticode, como antes.
           Rendimiento físico móvil pendiente de medición; no se garantiza ausencia de errores. Versiones anteriores conservadas.
           NOTES
-          if gh release view v317.18.700 >/dev/null 2>&1; then
+          if gh -R "$GITHUB_REPOSITORY" release view v317.18.700 >/dev/null 2>&1; then
             echo 'Existing .700 release: manual verification required'; exit 1
           fi
-          gh release create v317.18.700 --draft --target "$TARGET" --title 'Newen Survival 317.18.700' --notes-file release-notes.txt
-          gh release upload v317.18.700 "$A" "$W" SHA256SUMS-700.txt
+          gh -R "$GITHUB_REPOSITORY" release create v317.18.700 --draft --target "$TARGET" --title 'Newen Survival 317.18.700' --notes-file release-notes.txt
+          gh -R "$GITHUB_REPOSITORY" release upload v317.18.700 "$A" "$W" SHA256SUMS-700.txt
           gh api repos/$GITHUB_REPOSITORY/releases --paginate --jq '.[]|select(.tag_name=="v317.18.700")' > draft.json
           WIN_SHA=$(sha256sum "$W" | cut -d' ' -f1)
+          test "$WIN_SHA" = ee231ab11ba3ee731a530f45883eb72e1b2d950d1540c50396e26e24d12f08d0
           jq -e --arg n "$A" --arg h "sha256:$APK_SHA" '.draft and any(.assets[]; .name==$n and .state=="uploaded" and .digest==$h)' draft.json
           jq -e --arg n "$W" --arg h "sha256:$WIN_SHA" 'any(.assets[]; .name==$n and .state=="uploaded" and .digest==$h)' draft.json
-          gh release edit v317.18.700 --draft=false --prerelease=false --latest
+          gh -R "$GITHUB_REPOSITORY" release edit v317.18.700 --draft=false --prerelease=false --latest
           gh api repos/$GITHUB_REPOSITORY/releases/latest > live.json
           jq -e '.tag_name=="v317.18.700" and .draft==false' live.json
           jq -e --arg n "$A" --arg h "sha256:$APK_SHA" 'any(.assets[]; .name==$n and .state=="uploaded" and .digest==$h)' live.json
