@@ -1,0 +1,24 @@
+name: Newen .693 - verify itch.io beta channel access
+on:
+  push:
+    branches: [qa-693-itch-check]
+    paths: [".github/workflows/newen693-itch-check.yml"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify configured publisher access without changing itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "ITCH_CREDENTIAL_NOT_CONFIGURED"
+            exit 1
+          fi
+          curl -fL --retry 2 https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o /tmp/butler.zip
+          mkdir /tmp/butler && unzip -q /tmp/butler.zip -d /tmp/butler && chmod +x /tmp/butler/butler
+          /tmp/butler/butler status zulguin/newen-survival-chile
+          echo "ITCH_CHANNEL_READ_OK"
