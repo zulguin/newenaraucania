@@ -19,10 +19,10 @@ def download(job):
     for i in range(3):
         try:
             if not out.is_file():
-                tmp=out.with_suffix('.tmp')
+                tmp=Path(str(out)+'.tmp')
                 subprocess.run(['curl','-fL','--retry','2','--max-time','150','-sS',url,'-o',str(tmp)],check=True)
                 tmp.rename(out)
-            if size is not None:assert out.stat().st_size==size and digest(out)==checksum,name
+            if size is not None:assert out.stat().st_size==size and digest(out)==checksum,(name,out.stat().st_size,digest(out))
             return out
         except Exception:
             if out.exists():out.unlink()

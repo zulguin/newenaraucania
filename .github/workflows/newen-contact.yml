@@ -1,0 +1,128 @@
+name: Newen - public studio contact and download clarity
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/newen-contact.yml"]
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: newen-pages
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      home_sha: ${{ steps.patch.outputs.home_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/newen-home-polish
+          persist-credentials: false
+      - name: Validate the retained public site and main lease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/zulguin/newenaraucania/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api repos/zulguin/newenaraucania/actions/artifacts/18321908245 --jq '.digest' | grep -Fx 'sha256:600ec3f61b49ee9ccab7246a7de6e41c673d6f5c2c7bf8a9d641810634520c50'
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: prior-pages
+          github-token: ${{ github.token }}
+          repository: zulguin/newenaraucania
+          run-id: 52947826212
+      - name: Update only the homepage contact, validate links and previous page bytes
+        id: patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir _site
+          tar -xf prior-pages/artifact.tar -C _site
+          python - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          import hashlib,json,urllib.request,sys,os,re
+          site=Path('_site');base='https://zulguin.github.io/newenaraucania/'
+          def get(p):
+              req=urllib.request.Request(base+p+'?qa-contact=prior',headers={'Cache-Control':'no-cache','User-Agent':'NewenContactQA'})
+              with urllib.request.urlopen(req,timeout=120) as f:return f.read()
+          def digest(p):
+              with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          for p in ('index.html','prueba-3d/jugar/index.html','prueba654/jugar/index.html','prueba693/jugar/index.html'):assert get(p)==(site/p).read_bytes(),p
+          assert digest(site/'index.html')=='ea80837ba5de1facdf198f8270c106183071eedf1f492ef100c41e9fe5ad7bef'
+          def manifest():
+              return {p.relative_to(site).as_posix():digest(p) for p in site.rglob('*') if p.is_file() and p!=site/'index.html'}
+          before=manifest()
+          sys.path.insert(0,'tools/newen-home-polish');from contact696 import apply
+          page=site/'index.html';old=page.read_text();new=apply(site,old)
+          assert old!=new and apply(site,new)==new
+          class H(HTMLParser):
+              def __init__(self):super().__init__();self.links=[];self.ids=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if a.get('href'):self.links.append(a['href'])
+                  if a.get('id'):self.ids.append(a['id'])
+          a=H();a.feed(new)
+          assert a.ids.count('nv-contacto')==1 and 'newen-contact-vigs' in a.ids
+          assert len([x for x in a.links if x.startswith('mailto:')])>=4
+          assert all(x.split('?')[0]=='mailto:zulguin@gmail.com' for x in a.links if x.startswith('mailto:'))
+          assert 'href="#nv-contacto">Contacto</a>' in new.split('</header>')[0]
+          assert 'href="prueba693/"' in new and 'href="prueba654/"' in new
+          assert 'Newen-Araucania-317.18.696-beta-debug.apk' in new and 'Newen-Araucania-317.18.696-Setup.exe' in new
+          page.write_text(new)
+          assert manifest()==before
+          assert sum(p.stat().st_size for p in site.rglob('*') if p.is_file()) <1_000_000_000
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('home_sha='+digest(page)+'\n')
+          print('NEWEN_CONTACT_ONLY_VERIFIED',len(before),'unchanged files',digest(page))
+          PY
+          test "$(gh api repos/zulguin/newenaraucania/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    runs-on: ubuntu-latest
+    needs: stage
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Validate public contact section and download URLs
+        env:
+          HOME_SHA: ${{ needs.stage.outputs.home_sha }}
+        run: |
+          python - <<'PY'
+          import hashlib,os,urllib.request,time
+          base='https://zulguin.github.io/newenaraucania/'
+          for i in range(20):
+              try:
+                  req=urllib.request.Request(base+'index.html?contact='+str(time.time()),headers={'Cache-Control':'no-cache','User-Agent':'NewenContactQA'})
+                  with urllib.request.urlopen(req,timeout=45) as f:page=f.read()
+                  assert hashlib.sha256(page).hexdigest()==os.environ['HOME_SHA']
+                  break
+              except Exception:
+                  if i==19:raise
+                  time.sleep(10)
+          for p in [b'id="nv-contacto"',b'id="newen-contact-vigs"',b'Victoria Interactive Game Studios',b'mailto:zulguin@gmail.com',b'href="prueba693/"',b'Newen-Araucania-317.18.696-beta-debug.apk',b'Newen-Araucania-317.18.696-Setup.exe']:
+              assert p in page,p
+          print('NEWEN_PUBLIC_CONTACT_VERIFIED',base+'#nv-contacto')
+          PY
+      - name: Capture live public contact at desktop and mobile sizes
+        run: |
+          mkdir -p contact-captures
+          if command -v google-chrome >/dev/null; then
+            for size in 1280,900 390,844; do
+              google-chrome --headless --no-sandbox --disable-dev-shm-usage --window-size="$size" --virtual-time-budget=6000 --hide-scrollbars --screenshot="contact-captures/contact-$size.png" 'https://zulguin.github.io/newenaraucania/#nv-contacto' 2>/dev/null
+            done
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-contact-captures
+          path: contact-captures
+          if-no-files-found: ignore

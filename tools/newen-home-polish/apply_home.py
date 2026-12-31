@@ -96,5 +96,7 @@ if __name__=='__main__':
  new=native_downloads(site,new)
  from promote696 import apply as web696
  new=web696(site,new)
+ from contact696 import apply as contact
+ new=contact(site,new)
  (site/'index.html').write_text(new)
  print('NEWEN_HOMEPAGE_FINAL_TRANSFORM',len(new))
