@@ -1,0 +1,49 @@
+# Emulator-only retry; no release mutations or sign operation.
+name: Newen .693 · Android QA actualización emulada
+on:
+  push:
+    branches: [qa-693-android]
+    paths: [".github/workflows/newen693-android-emulator-only.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write # required only to read existing draft assets
+concurrency:
+  group: newen693-emulator-only
+  cancel-in-progress: false
+jobs:
+  emulator-update-smoke:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa-693-android'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch the signed APKs for isolated emulator QA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download v317.18.393 --repo "$GITHUB_REPOSITORY" --pattern Newen-Araucania-317.18.393-beta-debug.apk
+          mv Newen-Araucania-317.18.393-beta-debug.apk official393.apk
+          echo '3ea52bbe7542fa87031a0ac326f7d3696f8a4e9d00fbe503ee90ac4ba2f9260e  official393.apk' | sha256sum -c -
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/962764051" -H 'Accept: application/octet-stream' > base654.apk
+          echo 'ad1ac96aed72a3771fc4e4821d3e606a084665e55347091ec412513b1155c15d  base654.apk' | sha256sum -c -
+          id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[]|select(.tag_name=="v317.18.693-qa" and .draft==true and .prerelease==true)|.id')"
+          [[ "$id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" > d693.json
+          for name in Newen693-QA.apk Newen693-QA.apk.sha256; do
+            a="$(jq -r --arg n "$name" '.assets[] | select(.name==$n and .state=="uploaded") | .id' d693.json)"
+            [[ "$a" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$a" -H 'Accept: application/octet-stream' > "$name"
+          done
+          sha256sum -c Newen693-QA.apk.sha256
+      - name: Actual overinstall on disposable emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          # No physical device claim. If emulator unavailable the job fails honestly
+          # but the independently verified signed candidate remains private.
+          python -c 'import websocket' || python -m pip install --disable-pip-version-check 'websocket-client==1.8.0'
+          bash tools/newen693-android/emulator_smoke.sh

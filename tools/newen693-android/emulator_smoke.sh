@@ -4,9 +4,21 @@ set -euo pipefail
 pkg=cl.zulguin.newenaraucania
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 export PATH="$sdk/platform-tools:$sdk/emulator:$sdk/cmdline-tools/latest/bin:$PATH"
-test -x "$sdk/emulator/emulator"
-test -e /dev/kvm
+echo "ANDROID693_EMULATOR_PREFLIGHT sdk=$sdk"
+command -v adb
+command -v sdkmanager
+if ! test -e /dev/kvm; then
+  echo 'ANDROID693_EMULATOR_KVM_UNAVAILABLE; hosted runner cannot perform hardware-accelerated install smoke'
+  exit 2
+fi
+ls -l /dev/kvm
 sudo chmod 666 /dev/kvm
+if ! test -x "$sdk/emulator/emulator"; then
+  echo 'Installing missing Android emulator component on disposable runner'
+  sdkmanager --install emulator </dev/null > /tmp/newen693-sdk-emulator.log 2>&1 || { tail -50 /tmp/newen693-sdk-emulator.log; exit 1; }
+fi
+test -x "$sdk/emulator/emulator"
+"$sdk/emulator/emulator" -accel-check
 # Android API 30 supports both known APKs (min SDK 24) and an x86_64 device.
 image='system-images;android-30;google_apis;x86_64'
 if ! sdkmanager --list_installed | grep -F "$image" >/dev/null; then
