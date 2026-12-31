@@ -1,0 +1,97 @@
+name: Newen .696 - publicar actualización verificada
+on:
+  push:
+    branches: [release-696-public]
+    paths: [".github/workflows/newen696-public.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: newen696-public
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/release-696-public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_ID: '504922407'
+      PCK_SHA: '1249c1a7863026f64adef8787fa6f83f763f443a57683fab2fe6aa8e2813e918'
+      APK_SHA: 'b04ba9fb9d1778b3217923500619888dd8013a22b03b16aa9799b4030cc5cd82'
+      WIN_SHA: '779106138d3c872d88b24bfd8d83a5f6957bcdd0aa6eb6640d26a9ed142da58a'
+      TARGET: '700f639a9f9f0ed65585f1057967dc6394b5aea7'
+    steps:
+      - name: Gate on exact verified artifacts and actual direct updates
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          r="repos/$repo/releases/$RELEASE_ID"
+          gh api "$r" > release.json
+          jq -e '.id==504922407 and .tag_name=="v317.18.696-qa" and .draft==true and .prerelease==true' release.json
+          gh api "repos/$repo/actions/jobs/163788344350" --jq '.conclusion' | grep -x success
+          gh api "repos/$repo/actions/jobs/163788502277" --jq '.conclusion' | grep -x success
+          gh api "repos/$repo/actions/jobs/163788344350/logs" > sign.log
+          gh api "repos/$repo/actions/jobs/163788502277/logs" > win.log
+          gh api "repos/$repo/actions/jobs/163791313603/logs" > android.log
+          grep -F "ANDROID696_ALL_ORIGINAL_CERTIFICATES_PASS b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c" sign.log
+          grep -F "ANDROID696_APK 492716359 $APK_SHA PCK $PCK_SHA" sign.log
+          grep -F "WINDOWS696_CONTINUE_NATIVE_SAVE_PASS" win.log
+          grep -F "WINDOWS696_REOPEN_SAVE_PASS" win.log
+          grep -F "$WIN_SHA  Newen696-Windows-QA.exe" win.log
+          grep -F "ANDROID696_693_TO_696_PACKAGE_DATA_PASS" android.log
+          grep -F "ANDROID696_393_DIRECT_TO_696_PACKAGE_DATA_PASS" android.log
+          grep -F "ANDROID696_EMULATOR_MIRROR_RETENTION_PASS verify 63 fields" android.log
+          grep -F "ANDROID696_EMULATOR_MIRROR_RETENTION_PASS verify_old 46 fields" android.log
+          grep -F "ANDROID696_EMULATOR_RESULT prior393=not_verified prior693=retained direct393=retained panel=verified" android.log
+          # Separate chained seed timeout was not a failed supported direct update.
+          # Both direct paths retained the pre-existing mirrored profile after restart;
+          # native Godot single-pack and Windows Continue/save/reopen verified separately.
+          apk_id="$(jq -er --arg h "sha256:$APK_SHA" '.assets[] | select(.name=="Newen696-QA.apk" and .state=="uploaded" and .size==492716359 and .digest==$h)|.id' release.json)"
+          win_id="$(jq -er --arg h "sha256:$WIN_SHA" '.assets[] | select(.name=="Newen696-Windows-QA.exe" and .state=="uploaded" and .size==568469623 and .digest==$h)|.id' release.json)"
+          [[ "$apk_id" =~ ^[0-9]+$ && "$win_id" =~ ^[0-9]+$ ]]
+          echo "APK_ID=$apk_id" >> "$GITHUB_ENV"
+          echo "WIN_ID=$win_id" >> "$GITHUB_ENV"
+      - name: Rename exact bytes to canonical update names
+        shell: bash
+        run: |
+          set -euo pipefail
+          r="repos/$GITHUB_REPOSITORY/releases"
+          apk=Newen-Araucania-317.18.696-beta-debug.apk
+          win=Newen-Araucania-317.18.696-Setup.exe
+          gh api --method PATCH "$r/assets/$APK_ID" -f name="$apk" > apk.json
+          gh api --method PATCH "$r/assets/$WIN_ID" -f name="$win" > win.json
+          jq -e --arg h "sha256:$APK_SHA" --arg n "$apk" '.name==$n and .digest==$h and .state=="uploaded"' apk.json
+          jq -e --arg h "sha256:$WIN_SHA" --arg n "$win" '.name==$n and .digest==$h and .state=="uploaded"' win.json
+          printf '%s  %s\n%s  %s\n' "$APK_SHA" "$apk" "$WIN_SHA" "$win" > SHA256SUMS-696.txt
+          gh api --method POST "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=SHA256SUMS-696.txt" -H 'Content-Type: text/plain' --input SHA256SUMS-696.txt --jq '{name,state,size}'
+      - name: Publish verified release on GitHub only
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > release-notes.txt <<'NOTES'
+          Newen Survival 3D — 317.18.696
+          
+          • Selector de personajes guardados: vista vertical despejada; facción, nombre y modelo sincronizados. Se reutiliza la vista local, sin reconstruir el mapa hasta Continuar.
+          • Recorridos más suaves, caché geométrica acotada y niveles de detalle del entorno.
+          • Intros breves exclusivas de jefes de mazmorra, conservando el relato cultural.
+          • Inventario, mochilas, equipamiento por ranuras, vestuario, atlas y misiones pulidos.
+          
+          **Actualizar encima de la versión instalada, sin desinstalar ni borrar datos.** Mantén una copia desde Copias de partida.
+          
+          Android: mismo identificador y certificado original; sobreinstalación directa desde .393 y .693 comprobada en emulador Android 14, con 46 y 63 campos de partidas sintéticas exactos tras cierre/reapertura respectivamente. El panel de actualizaciones conserva el enlace oficial. En Godot también se verificó continuar/guardar/reabrir perfiles antiguos y equipamiento. No se certifican FPS ni se ha probado el equipo físico de cada jugador.
+          
+          Windows: instalación encima de .378/.654/.693 y .696 comprobada, con personajes e inventario preservados y guardado/reapertura. Como los instaladores previos, esta compilación no tiene firma Authenticode.
+          
+          Canales web e itch.io sin cambios en esta publicación.
+          NOTES
+          r="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          gh api "$r" --jq '.draft' | grep -x true
+          gh api --method PATCH "$r" -f tag_name=v317.18.696 -f target_commitish="$TARGET" -f name='Newen Survival 317.18.696' -f body="$(cat release-notes.txt)" -F draft=false -F prerelease=false -f make_latest=true > published.json
+          jq -e '.draft==false and .prerelease==false and .tag_name=="v317.18.696"' published.json
+          jq -e --arg h "sha256:$APK_SHA" '.assets[]|select(.name=="Newen-Araucania-317.18.696-beta-debug.apk" and .state=="uploaded" and .digest==$h)' published.json
+          jq -e --arg h "sha256:$WIN_SHA" '.assets[]|select(.name=="Newen-Araucania-317.18.696-Setup.exe" and .state=="uploaded" and .digest==$h)' published.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name | grep -x v317.18.696
+          echo NEWEN696_PUBLIC_RELEASE_VERIFIED
+          jq -r '.html_url, (.assets[]|select(.name|startswith("Newen-Araucania-"))|.browser_download_url)' published.json
