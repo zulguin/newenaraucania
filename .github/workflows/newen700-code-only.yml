@@ -1,0 +1,185 @@
+name: Newen .700 QA sin canción externa, sin publicar
+on:
+  push:
+    branches: [qa-700-code-only]
+    paths: [".github/workflows/newen700-code-only.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: newen700-code-only-qa
+  cancel-in-progress: false
+env:
+  PCK_SHA: efbae948430c23d9e9b9c79a1a4e990cc29fff41f851115304a30614b2d06d88
+  DELTA_SHA: bd3ff369c1ca4f54d2c399d75cf621e6f8ebb7662c71fdf23022d2b1929e2c91
+  APK696_SHA: b04ba9fb9d1778b3217923500619888dd8013a22b03b16aa9799b4030cc5cd82
+  CERT: b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: qa700-code-only/transport
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7ec63b2cdca455ef5e223cb2c4e4328fad9160a7
+          path: android-base
+          sparse-checkout: tools/newen696-android
+          persist-credentials: false
+      - name: Reconstruct exact code-only candidate from official .696
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v317.18.696 --repo "$GITHUB_REPOSITORY" --pattern Newen-Araucania-317.18.696-beta-debug.apk
+          mv Newen-Araucania-317.18.696-beta-debug.apk base696.apk
+          echo "$APK696_SHA  base696.apk" | sha256sum -c -
+          cat qa700-code-only/transport/part-* > delta700.zip
+          echo "$DELTA_SHA  delta700.zip" | sha256sum -c -
+          unzip -p base696.apk assets/public/index.pck > base696.pck
+          echo '1249c1a7863026f64adef8787fa6f83f763f443a57683fab2fe6aa8e2813e918  base696.pck' | sha256sum -c -
+          python qa700-code-only/transport/repack700.py base696.pck delta700.zip index.pck
+          echo "$PCK_SHA  index.pck" | sha256sum -c -
+          python qa700-code-only/transport/repack_android_700.py --base base696.apk --pck index.pck --pck-sha256 "$PCK_SHA" --output Newen700.unsigned.zip
+      - name: Sign with exact original certificate and verify wrapper
+        env:
+          ANDROID_KEY: ${{ secrets.NEWEN_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEY"
+          umask 077
+          printf '%s' "$ANDROID_KEY" | base64 --decode > "$RUNNER_TEMP/newen-key"
+          cert="$(keytool -exportcert -keystore "$RUNNER_TEMP/newen-key" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)"
+          test "$cert" = "$CERT"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          bt="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$bt/apksigner" verify --verbose --print-certs base696.apk > base-sign.txt
+          "$bt/zipalign" -P 16 -f 4 Newen700.unsigned.zip Newen700.aligned.zip
+          "$bt/apksigner" sign --ks "$RUNNER_TEMP/newen-key" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out Newen700-QA.apk Newen700.aligned.zip
+          "$bt/apksigner" verify --verbose --print-certs Newen700-QA.apk > candidate-sign.txt
+          "$bt/zipalign" -c -P 16 4 Newen700-QA.apk
+          "$bt/aapt" dump badging Newen700-QA.apk > aapt700.txt
+          grep -F "name='cl.zulguin.newenaraucania'" aapt700.txt
+          grep -F "versionCode='317018700'" aapt700.txt
+          grep -F "versionName='317.18.700'" aapt700.txt
+          python qa700-code-only/transport/repack_android_700.py --base base696.apk --verify Newen700-QA.apk --pck-sha256 "$PCK_SHA" --oldcert base-sign.txt --basecert base-sign.txt --newcert candidate-sign.txt
+          sha256sum Newen700-QA.apk > Newen700-QA.apk.sha256
+      - name: Remove signing and intermediate files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/newen-key" Newen700.unsigned.zip Newen700.aligned.zip index.pck base696.pck
+      - name: Retain signed candidate only as QA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Newen700-code-only-Android-QA
+          path: |
+            Newen700-QA.apk
+            Newen700-QA.apk.sha256
+            candidate-sign.txt
+            aapt700.txt
+          retention-days: 7
+      - name: Test actual direct .696 to .700 overinstall
+        run: |
+          python -c 'import websocket' || python -m pip install --disable-pip-version-check websocket-client==1.8.0
+          bash qa700-code-only/transport/emulator_boot700.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Newen700-Android-emulator-log
+          path: /tmp/newen696-emulator.log
+          if-no-files-found: ignore
+          retention-days: 7
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: qa700-code-only/transport
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: a1721ab2454cf69a02ac775ee6221489af52d58e
+          path: windows-base
+          sparse-checkout: |
+            tools/windows654
+            tools/windows693
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download exact previous public installer, engine, and template
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          gh release download v316.0.0 --repo $env:GITHUB_REPOSITORY --pattern Newen_Araucania_V316_Beta_Proyecto.zip
+          if ($LASTEXITCODE) { throw 'Legacy base unavailable' }
+          gh release download v317.18.393 --repo $env:GITHUB_REPOSITORY --pattern Newen-Araucania-317.18.393-beta-debug.apk
+          if ($LASTEXITCODE) { throw 'Official engine unavailable' }
+          gh release download v317.18.696 --repo $env:GITHUB_REPOSITORY --pattern Newen-Araucania-317.18.696-Setup.exe --pattern Newen-Araucania-317.18.696-beta-debug.apk
+          if ($LASTEXITCODE) { throw 'Previous version unavailable' }
+          if ((Get-FileHash Newen-Araucania-317.18.696-Setup.exe -Algorithm SHA256).Hash.ToLower() -ne '779106138d3c872d88b24bfd8d83a5f6957bcdd0aa6eb6640d26a9ed142da58a') { throw 'Previous installer mismatch' }
+          if ((Get-FileHash Newen-Araucania-317.18.696-beta-debug.apk -Algorithm SHA256).Hash.ToLower() -ne $env:APK696_SHA) { throw 'Previous APK mismatch' }
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/zulguin/newenaraucania/fe425abb651e823424d40f53f942a0bb04299fed/tools/newen654/intro.mp4' -OutFile intro.mp4
+      - name: Reconstruct candidate, retain Windows identity and icon
+        run: |
+          python -m pip install --disable-pip-version-check Pillow playwright==1.55.0
+          if ($LASTEXITCODE) { throw 'Dependency installation failed' }
+          python -c "from pathlib import Path; Path('delta700.zip').write_bytes(b''.join(p.read_bytes() for p in sorted(Path('qa700-code-only/transport').glob('part-*'))))"
+          if ((Get-FileHash delta700.zip -Algorithm SHA256).Hash.ToLower() -ne $env:DELTA_SHA) { throw 'Delta mismatch' }
+          python -c "from zipfile import ZipFile; import shutil; z=ZipFile('Newen-Araucania-317.18.696-beta-debug.apk'); f=open('base696.pck','wb'); shutil.copyfileobj(z.open('assets/public/index.pck'),f); f.close()"
+          if ((Get-FileHash base696.pck -Algorithm SHA256).Hash.ToLower() -ne '1249c1a7863026f64adef8787fa6f83f763f443a57683fab2fe6aa8e2813e918') { throw 'Base mismatch' }
+          python qa700-code-only/transport/repack700.py base696.pck delta700.zip index.pck
+          if ($LASTEXITCODE -or (Get-FileHash index.pck -Algorithm SHA256).Hash.ToLower() -ne $env:PCK_SHA) { throw 'PCK mismatch' }
+          python qa700-code-only/transport/prepare_windows700.py --base Newen_Araucania_V316_Beta_Proyecto.zip --apk Newen-Araucania-317.18.393-beta-debug.apk --pck index.pck --out project --source windows-base/tools/windows654 --video intro.mp4 --webm windows-base/tools/windows654/intro654.webm
+          if ($LASTEXITCODE) { throw 'Windows preparation failed' }
+      - name: Build same NSIS per-user package without publishing
+        working-directory: project
+        env:
+          CSC_LINK: ${{ secrets.NEWEN_WINDOWS_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.NEWEN_WINDOWS_CSC_KEY_PASSWORD }}
+        run: |
+          if (-not $env:CSC_LINK) {
+            Remove-Item Env:CSC_LINK -ErrorAction SilentlyContinue
+            Remove-Item Env:CSC_KEY_PASSWORD -ErrorAction SilentlyContinue
+          }
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE) { throw 'npm install failed' }
+          npm run build:win -- --publish never
+          if ($LASTEXITCODE) { throw 'NSIS build failed' }
+          if (!(Test-Path dist/Newen-Araucania-317.18.700-Setup.exe)) { throw 'Installer missing' }
+      - name: Verify installer and actual upgrade save/reopen
+        run: |
+          $old=Get-AuthenticodeSignature Newen-Araucania-317.18.696-Setup.exe
+          $new=Get-AuthenticodeSignature project/dist/Newen-Araucania-317.18.700-Setup.exe
+          Write-Host "Original Windows Authenticode: $($old.Status); new: $($new.Status)"
+          if ($old.Status -eq 'Valid' -and ($new.Status -ne 'Valid' -or $new.SignerCertificate.Thumbprint -ne $old.SignerCertificate.Thumbprint)) { throw 'Signer mismatch' }
+          python qa700-code-only/transport/test_windows700.py --old Newen-Araucania-317.18.696-Setup.exe --new project/dist/Newen-Araucania-317.18.700-Setup.exe --fixture qa700-code-only/transport/fixture654.json --out windows-qa 2>&1 | Tee-Object -FilePath windows700-qa.txt
+          if ($LASTEXITCODE) { throw 'Windows update QA failed' }
+      - name: Preserve tested Windows package only as QA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Newen700-code-only-Windows-tested
+          path: |
+            project/dist/Newen-Araucania-317.18.700-Setup.exe
+            windows700-qa.txt
+            windows-qa/*.png
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Newen700-Windows-diagnostic
+          path: |
+            windows700-qa.txt
+            windows-qa/*.png
+          if-no-files-found: ignore
+          retention-days: 7
