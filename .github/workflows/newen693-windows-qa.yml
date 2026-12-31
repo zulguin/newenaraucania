@@ -139,4 +139,4 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-# QA retry: explicit native canvas pointer and CDP key input, per-attempt evidence.
+# QA: select observed Antu roster card before Continue, with classic save kept separately.

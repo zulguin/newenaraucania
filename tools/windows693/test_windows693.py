@@ -68,28 +68,30 @@ def actual_continue(page, expected, label, out):
     revision=json.loads(before)['_newen_web_revision']
     page.bring_to_front()
     page.locator('canvas').first.focus()
-    cdp_session=page.context.new_cdp_session(page)
     # VIGS can absorb the first Enter while its noninteractive startup card fades.
     # Retry boundedly only while that exact saved hero has not committed a newer revision.
     page.wait_for_timeout(5500)
     print(label+'_CANVAS_START',page.evaluate("({width:innerWidth,height:innerHeight,active:document.activeElement?.id,hasFocus:document.hasFocus(),canvas:document.querySelector('canvas')?.getBoundingClientRect().toJSON(),intro:window.NewenIntro650?.state()})"),flush=True)
-    for attempt in range(6):
-        try:page.screenshot(path=str(out/(label.lower()+f'-before-{attempt}.png')),timeout=20000)
-        except Exception as e:print(label+'_SCREENSHOT_ERROR',str(e)[:200],flush=True)
-        page.locator('canvas').first.focus()
-        if attempt%2==0:
-            click_logical(page,576,620)
-        else:
-            cdp_session.send('Input.dispatchKeyEvent',{'type':'rawKeyDown','key':'Enter','code':'Enter','windowsVirtualKeyCode':13,'nativeVirtualKeyCode':13})
-            page.wait_for_timeout(150)
-            cdp_session.send('Input.dispatchKeyEvent',{'type':'keyUp','key':'Enter','code':'Enter','windowsVirtualKeyCode':13,'nativeVirtualKeyCode':13})
+    # The clean Windows runner auto-imports the classic synthetic profile and
+    # selects that newer imported hero. Select the first (Antü-QA693) card on the
+    # actual saved-character strip; screenshots from retry confirmed both cards.
+    # Coordinates are the fixed Godot logical viewport (not raw desktop pixels).
+    page.screenshot(path=str(out/(label.lower()+'-roster-before.png')),timeout=90000)
+    click_logical(page,187,602)
+    page.wait_for_timeout(10000)
+    page.screenshot(path=str(out/(label.lower()+'-selected-antu.png')),timeout=90000)
+    click_logical(page,132,344)
+    for attempt in range(3):
         try:
-            page.wait_for_function('([k,r])=>{let x=JSON.parse(localStorage.getItem(k)||"{}");return x._newen_web_revision>r}',arg=[KEY,revision],timeout=36000)
+            page.wait_for_function('([k,r])=>{let x=JSON.parse(localStorage.getItem(k)||"{}");return x._newen_web_revision>r}',arg=[KEY,revision],timeout=60000)
             break
         except Exception:
             print(label+'_CONTINUE_RETRY',attempt,json.loads(read_slot(page)).get('_newen_web_revision'),flush=True)
-            if attempt==5:raise
+            if attempt==2:raise
             assert fields(read_slot(page))==expected, label
+            page.screenshot(path=str(out/(label.lower()+f'-retry-{attempt}.png')),timeout=90000)
+            # Enter is the verified normal Continue shortcut after card selection.
+            page.keyboard.press('Enter')
     after=read_slot(page);assert fields(after)==expected,(label,fields(after),expected)
     print(label+'_CONTINUE_NATIVE_SAVE_PASS', json.loads(after)['_newen_web_revision'],flush=True)
     try:page.screenshot(path=str(out/(label.lower()+'-continue.png')),timeout=30000)
