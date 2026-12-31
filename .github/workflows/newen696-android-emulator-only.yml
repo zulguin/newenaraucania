@@ -44,3 +44,5 @@ jobs:
           name: emulator696-final-diagnostic
           path: /tmp/newen696-emulator.log
           retention-days: 3
+
+# Persist prior game receipts through same-version relaunch before any overinstall.
