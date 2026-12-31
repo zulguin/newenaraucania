@@ -5,7 +5,7 @@ on:
     paths: [".github/workflows/newen696-android-emulator-preflight.yml"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # GitHub requires this permission to fetch private draft assets; no writes in this job
 jobs:
   actual-emulator:
     if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa-696-android'
