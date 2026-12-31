@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 55
     outputs:
       home_sha: ${{ steps.activate.outputs.home_sha }}
@@ -148,7 +148,7 @@ jobs:
         with:
           path: _site
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: verify
     environment:
       name: github-pages
