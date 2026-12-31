@@ -7,15 +7,16 @@ ver_for() { adb shell cmd package list packages --show-versioncode --user 0 "$pk
 marker=NEWEN696_SYNTHETIC_ISOLATED
 seed_marker() {
  adb shell "run-as $pkg mkdir -p files"
- printf '%s' "$marker" | adb shell "run-as $pkg find app_webview -type f" | grep -E "Local Storage|IndexedDB" | sed -n '1,30p' || true
- adb shell "run-as $pkg du -a app_webview" | grep -E "Local Storage|IndexedDB" | sed -n '1,30p' || true
+ printf '%s' "$marker" | adb shell "run-as $pkg sh -c 'cat > files/newen696_update_probe.txt'"
+ verify_marker
 }
 verify_marker() { test "$(adb exec-out run-as "$pkg" cat files/newen696_update_probe.txt)" = "$marker"; }
 mirror() { python tools/newen696-android/emulator_mirror.py "$1"; }
 storage_probe() {
  echo "ANDROID696_LOCALSTORAGE_DIAG $1"
  # Only sandbox emulator synthetic data; metadata and hashes, never raw values.
- adb shell "run-as $pkg sh -c 'find app_webview -type f | grep -E "Local Storage|IndexedDB" | head -30 | while IFS= read -r f; do ls -l "\\$f"; done'" || true
+ adb shell "run-as $pkg find app_webview -type f" | grep -E "Local Storage|IndexedDB" | sed -n '1,30p' || true
+ adb shell "run-as $pkg du -a app_webview" | grep -E "Local Storage|IndexedDB" | sed -n '1,30p' || true
 }
 adb install official393.apk
 adb shell cmd package list packages --show-versioncode -U --user 0 "$pkg"
