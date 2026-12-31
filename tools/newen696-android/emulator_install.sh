@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+set -x
 pkg=cl.zulguin.newenaraucania
-uid_for() { adb shell dumpsys package "$pkg" | tr -d '\r' | sed -n 's/^ *userId=\([0-9]*\).*$/\1/p' | head -1; }
-ver_for() { adb shell dumpsys package "$pkg" | tr -d '\r' | sed -n 's/^ *versionCode=\([0-9]*\).*$/\1/p' | head -1; }
+uid_for() { adb shell cmd package list packages -U --user 0 "$pkg" | tr -d '\r' | awk -v p="package:$pkg" '$1==p {for(i=2;i<=NF;i++)if($i~/^uid:/){sub(/^uid:/,"",$i);print $i}}'; }
+ver_for() { adb shell cmd package list packages --show-versioncode --user 0 "$pkg" | tr -d '\r' | awk -v p="package:$pkg" '$1==p {for(i=2;i<=NF;i++)if($i~/^versionCode:/){sub(/^versionCode:/,"",$i);print $i}}'; }
 marker=NEWEN696_SYNTHETIC_ISOLATED
 seed_marker() {
  adb shell "run-as $pkg mkdir -p files"
@@ -12,6 +13,7 @@ seed_marker() {
 verify_marker() { test "$(adb exec-out run-as "$pkg" cat files/newen696_update_probe.txt)" = "$marker"; }
 mirror() { python tools/newen696-android/emulator_mirror.py "$1"; }
 adb install official393.apk
+adb shell cmd package list packages --show-versioncode -U --user 0 "$pkg"
 test "$(ver_for)" = 317018393
 uid393="$(uid_for)"; [[ "$uid393" =~ ^[0-9]+$ ]]
 seed_marker
