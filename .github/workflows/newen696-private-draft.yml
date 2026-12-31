@@ -21,7 +21,11 @@ jobs:
           tag=v317.18.696-qa
           rows="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[]|select(.tag_name=="v317.18.696-qa")|.id')"
           if [[ -z "$rows" ]]; then
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "Newen Survival .696 (QA privado)" --notes "Candidato privado. No activar actualización automática hasta verificar instalación encima de la versión anterior y conservación de partidas."
+            # Allow eventual draft indexing; never create a second draft on first read.
+            for i in {1..6}; do sleep 4; rows="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[]|select(.tag_name=="v317.18.696-qa")|.id')"; [[ -n "$rows" ]] && break; done
+          fi
+          if [[ -z "$rows" ]]; then
+            echo 'Draft already created by prior run; API listing has not converged. Stop safely.'; exit 1
             rows="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[]|select(.tag_name=="v317.18.696-qa")|.id')"
           fi
           [[ "$rows" =~ ^[0-9]+$ ]]
