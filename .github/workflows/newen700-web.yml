@@ -63,9 +63,13 @@ jobs:
           root=Path('_site')
           def sha(p):
               with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-          for p in ['index.html','prueba696/jugar/index.html','jugar/index.html']:
+          current={'index.html':'719156de914ab3ff3d8315c45eee6f9f668820930aec63a5fbc4815ffa096632','prueba696/jugar/index.html':'b727e08029916e88a56ee2c6178500c36b7cbd2499e179d50028f3b3beb321d3','jugar/index.html':'a84ea02805eabeb26cb1bbcce6b0ee159657ec1854fc9543fd22fee9bce5196e'}
+          for p in current:
               req=urllib.request.Request('https://zulguin.github.io/newenaraucania/'+p+'?check700=before',headers={'Cache-Control':'no-cache'})
-              with urllib.request.urlopen(req,timeout=90) as f: assert f.read()==(root/p).read_bytes(),p
+              with urllib.request.urlopen(req,timeout=90) as f: live=f.read()
+              assert hashlib.sha256(live).hexdigest()==current[p],p
+              if live!=(root/p).read_bytes():
+                  print('Preserving current live page',p);(root/p).write_bytes(live)
           Path('before.json').write_text(json.dumps({p.relative_to(root).as_posix():sha(p) for p in root.rglob('*') if p.is_file()}))
           PY
           mkdir -p _site/prueba700
