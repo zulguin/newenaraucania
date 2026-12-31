@@ -1,0 +1,50 @@
+name: Newen 696 - gameplay capture
+on:
+  push:
+    branches: [qa-696-film]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare exact public game and renderer
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri ffmpeg libpulse0
+          curl -fL --retry 3 'https://github.com/zulguin/newenaraucania/releases/download/v317.18.696/Newen-Araucania-317.18.696-beta-debug.apk' -o /tmp/newen.apk
+          echo 'b04ba9fb9d1778b3217923500619888dd8013a22b03b16aa9799b4030cc5cd82  /tmp/newen.apk' | sha256sum -c -
+          unzip -p /tmp/newen.apk assets/public/index.pck > /tmp/index.pck
+          echo '1249c1a7863026f64adef8787fa6f83f763f443a57683fab2fe6aa8e2813e918  /tmp/index.pck' | sha256sum -c -
+          curl -fL --retry 2 'https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip' -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --version
+      - name: Capture actual Godot route and dungeon
+        env:
+          NEWEN_PILOT_CAPTURE: "1"
+          XDG_DATA_HOME: /tmp/newen-test-only
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          xvfb-run -a -s '-screen 0 1360x820x24' /tmp/godot/Godot_v4.8-stable_linux.x86_64 --main-pack /tmp/index.pck --rendering-method gl_compatibility --rendering-driver opengl3 --resolution 1152x648 --write-movie /tmp/newen.avi --fixed-fps 24 --script "$PWD/qa696-film/capture.gd" -- film > out/trace.txt 2>&1
+          grep -F 'TRAVERSE america/ribera-caleta' out/trace.txt
+          grep -F 'TRAVERSE europe/retorno' out/trace.txt
+          grep -F 'BOSS FINISH play guardian read ["maule/boss"]' out/trace.txt
+          grep -F 'CAPTURE_TRACE_END' out/trace.txt
+          # Remove all music/audio: this is a factual silent gameplay video for judging.
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/newen.avi -an -c:v libx264 -crf 19 -preset fast -pix_fmt yuv420p -movflags +faststart out/Newen696_Gameplay.mp4
+          ffprobe -v error -show_entries stream=width,height,r_frame_rate,codec_type:format=duration,size -of json out/Newen696_Gameplay.mp4 > out/probe.json
+          ffmpeg -hide_banner -loglevel error -y -i out/Newen696_Gameplay.mp4 -vf 'fps=1/4,scale=384:-1,tile=3x3' -frames:v 1 out/contact.jpg
+          sha256sum out/Newen696_Gameplay.mp4
+          cat out/probe.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Newen696-gameplay-proof
+          path: out/
+          retention-days: 7
