@@ -34,3 +34,5 @@ jobs:
           name: emulator696-diagnostic
           path: /tmp/newen696-emulator.log
           retention-days: 3
+
+# Retry after installing missing libpulse dependency.
