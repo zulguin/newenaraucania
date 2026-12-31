@@ -1,0 +1,29 @@
+name: Newen .696 · Private QA draft
+on:
+  push:
+    branches: [qa-696-android]
+    paths: [".github/workflows/newen696-private-draft.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: newen696-private-draft
+  cancel-in-progress: false
+jobs:
+  draft:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa-696-android'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Create or reuse exactly one private QA draft (never public)
+        run: |
+          set -euo pipefail
+          tag=v317.18.696-qa
+          rows="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[]|select(.tag_name=="v317.18.696-qa")|.id')"
+          if [[ -z "$rows" ]]; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "Newen Survival .696 (QA privado)" --notes "Candidato privado. No activar actualización automática hasta verificar instalación encima de la versión anterior y conservación de partidas."
+            rows="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[]|select(.tag_name=="v317.18.696-qa")|.id')"
+          fi
+          [[ "$rows" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rows" --jq '{id,tag_name,draft,prerelease,html_url}' | tee release696-draft.json
+          jq -e '.draft==true and .prerelease==true and .tag_name=="v317.18.696-qa"' release696-draft.json
