@@ -17,12 +17,18 @@ def cdp():
  deadline=time.monotonic()+150
  while time.monotonic()<deadline:
   try:
-   sockets=adb("shell","cat","/proc/net/unix").splitlines()
    pids=set(adb("shell","pidof",PKG).split())
-   match=[line.rsplit("@",1)[-1] for line in sockets if "webview_devtools_remote_" in line and line.rsplit("_",1)[-1] in pids]
-   if len(match)!=1:raise RuntimeError("debug WebView socket not ready")
-   subprocess.run(["adb","forward","tcp:9224","localabstract:"+match[0]],check=True,stdout=subprocess.DEVNULL)
-   with urllib.request.urlopen("http://127.0.0.1:9224/json/list",timeout=3) as f:t=json.load(f)
+   if not pids:raise RuntimeError("app process not ready")
+   # Android 10+ restrict /proc/net/unix; derive standard WebView socket from app PID.
+   t=None
+   for pid in sorted(pids):
+    if not pid.isdigit():continue
+    subprocess.run(["adb","forward","tcp:9224","localabstract:webview_devtools_remote_"+pid],check=True,stdout=subprocess.DEVNULL)
+    try:
+     with urllib.request.urlopen("http://127.0.0.1:9224/json/list",timeout=3) as f:t=json.load(f)
+     break
+    except Exception:continue
+   if t is None:raise RuntimeError("WebView debug socket not ready")
    page=next(x for x in t if x.get("type")=="page" and x.get("url","").startswith("https://localhost"))
    ws=websocket.create_connection(page["webSocketDebuggerUrl"],timeout=30,suppress_origin=True)
    def call(expr):
