@@ -1,0 +1,97 @@
+name: Newen .700 - publicacion verificada Android Windows
+on:
+  push:
+    branches: [release-700-public]
+    paths: [".github/workflows/newen700-public.yml"]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: newen700-public
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/release-700-public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APK_SHA: '24fe28073503f5f9b33b19a708152680978059aebeb3065dbad114703a1863b0'
+      PCK_SHA: 'efbae948430c23d9e9b9c79a1a4e990cc29fff41f851115304a30614b2d06d88'
+      TARGET: '898d4610786984a650e343716ce9b16d27417912'
+    steps:
+      - name: Gate existing exact QA artifacts
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/jobs/164199739978 --jq .conclusion | grep -x success
+          gh api repos/$GITHUB_REPOSITORY/actions/jobs/164199740259 --jq .conclusion | grep -x success
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/18356950051 --jq .digest | grep -Fx sha256:561438c0723c70fd1c2ca600631f89ec49ce952f0d895f03c8d1b60072b88e5a
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/18355054337 --jq .digest | grep -Fx sha256:1e72b4803530855f0e2a57c468f92e5b5ef375b05b606cbcce50802660bd8994
+          gh api --allow-escape-sequences repos/$GITHUB_REPOSITORY/actions/jobs/164199739978/logs > android.log
+          gh api --allow-escape-sequences repos/$GITHUB_REPOSITORY/actions/jobs/164199740259/logs > windows.log
+          grep -F 'ANDROID700_ALL_ORIGINAL_CERTIFICATES_PASS b57500770866db1b4d0e901096693b00401b6a717c125167e929fd51e5c0762c' android.log
+          grep -F 'ANDROID700_696_DIRECT_SAVE_AND_PANEL_PASS' android.log
+          grep -F 'WINDOWS700_CONTINUE_PASS 67' windows.log
+          grep -F 'WINDOWS700_REOPEN_SAVE_PASS 67' windows.log
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v317.18.696
+      - uses: actions/download-artifact@v4
+        with:
+          name: Newen700-code-only-Android-QA
+          path: android
+          run-id: 53028775808
+          github-token: ${{ github.token }}
+          repository: zulguin/newenaraucania
+      - uses: actions/download-artifact@v4
+        with:
+          name: Newen700-code-only-Windows-tested
+          path: windows
+          run-id: 53028775808
+          github-token: ${{ github.token }}
+          repository: zulguin/newenaraucania
+      - name: Verify exact binaries and publish with previous menu soundtrack
+        run: |
+          set -euo pipefail
+          apk=$(find android -type f -name Newen700-QA.apk)
+          win=$(find windows -type f -name Newen-Araucania-317.18.700-Setup.exe)
+          test -f "$apk" && test -f "$win"
+          echo "$APK_SHA  $apk" | sha256sum -c -
+          python - "$apk" "$PCK_SHA" <<'PY'
+          import zipfile,hashlib,sys
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              p=[n for n in z.namelist() if n.endswith('index.pck')]
+              assert len(p)==1,p
+              with z.open(p[0]) as f: assert hashlib.file_digest(f,'sha256').hexdigest()==sys.argv[2]
+          PY
+          A=Newen-Araucania-317.18.700-beta-debug.apk
+          W=Newen-Araucania-317.18.700-Setup.exe
+          mv "$apk" "$A"
+          mv "$win" "$W"
+          sha256sum "$A" "$W" > SHA256SUMS-700.txt
+          cat SHA256SUMS-700.txt
+          cat > release-notes.txt <<'NOTES'
+          Beta pública Newen Survival 3D .700.
+          • Agua azul de ríos y mar con movimiento, espuma, costas y peces ligeros; continuidad visual de rutas.
+          • Selector, personalización, iconos de combate, mascotas y equipamiento modular mejorados.
+          • Skins cosméticas intercambiables, sin cambiar estadísticas.
+          • Conserva la música anterior del menú.
+          Actualiza encima de la versión anterior sin desinstalar ni borrar datos. Recomendamos copia de partida.
+          Android: mismo paquete, certificado original y 63 campos preservados al sobreinstalar .696 en emulador Android 14; panel de actualizaciones funcional.
+          Windows: sobreinstalación .696, continuar y reabrir con 67 campos preservados. El instalador no tiene firma Authenticode, como antes.
+          Rendimiento físico móvil pendiente de medición; no se garantiza ausencia de errores. Versiones anteriores conservadas.
+          NOTES
+          if gh release view v317.18.700 >/dev/null 2>&1; then
+            echo 'Existing .700 release: manual verification required'; exit 1
+          fi
+          gh release create v317.18.700 --draft --target "$TARGET" --title 'Newen Survival 317.18.700' --notes-file release-notes.txt
+          gh release upload v317.18.700 "$A" "$W" SHA256SUMS-700.txt
+          gh api repos/$GITHUB_REPOSITORY/releases --paginate --jq '.[]|select(.tag_name=="v317.18.700")' > draft.json
+          WIN_SHA=$(sha256sum "$W" | cut -d' ' -f1)
+          jq -e --arg n "$A" --arg h "sha256:$APK_SHA" '.draft and any(.assets[]; .name==$n and .state=="uploaded" and .digest==$h)' draft.json
+          jq -e --arg n "$W" --arg h "sha256:$WIN_SHA" 'any(.assets[]; .name==$n and .state=="uploaded" and .digest==$h)' draft.json
+          gh release edit v317.18.700 --draft=false --prerelease=false --latest
+          gh api repos/$GITHUB_REPOSITORY/releases/latest > live.json
+          jq -e '.tag_name=="v317.18.700" and .draft==false' live.json
+          jq -e --arg n "$A" --arg h "sha256:$APK_SHA" 'any(.assets[]; .name==$n and .state=="uploaded" and .digest==$h)' live.json
+          jq -e --arg n "$W" --arg h "sha256:$WIN_SHA" 'any(.assets[]; .name==$n and .state=="uploaded" and .digest==$h)' live.json
+          echo NEWEN700_PUBLIC_RELEASE_VERIFIED
+          jq -r '.html_url, (.assets[]|.browser_download_url)' live.json
