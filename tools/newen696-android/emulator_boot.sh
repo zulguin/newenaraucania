@@ -8,6 +8,11 @@ echo "ANDROID696_EMULATOR_PREFLIGHT sdk=$sdk"
 ls -l /dev/kvm
 sudo chmod 666 /dev/kvm
 sdkmanager --install emulator 'system-images;android-34;google_apis;x86_64' </dev/null > /tmp/newen696-sdk.log 2>&1 || { tail -100 /tmp/newen696-sdk.log; exit 1; }
+sudo apt-get update -qq
+sudo apt-get install -y libpulse0 libgl1 libnss3 libx11-6 libxkbcommon0 libxcb1
+# Fail with actual missing libraries, instead of silent adb wait.
+ldd "$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64" | tee /tmp/newen696-ldd.log
+! grep -q "not found" /tmp/newen696-ldd.log
 emulator -version
 emulator -accel-check
 adb version
