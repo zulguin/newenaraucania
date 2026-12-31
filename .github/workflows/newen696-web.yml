@@ -1,0 +1,186 @@
+name: Newen .696 - verified WebGL beta and same-origin saves
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/newen696-web.yml"]
+permissions:
+  contents: write
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: newen-pages
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    outputs:
+      home_sha: ${{ steps.activate.outputs.home_sha }}
+      page_sha: ${{ steps.activate.outputs.page_sha }}
+      manifest_sha: ${{ steps.activate.outputs.manifest_sha }}
+      literal_sha: ${{ steps.activate.outputs.literal_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/newen696-web
+            tools/newen-home-polish
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          ref: 700f639a9f9f0ed65585f1057967dc6394b5aea7
+          path: transport
+          sparse-checkout: qa696/transport
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7ec63b2cdca455ef5e223cb2c4e4328fad9160a7
+          path: fixture
+          sparse-checkout: tools/newen696-android
+          persist-credentials: false
+      - name: Validate previous Pages artifact and lease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/zulguin/newenaraucania/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api repos/zulguin/newenaraucania/actions/artifacts/18321908245 --jq '.digest' | grep -Fx 'sha256:600ec3f61b49ee9ccab7246a7de6e41c673d6f5c2c7bf8a9d641810634520c50'
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: prior-pages
+          github-token: ${{ github.token }}
+          repository: zulguin/newenaraucania
+          run-id: 52947826212
+      - name: Restore exact current site and capture preservation manifest
+        run: |
+          mkdir _site
+          tar -xf prior-pages/artifact.tar -C _site
+          echo 'ea80837ba5de1facdf198f8270c106183071eedf1f492ef100c41e9fe5ad7bef  _site/index.html' | sha256sum -c -
+          echo '321379acdcc04f2d8f00e6285feb08b44d24416b713a4f2aeb5539314c284616  _site/prueba-3d/jugar/index.html' | sha256sum -c -
+          echo 'e099f8eaf4204b2695036e06c3982a137192a13d941f5dad5b4ce3cb8619148e  _site/prueba693/jugar/index.html' | sha256sum -c -
+          test ! -e _site/prueba696
+          python - <<'PY'
+          import hashlib,json,urllib.request
+          from pathlib import Path
+          site=Path('_site');base='https://zulguin.github.io/newenaraucania/'
+          for p in ('index.html','prueba-3d/jugar/index.html','prueba693/jugar/index.html','prueba654/jugar/index.html'):
+              req=urllib.request.Request(base+p+'?qa696=prior',headers={'Cache-Control':'no-cache','User-Agent':'NewenWeb696QA'})
+              with urllib.request.urlopen(req,timeout=120) as f:assert f.read()==(site/p).read_bytes(),p
+          def sha(p):
+              with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          prior={p.relative_to(site).as_posix():sha(p) for p in site.rglob('*') if p.is_file()}
+          Path('site-before.json').write_text(json.dumps(prior))
+          print('PUBLIC_BEFORE_VERIFIED',len(prior))
+          PY
+      - name: Reconstruct exact .696 and stage reuse-only browser transport
+        run: python tools/newen696-web/build696.py _site transport/qa696/transport webwork
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install real Chromium and run migration tests
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          mkdir -p evidence
+          python -m http.server 8796 --bind 127.0.0.1 --directory _site > evidence/local-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node tools/newen696-web/test696.cjs evidence webwork/cache fixture/tools/newen696-android | tee evidence/browser-results.log
+          grep -Fx WEB696_BROWSER_QA_ALL_PASS evidence/browser-results.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web696-real-browser-qa
+          path: evidence
+      - name: Activate tested homepage and Play aliases without changing old runtimes
+        id: activate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/zulguin/newenaraucania/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json,sys,os
+          site=Path('_site');p=site/'prueba696';r=Path('evidence/browser-results.log').read_text()
+          assert r.count('WEB696_SAME_ORIGIN_MIGRATION_PASS')==4 and 'WEB696_BROWSER_QA_ALL_PASS' in r
+          (p/'QA.md').write_text('''# Newen .696 - beta WebGL
+          - PCK de Android/Windows .696 exacto, SHA256 1249c1a7863026f64adef8787fa6f83f763f443a57683fab2fe6aa8e2813e918.
+          - Chromium WebGL real con GPU por software: arranque, partida anterior sintética .693 y .420 guardada mediante juego real, continuar en .696 y volver a abrir y guardar en el mismo origen. Equipo, mochila, inventario, personaje y progreso preservados. Sin medición de FPS o garantía de compatibilidad en dispositivos físicos.
+          - No se han reemplazado ni eliminado las betas previas; se recomienda una copia antes de instalar o cambiar de versión.
+          - Resultado de pruebas: WEB696_BROWSER_QA_ALL_PASS (GitHub Actions).
+          ''')
+          sys.path.insert(0,'tools/newen-home-polish');from promote696 import apply
+          home=site/'index.html';new=apply(site,home.read_text())
+          assert 'href="prueba696/"' in new
+          home.write_text(new)
+          def sha(p):
+              with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          before=json.loads(Path('site-before.json').read_text())
+          excluded=['index.html','jugar/index.html','juego/index.html']
+          assert all((site/k).is_file() and sha(site/k)==v for k,v in before.items() if k not in excluded)
+          actual={x.relative_to(site).as_posix() for x in site.rglob('*') if x.is_file()}
+          assert all(k.startswith('prueba696/') or k in excluded for k in actual-set(before))
+          total=sum(x.stat().st_size for x in site.rglob('*') if x.is_file());assert total<1_000_000_000,total
+          print('WEB696_ONLY_NEW_CANDIDATE_AND_PLAY_LINKS',len(before)-sum(k in before for k in excluded),'unchanged prior files',total,'bytes')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              for key,pa in [('home_sha',home),('page_sha',p/'jugar/index.html'),('manifest_sha',p/'jugar/delta696.json'),('literal_sha',p/'jugar/literals696.bin.gz')]:f.write(key+'='+sha(pa)+'\n')
+          PY
+      - name: Persist only new .696 web files so scheduled rebuilds retain this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/zulguin/newenaraucania/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
+          git sparse-checkout add docs/prueba696
+          mkdir -p docs/prueba696
+          cp -a _site/prueba696/. docs/prueba696/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/prueba696
+          git diff --cached --stat
+          git commit -m 'Persistir beta web .696 verificada con partidas anteriores'
+          git push origin HEAD:main
+          test "$(gh api repos/zulguin/newenaraucania/git/ref/heads/main --jq '.object.sha')" = "$(git rev-parse HEAD)"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    runs-on: ubuntu-latest
+    needs: verify
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Confirm public web version, exact files, fallback links
+        env:
+          HOME_SHA: ${{ needs.verify.outputs.home_sha }}
+          PAGE_SHA: ${{ needs.verify.outputs.page_sha }}
+          MANIFEST_SHA: ${{ needs.verify.outputs.manifest_sha }}
+          LITERAL_SHA: ${{ needs.verify.outputs.literal_sha }}
+        run: |
+          python - <<'PY'
+          import hashlib,urllib.request,json,os,time
+          base='https://zulguin.github.io/newenaraucania/'
+          def get(path):
+              req=urllib.request.Request(base+path+'?qa696='+str(time.time()),headers={'Cache-Control':'no-cache','User-Agent':'NewenWeb696QA'})
+              with urllib.request.urlopen(req,timeout=60) as f:return f.read()
+          for i in range(20):
+              try:
+                  home=get('index.html');assert hashlib.sha256(home).hexdigest()==os.environ['HOME_SHA'];break
+              except Exception:
+                  if i==19:raise
+                  time.sleep(10)
+          assert b'href="prueba696/"' in home and b'href="prueba693/"' in home
+          assert json.loads(get('prueba696/web-version.json'))['build']==696
+          for env,p in [('PAGE_SHA','prueba696/jugar/index.html'),('MANIFEST_SHA','prueba696/jugar/delta696.json'),('LITERAL_SHA','prueba696/jugar/literals696.bin.gz')]:
+              assert hashlib.sha256(get(p)).hexdigest()==os.environ[env],p
+          assert b'../prueba696/' in get('jugar/index.html')
+          assert hashlib.sha256(get('prueba-3d/jugar/index.html')).hexdigest()=='321379acdcc04f2d8f00e6285feb08b44d24416b713a4f2aeb5539314c284616'
+          assert hashlib.sha256(get('prueba693/jugar/index.html')).hexdigest()=='e099f8eaf4204b2695036e06c3982a137192a13d941f5dad5b4ce3cb8619148e'
+          print('NEWEN696_WEB_LIVE_VERIFIED',base+'prueba696/')
+          PY
