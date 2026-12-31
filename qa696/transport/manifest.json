@@ -1,0 +1,29 @@
+{
+  "format": "newen696-split-v1",
+  "version": "317.18.696",
+  "total_bytes": 217674,
+  "sha256": "1d9b44b86ee36fb64cca36ec6b2cae3b3b823aa5666ad86f06303df079cb5186",
+  "base_sha256": "e28e711f59fa1e65947e7821510504a724c284793e0c45eb6408c54a0fa0af3b",
+  "final_pck_sha256": "1249c1a7863026f64adef8787fa6f83f763f443a57683fab2fe6aa8e2813e918",
+  "final_pck_bytes": 573397264,
+  "parts": [
+    {
+      "path": "qa696/transport/part-000.bin",
+      "bytes": 217674,
+      "sha256": "1d9b44b86ee36fb64cca36ec6b2cae3b3b823aa5666ad86f06303df079cb5186",
+      "git_sha": "9261ca5976dbb50e98d4ead9b631d82da8e4e5bf"
+    }
+  ],
+  "repacker_sha256": "59094369f131369361f08e2299fe5273e342f6e25cd43938c4ccf24c7a5378e5",
+  "resource_sources": {
+    "Continuidad644.gd": "integrated695/Newen695_Integral_Privado.zip",
+    "Hud.gd": "selector696/selector696.zip",
+    "Main.gd": "legacy696/legacy696.zip",
+    "aurora687/Paisaje.gd": "integrated695/Newen695_Integral_Privado.zip",
+    "intro695/Cinema.gd": "integrated695/Newen695_Integral_Privado.zip",
+    "lod695/NaturalLOD.gd": "integrated695/Newen695_Integral_Privado.zip",
+    "pueblos688/Arquitectura.gd": "integrated695/Newen695_Integral_Privado.zip",
+    "pueblos691/Arquitectura691.gd": "integrated695/Newen695_Integral_Privado.zip",
+    "ActualizaNativo.gd": "base + version"
+  }
+}
