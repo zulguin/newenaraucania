@@ -1,0 +1,26 @@
+name: Newen .700 - video de presentacion
+on:
+  push:
+    branches: [pub-700-web-media]
+    paths: [".github/workflows/newen700-trailer.yml"]
+permissions:
+  contents: write
+jobs:
+  trailer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: pub700/trailer
+      - name: Publish exact approved footage without external music
+        run: |
+          set -euo pipefail
+          name=Newen-Beta-700-Trailer.mp4
+          cat pub700/trailer/part-* > "$name"
+          echo "00888d857ecdf6d43d4d3cfb80b24999d6e52bc94b926d1083877401ce52da3e  $name" | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v317.18.700
+          gh release upload v317.18.700 "$name"
+          gh api repos/$GITHUB_REPOSITORY/releases/tags/v317.18.700 | jq -e '.assets[] | select(.name=="Newen-Beta-700-Trailer.mp4" and .state=="uploaded" and .size==16628041 and .digest=="sha256:00888d857ecdf6d43d4d3cfb80b24999d6e52bc94b926d1083877401ce52da3e") | .browser_download_url'
