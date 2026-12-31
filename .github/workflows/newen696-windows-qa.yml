@@ -1,0 +1,161 @@
+# Explicit QA-only branch; never activates a release or overwrites stable channels.
+name: Newen .696 · QA Windows sobre .378, .654 y .693 (borrador)
+on:
+  push:
+    branches: [qa-696-windows]
+    paths: ['.github/workflows/newen696-windows-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: newen696-private-windows
+  cancel-in-progress: false
+jobs:
+  windows-qa:
+    if: github.repository == 'zulguin/newenaraucania' && github.ref == 'refs/heads/qa-696-windows'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download exact official inputs from immutable references
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          gh release download v316.0.0 --repo $env:GITHUB_REPOSITORY --pattern Newen_Araucania_V316_Beta_Proyecto.zip
+          if ($LASTEXITCODE) { throw 'Legacy base unavailable' }
+          gh release download v317.18.393 --repo $env:GITHUB_REPOSITORY --pattern Newen-Araucania-317.18.393-beta-debug.apk
+          if ($LASTEXITCODE) { throw 'Official engine unavailable' }
+          gh release download v317.18.378 --repo $env:GITHUB_REPOSITORY --pattern Newen-Araucania-317.18.378-Setup.exe
+          if ($LASTEXITCODE) { throw 'Previous Windows installer unavailable' }
+          $PreviousAsset=962811677
+          gh api "repos/$env:GITHUB_REPOSITORY/releases/assets/$PreviousAsset" -H 'Accept: application/octet-stream' > Newen654-QA.exe
+          if ($LASTEXITCODE) { throw 'Previous .654 QA installer unavailable' }
+          if ((Get-FileHash Newen654-QA.exe -Algorithm SHA256).Hash.ToLower() -ne '404ccf58193c96c4803dec797ef4b23a15cb888d38198d78c77dc211a2227051') { throw 'Unexpected previous QA installer' }
+          $Previous693Asset=975986930
+          gh api "repos/$env:GITHUB_REPOSITORY/releases/assets/$Previous693Asset" -H 'Accept: application/octet-stream' > Newen693-QA.exe
+          if ($LASTEXITCODE -or (Get-FileHash Newen693-QA.exe -Algorithm SHA256).Hash.ToLower() -ne '47879a608e877d3e2410454e872126e80e90a88fa939f123d929cc3bb3a8a3cd') { throw 'Unexpected previous .693 QA installer' }
+          $base='https://raw.githubusercontent.com/zulguin/newenaraucania/13299ea48d1c3aac1261209957efe4632c183999/tools/newen654-release/'
+          foreach ($suffix in @('part00','part01')) {
+            Invoke-WebRequest -Uri ($base+'patch654.bin.gz.'+$suffix) -OutFile ('patch654.bin.gz.'+$suffix)
+          }
+          python -c "from pathlib import Path; Path('patch654.bin.gz').write_bytes(Path('patch654.bin.gz.part00').read_bytes()+Path('patch654.bin.gz.part01').read_bytes())"
+          if ($LASTEXITCODE -or (Get-FileHash patch654.bin.gz -Algorithm SHA256).Hash.ToLower() -ne 'da4fff7ee9492a20a37e764c218a2eb4941284ce93b9b9d6d149e93e4ce5ec5b') { throw 'Unexpected .654 delta bytes' }
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/zulguin/newenaraucania/fe425abb651e823424d40f53f942a0bb04299fed/tools/newen654/intro.mp4' -OutFile intro.mp4
+          if ((Get-FileHash intro.mp4 -Algorithm SHA256).Hash.ToLower() -ne '6f0054f661ce5a3f26ce30fed6eba9b985dcfbb4d4e3c2ffb616c3ae24647108') { throw 'Unexpected video bytes' }
+          if ((Get-FileHash Newen-Araucania-317.18.378-Setup.exe -Algorithm SHA256).Hash.ToLower() -ne 'd5b5d117f2d4d667cccc1feb1405c0464e962b54fa757d1b28c774c92da976ce') { throw 'Unexpected old installer' }
+      - name: Reconstruct exact audited .693 and .696 PCKs
+        env:
+          TRANSPORT_COMMIT: '47be202283e7254acd3664929f5ae9099d825188'
+          TRANSPORT696_COMMIT: '700f639a9f9f0ed65585f1057967dc6394b5aea7'
+        run: |
+          python -m pip install --disable-pip-version-check Pillow playwright==1.55.0
+          if ($LASTEXITCODE) { throw 'Dependency installation failed' }
+          python tools/windows654/reconstruct654.py --manifest tools/windows654/delta654.json --patch patch654.bin.gz --output base654.pck
+          if ($LASTEXITCODE) { throw 'Base PCK reconstruction failed' }
+          python tools/windows693/fetch_transport693.py --commit $env:TRANSPORT_COMMIT --output delta693.zip --repacker repack_pck693.py
+          if ($LASTEXITCODE) { throw 'Cumulative delta download failed' }
+          python repack_pck693.py base654.pck delta693.zip index.pck
+          if ($LASTEXITCODE -or (Get-FileHash index.pck -Algorithm SHA256).Hash.ToLower() -ne 'e28e711f59fa1e65947e7821510504a724c284793e0c45eb6408c54a0fa0af3b') { throw 'Exact .693 PCK reconstruction failed' }
+          Move-Item index.pck base693.pck
+          python tools/windows696/fetch_transport696.py --commit $env:TRANSPORT696_COMMIT --output delta696.zip --repacker repack_pck696.py
+          if ($LASTEXITCODE) { throw '.696 delta download failed' }
+          python repack_pck696.py base693.pck delta696.zip index.pck
+          if ($LASTEXITCODE -or (Get-FileHash index.pck -Algorithm SHA256).Hash.ToLower() -ne '1249c1a7863026f64adef8787fa6f83f763f443a57683fab2fe6aa8e2813e918') { throw 'Exact .696 PCK reconstruction failed' }
+          python tools/windows696/prepare_windows696.py --base Newen_Araucania_V316_Beta_Proyecto.zip --apk Newen-Araucania-317.18.393-beta-debug.apk --pck index.pck --out project --source tools/windows654 --video intro.mp4 --webm tools/windows654/intro654.webm
+          if ($LASTEXITCODE) { throw 'Windows preparation failed' }
+      - name: Build same per-user NSIS package with approved golden N
+        working-directory: project
+        env:
+          CSC_LINK: ${{ secrets.NEWEN_WINDOWS_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.NEWEN_WINDOWS_CSC_KEY_PASSWORD }}
+        run: |
+          if (-not $env:CSC_LINK) {
+            Remove-Item Env:CSC_LINK -ErrorAction SilentlyContinue
+            Remove-Item Env:CSC_KEY_PASSWORD -ErrorAction SilentlyContinue
+            Write-Host 'No Authenticode key configured; draft-only package.'
+          }
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE) { throw 'npm install failed' }
+          npm run build:win -- --publish never
+          if ($LASTEXITCODE) { throw 'NSIS build failed' }
+          if (!(Test-Path dist/Newen-Araucania-317.18.696-Setup.exe)) { throw 'Installer missing' }
+      - name: Verify old, previous and new Authenticode status
+        run: |
+          $old=Get-AuthenticodeSignature Newen-Araucania-317.18.378-Setup.exe
+          $previous=Get-AuthenticodeSignature Newen654-QA.exe
+          $previous693=Get-AuthenticodeSignature Newen693-QA.exe
+          $new=Get-AuthenticodeSignature project/dist/Newen-Araucania-317.18.696-Setup.exe
+          Write-Host "Old .378: $($old.Status); Previous .654: $($previous.Status); Previous .693: $($previous693.Status); New .696: $($new.Status)"
+          if ($previous.Status -eq 'Valid') {
+            if ($new.Status -ne 'Valid' -or $new.SignerCertificate.Thumbprint -ne $previous.SignerCertificate.Thumbprint) { throw 'Previous QA Authenticode signer mismatch' }
+          }
+          if ($previous693.Status -eq 'Valid') {
+            if ($new.Status -ne 'Valid' -or $new.SignerCertificate.Thumbprint -ne $previous693.SignerCertificate.Thumbprint) { throw 'Previous .693 Authenticode signer mismatch' }
+          }
+          if ($old.Status -eq 'Valid') {
+            if ($new.Status -ne 'Valid' -or $new.SignerCertificate.Thumbprint -ne $old.SignerCertificate.Thumbprint) { throw 'Original Authenticode signer mismatch' }
+          }
+      - name: Actual Windows NSIS overinstall, native game Continue, ledger and bag save and reopen
+        id: test_upgrade
+        run: |
+          python tools/windows696/test_windows696.py --old Newen-Araucania-317.18.378-Setup.exe --previous654 Newen654-QA.exe --previous693 Newen693-QA.exe --new696 project/dist/Newen-Araucania-317.18.696-Setup.exe --fixture tools/windows693/fixture693.json --out windows-qa 2>&1 | Tee-Object -FilePath windows696-qa.txt
+          if ($LASTEXITCODE) { throw 'Overinstall or save compatibility test failed' }
+      - name: Attach exact tested EXE only to verified private .696 draft
+        id: attach
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $DraftId=(gh api "repos/$env:GITHUB_REPOSITORY/releases" --paginate --jq '.[]|select(.draft==true and .tag_name=="v317.18.696-qa")|.id')
+          if ($LASTEXITCODE -or $DraftId -notmatch '^\d+$') {
+            Write-Host 'Private draft missing; preserve tested installer via workflow artifact.'
+            echo "attached=false" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          $Draft=(gh api "repos/$env:GITHUB_REPOSITORY/releases/$DraftId" | ConvertFrom-Json)
+          if ($LASTEXITCODE -or !$Draft.draft -or !$Draft.prerelease -or $Draft.tag_name -ne 'v317.18.696-qa') { throw 'Not a private prerelease .696 draft' }
+          if ($Draft.assets.name -contains 'Newen696-Windows-QA.exe') { throw 'Existing QA asset; refusing overwrite' }
+          Copy-Item project/dist/Newen-Araucania-317.18.696-Setup.exe Newen696-Windows-QA.exe
+          "$((Get-FileHash Newen696-Windows-QA.exe -Algorithm SHA256).Hash.ToLower())  Newen696-Windows-QA.exe" | Set-Content Newen696-Windows-QA.exe.sha256 -Encoding ascii
+          Get-Content Newen696-Windows-QA.exe.sha256
+          foreach ($name in @('Newen696-Windows-QA.exe','Newen696-Windows-QA.exe.sha256','windows696-qa.txt')) {
+            gh api --method POST "https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$DraftId/assets?name=$name" -H 'Content-Type: application/octet-stream' --input $name --jq '{name,size,state}'
+            if ($LASTEXITCODE) { throw "Draft upload failed: $name" }
+          }
+          echo "attached=true" >> $env:GITHUB_OUTPUT
+      - name: Preserve tested installer if draft attach is not possible
+        if: always() && steps.test_upgrade.outcome == 'success' && steps.attach.outputs.attached != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Newen696-Windows-QA-tested
+          path: project/dist/Newen-Araucania-317.18.696-Setup.exe
+          retention-days: 7
+      - name: Preserve unverified candidate only for diagnostics
+        if: always() && steps.test_upgrade.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Newen696-Windows-UNVERIFIED-DO-NOT-PUBLISH
+          path: project/dist/Newen-Araucania-317.18.696-Setup.exe
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Save migration test report and screenshot for QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newen696-windows-test-report
+          path: |
+            windows696-qa.txt
+            windows-qa/*.png
+          if-no-files-found: ignore
+          retention-days: 7
