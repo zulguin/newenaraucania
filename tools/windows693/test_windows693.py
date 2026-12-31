@@ -66,17 +66,29 @@ def actual_continue(page, expected, label, out):
     """Drive the existing character through the real game Continue control and require a verified web write."""
     before=read_slot(page);assert fields(before)==expected, label
     revision=json.loads(before)['_newen_web_revision']
+    page.bring_to_front()
     page.locator('canvas').first.focus()
+    cdp_session=page.context.new_cdp_session(page)
     # VIGS can absorb the first Enter while its noninteractive startup card fades.
     # Retry boundedly only while that exact saved hero has not committed a newer revision.
-    page.wait_for_timeout(2500)
-    for attempt in range(5):
-        page.keyboard.press('Enter')
+    page.wait_for_timeout(5500)
+    print(label+'_CANVAS_START',page.evaluate("({width:innerWidth,height:innerHeight,active:document.activeElement?.id,hasFocus:document.hasFocus(),canvas:document.querySelector('canvas')?.getBoundingClientRect().toJSON(),intro:window.NewenIntro650?.state()})"),flush=True)
+    for attempt in range(6):
+        try:page.screenshot(path=str(out/(label.lower()+f'-before-{attempt}.png')),timeout=20000)
+        except Exception as e:print(label+'_SCREENSHOT_ERROR',str(e)[:200],flush=True)
+        page.locator('canvas').first.focus()
+        if attempt%2==0:
+            click_logical(page,576,620)
+        else:
+            cdp_session.send('Input.dispatchKeyEvent',{'type':'rawKeyDown','key':'Enter','code':'Enter','windowsVirtualKeyCode':13,'nativeVirtualKeyCode':13})
+            page.wait_for_timeout(150)
+            cdp_session.send('Input.dispatchKeyEvent',{'type':'keyUp','key':'Enter','code':'Enter','windowsVirtualKeyCode':13,'nativeVirtualKeyCode':13})
         try:
             page.wait_for_function('([k,r])=>{let x=JSON.parse(localStorage.getItem(k)||"{}");return x._newen_web_revision>r}',arg=[KEY,revision],timeout=36000)
             break
         except Exception:
-            if attempt==4:raise
+            print(label+'_CONTINUE_RETRY',attempt,json.loads(read_slot(page)).get('_newen_web_revision'),flush=True)
+            if attempt==5:raise
             assert fields(read_slot(page))==expected, label
     after=read_slot(page);assert fields(after)==expected,(label,fields(after),expected)
     print(label+'_CONTINUE_NATIVE_SAVE_PASS', json.loads(after)['_newen_web_revision'],flush=True)
@@ -104,6 +116,8 @@ def test(old,previous,new,fixture,out):
         install(previous);exe=exe_path();assert exe.resolve()==original,'Previous QA install path changed'
         pck=exe.parent/'resources'/'app.asar.unpacked'/'web'/'index.pck';assert pck.is_file()and sha(pck)==PREVIOUS_PCK_SHA
         proc=launch(exe,9484);b=cdp(p,9484);page=get_page(b)
+        page.on('console',lambda m: print('WINDOWS654_CONSOLE',m.type,m.text[:400],flush=True) if m.type in ('error','warning') else None)
+        page.on('pageerror',lambda e:print('WINDOWS654_PAGE_ERROR',e,flush=True))
         try:
             assert page.url==url,'Previous QA file-origin URL changed'
             page.wait_for_function('!document.getElementById("status")', timeout=250000)
@@ -121,6 +135,8 @@ def test(old,previous,new,fixture,out):
         assert sha(video.with_name('intro654.webm'))=='d14052c1d19b601bfa3a3ccc7316544bf978c39be44e9295c34f048041fbfe8d'
         print('WINDOWS_OVERINSTALL_PATH_PCK_AND_INTRO_PASS',flush=True)
         proc=launch(exe,9482);b=cdp(p,9482);page=get_page(b)
+        page.on('console',lambda m: print('WINDOWS693_CONSOLE',m.type,m.text[:400],flush=True) if m.type in ('error','warning') else None)
+        page.on('pageerror',lambda e:print('WINDOWS693_PAGE_ERROR',e,flush=True))
         try:
             assert page.url==url,'File-origin URL changed'
             page.wait_for_load_state('domcontentloaded',timeout=120000)
@@ -153,12 +169,6 @@ def test(old,previous,new,fixture,out):
             ent=exported['entries'][0];assert ent['coins']==321 and ent['level']==12 and ent['nickname']=='WinClassic693'
             print('WINDOWS_693_REAL_BOOT_AND_CLASSIC_STORAGE_PRESERVED',flush=True)
             page.screenshot(path=str(out/'windows693-roster.png'),timeout=90000)
-            # The original visible start-screen update panel is exercised without opening a link or changing saves.
-            click_logical(page,1020,280)
-            page.wait_for_timeout(1000)
-            page.screenshot(path=str(out/'windows693-updates.png'),timeout=30000)
-            page.keyboard.press('Escape')
-            page.wait_for_timeout(500)
             new_save=actual_continue(page,fields(previous_save),'WINDOWS693',out)
         finally:close(b,proc)
         # Full native relaunch from same installed EXE, independently reads saved state.

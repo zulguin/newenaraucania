@@ -138,3 +138,5 @@ jobs:
             windows-qa/*.png
           if-no-files-found: ignore
           retention-days: 7
+
+# QA retry: explicit native canvas pointer and CDP key input, per-attempt evidence.
