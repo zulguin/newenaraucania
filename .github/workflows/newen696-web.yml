@@ -44,19 +44,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(gh api repos/zulguin/newenaraucania/git/ref/heads/main --jq '.object.sha')" = "$GITHUB_SHA"
-          gh api repos/zulguin/newenaraucania/actions/artifacts/18321908245 --jq '.digest' | grep -Fx 'sha256:600ec3f61b49ee9ccab7246a7de6e41c673d6f5c2c7bf8a9d641810634520c50'
+          gh api repos/zulguin/newenaraucania/actions/artifacts/18323318011 --jq '.digest' | grep -Fx 'sha256:1c0accc21a3d7ef0a4056cb42e3cbee953032e4091a527309dccda8299acd4fe'
       - uses: actions/download-artifact@v4
         with:
           name: github-pages
           path: prior-pages
           github-token: ${{ github.token }}
           repository: zulguin/newenaraucania
-          run-id: 52947826212
+          run-id: 52949523586
       - name: Restore exact current site and capture preservation manifest
         run: |
           mkdir _site
           tar -xf prior-pages/artifact.tar -C _site
-          echo 'ea80837ba5de1facdf198f8270c106183071eedf1f492ef100c41e9fe5ad7bef  _site/index.html' | sha256sum -c -
+          echo 'a2cd2ddd073283526e24be4b2a737e3a8778c1052661abedd4873149e3584745  _site/index.html' | sha256sum -c -
           echo '321379acdcc04f2d8f00e6285feb08b44d24416b713a4f2aeb5539314c284616  _site/prueba-3d/jugar/index.html' | sha256sum -c -
           echo 'e099f8eaf4204b2695036e06c3982a137192a13d941f5dad5b4ce3cb8619148e  _site/prueba693/jugar/index.html' | sha256sum -c -
           test ! -e _site/prueba696
